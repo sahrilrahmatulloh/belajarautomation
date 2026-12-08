@@ -1,9 +1,12 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.51  
+**Versi:** 2.52  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.52
+- Menu baru **MeowBank (demo)** di bawah Playground, dengan logo MeowBank sebagai ikon. Halamannya berisi informasi MeowBank, bank digital tiruan di situs terpisah untuk latihan test manual, automation UI, dan API testing, dengan aksen oranye tua di mode terang dan oranye cerah di mode gelap (Bagian 2, FR-17).
 
 ### Perubahan di Versi 2.51
 - Kostum Driver Racing tersedia untuk kedelapan jenis kucing, sehingga koleksi avatar berisi 40 avatar. Terbuka di Pro dan Premium (FR-12).
@@ -375,12 +378,13 @@ Navigasi utama platform terdiri dari:
 2. Belajar
 3. Roadmap
 4. Playground
-5. Leaderboard
-6. Blog
-7. eBook
-8. Project
-9. Career — tahap pengembangan berikutnya
-10. Membership
+5. MeowBank (demo)
+6. Leaderboard
+7. Blog
+8. eBook
+9. Project
+10. Career — tahap pengembangan berikutnya
+11. Membership
 
 Struktur navigasi harus konsisten di seluruh halaman.
 
@@ -1890,6 +1894,31 @@ Di mode Admin, akun bekerja sebagai petugas, bukan pelajar, sehingga profil dan 
 
 ---
 
+## FR-17 — MeowBank (Demo)
+
+### Tujuan
+Memperkenalkan MeowBank, bank digital tiruan untuk latihan test manual, automation UI, dan API testing. MeowBank berjalan di situs terpisah (`https://meowbank.vercel.app`, nanti `meowbank.belajarautomation.com`) dengan repo, deploy, dan data sendiri. Tidak ada login atau data bersama dengan belajarautomation.
+
+### Menu
+- Menu utama **MeowBank (demo)** tepat di bawah Playground.
+- Ikon menu memakai logo MeowBank, bukan ikon garis seperti menu lain.
+
+### Halaman informasi (`/meowbank`)
+- Penjelasan singkat MeowBank dan logo MeowBank.
+- Peringatan bahwa MeowBank bukan bank sungguhan dan pengguna tidak boleh memasukkan password atau data pribadi asli.
+- Hal yang bisa dilatih: test manual dan bug report, automation UI, API testing, dan Mode Latihan (mode bug, jaringan lambat, error acak).
+- Daftar akun demo beserta perilakunya, password demo, dan kode OTP demo.
+- Ringkasan fitur MeowBank dan langkah mulai berlatih.
+- Tautan **Buka MeowBank**, **Dokumentasi API**, dan **Lihat skenario latihan**, dibuka di tab baru.
+
+### Tampilan
+- Aksen oranye tua di mode terang dan oranye cerah di mode gelap, dengan kontras teks yang memenuhi aksesibilitas.
+- Logo MeowBank berlatar gelap, sehingga tampil di panel gelap pada kedua mode.
+
+### Batasan
+- Halaman hanya berisi informasi dan tautan. Kunci jawaban mode bug MeowBank menjadi materi belajarautomation tersendiri.
+
+---
 # 4. Profil, Preferensi, dan Pengaturan
 
 ## 4.1 Profil

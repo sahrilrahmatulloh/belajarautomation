@@ -15,6 +15,7 @@ const STATIC_ROUTES = new Set([
   "/ebooks",
   "/leaderboard",
   "/learn",
+  "/meowbank",
   "/membership",
   "/notifications",
   "/playground",

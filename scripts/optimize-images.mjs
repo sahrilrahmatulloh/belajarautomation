@@ -11,6 +11,7 @@
 //            terbaca. Nama file mengikuti fitur (PRD 13.2).
 // - blog:    gambar artikel (public/covers/blog), lebar maks 1600px, < 200 KB.
 // - slides:  poster slide halaman masuk (public/auth-slides), potret 3:4, lebar maks 1200px, < 250 KB.
+// - meowbank: logo dan ikon MeowBank (public/meowbank), latar transparan dipertahankan, lebar maks 1200px, < 120 KB.
 // Jalankan: npm run optimize:images (semua) atau npm run optimize:images -- avatars
 import { readdir, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -24,6 +25,7 @@ const GROUPS = {
   mockups: { dir: "docs/desain", maxWidth: 2400, limitKb: 500 },
   blog: { dir: "public/covers/blog", maxWidth: 1600, limitKb: 200 },
   slides: { dir: "public/auth-slides", maxWidth: 1200, limitKb: 250 },
+  meowbank: { dir: "public/meowbank", maxWidth: 1200, limitKb: 120, transparent: true },
 };
 
 const START_QUALITY = 90;
