@@ -11,7 +11,7 @@ import { formatContentDate, KIND_LABELS, noteLabel } from "@/lib/content/documen
 import { latestRoundNotes } from "@/lib/content/rules";
 import { ContentItem, ReviewNote } from "@/types/ContentWorkflow";
 
-import PrototypeNotice from "./PrototypeNotice";
+import CreatorDataNotice from "./CreatorDataNotice";
 import { useCreatorData, userName } from "./useCreatorData";
 
 function NoteCard({ note, content, userId, isEditable, onError }: { note: ReviewNote; content: ContentItem; userId: string; isEditable: boolean; onError: (message: string) => void }) {
@@ -97,7 +97,7 @@ export default function RevisionDetailPage({ contentId }: { contentId: string })
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5">
-      <PrototypeNotice />
+      <CreatorDataNotice />
 
       <header className="flex flex-wrap items-start gap-3">
         <Link href="/creator/revisi" aria-label="Kembali ke Catatan Revisi" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-accent">
@@ -105,7 +105,7 @@ export default function RevisionDetailPage({ contentId }: { contentId: string })
         </Link>
         <div className="min-w-0 flex-1 basis-56">
           <h1 className="text-2xl font-bold tracking-tight">Catatan Revisi: {content.judul}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{userName(data.users, notes[0].reviewerId)} · {formatContentDate(notes[0].createdAt)}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{userName(data.users, notes[0].reviewerId, "Reviewer")} · {formatContentDate(notes[0].createdAt)}</p>
         </div>
         {/* Hijau hanya bila semua catatan sudah ditandai; selain itu netral agar tidak terbaca selesai. */}
         <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold ${fixedCount === notes.length ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200"}`}>

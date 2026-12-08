@@ -18,6 +18,7 @@ export function useCreatorData() {
   return { userId, data };
 }
 
-export function userName(users: { id: string; name: string }[], userId: string | null) {
-  return users.find((user) => user.id === userId)?.name ?? "-";
+// fallback dipakai bila nama tidak bisa dibaca, mis. nama Reviewer untuk akun sungguhan (dibatasi RLS).
+export function userName(users: { id: string; name: string }[], userId: string | null, fallback = "-") {
+  return users.find((user) => user.id === userId)?.name ?? (userId ? fallback : "-");
 }

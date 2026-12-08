@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ClipboardList, FilePlus2, GraduationCap, Lock, Newspaper } from "lucide-react";
 
 import RolePageHeader from "@/components/roles/RolePageHeader";
-import PrototypeNotice from "./PrototypeNotice";
+import CreatorDataNotice from "./CreatorDataNotice";
 
 const LOCKED_TYPES = [
   { title: "Lesson", description: "Tersedia setelah sistem konten lesson siap.", icon: GraduationCap },
@@ -13,7 +13,7 @@ const LOCKED_TYPES = [
 export default function ContentTypePage() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5">
-      <PrototypeNotice />
+      <CreatorDataNotice />
 
       <RolePageHeader icon={FilePlus2} title="Buat Konten" description="Pilih jenis konten yang ingin kamu tulis." />
 

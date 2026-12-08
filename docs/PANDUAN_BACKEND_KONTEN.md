@@ -215,10 +215,10 @@ Gambar: bucket `content-images` publik (dibaca lewat alamat publik, path berisi 
 
 ### B5. 🤖 Perubahan di aplikasi
 
-- **`lib/content/supabaseRepository.ts`:** implementasi `ContentRepository` yang memanggil RPC di atas. Komponen halaman tidak berubah.
+- **`lib/content/supabaseRepository.ts`:** implementasi `ContentRepository` yang membaca tabel lewat RLS dan memanggil RPC di atas. Bagian lain diteruskan ke repository dummy. Aksi Reviewer dan Admin menampilkan pesan "belum tersambung" sampai PR 4 dan PR 5. Komponen halaman tidak berubah, kecuali keterangan sumber data (`CreatorDataNotice`) dan nama Reviewer yang tampil sebagai "Reviewer" karena profil orang lain tidak dapat dibaca Creator.
 - **`lib/content/index.ts`:** memilih repository Supabase untuk akun sungguhan (`session.source === "supabase"`) dan tetap dummy untuk akun demo DEV. Bagian yang belum punya backend (transaksi, produk, pengumuman, maintenance) tetap dummy sampai fasenya.
 - **Pembaruan data:** setelah setiap aksi, data dimuat ulang. Supabase Realtime dipertimbangkan nanti bila perlu.
-- **Upload gambar:** `lib/content/imageUpload.ts` mengunggah ke Storage `content-images/<user_id>/<content_id>/...`.
+- **Upload gambar:** `repository.uploadImage` mengecilkan gambar menjadi WebP (lebar maks 1280px), lalu mengunggahnya ke Storage `content-images/<user_id>/<content_id>/<acak>.webp`. Editor membuat draf dulu bila belum ada, karena folder memakai id konten. Sampul disimpan sebagai path di `sampul_path`; aplikasi memakai alamat publiknya, ditampilkan tanpa optimasi Next.js. Akun demo tetap simulasi di browser.
 - **Blog publik:** `lib/blog.ts` menggabungkan artikel file dan artikel `published_articles`. Data database diambil di server dengan `'use cache'` dan `cacheTag("blog")`, lalu Server Action Terbitkan dan Tarik memanggil `revalidateTag("blog", "max")` agar hanya halaman blog yang diperbarui. Pembaca tidak memicu kueri database (PRD 8.2).
 - **Slug:** dibuat dari judul saat pertama kali diterbitkan, dicek unik terhadap artikel file maupun database, dan tidak pernah berubah.
 

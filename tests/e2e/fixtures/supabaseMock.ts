@@ -1,5 +1,7 @@
 import { Page, Request } from "@playwright/test";
 
+import { createContentMock, MockContentSeed, MockNoteSeed } from "./contentMock";
+
 // Supabase tiruan untuk test. Build test diarahkan ke alamat ini lewat playwright.config.ts,
 // jadi test tidak menyentuh project Supabase sungguhan dan tidak mengirim email.
 // - Panggilan dari browser dijawab mockSupabase(page) di bawah.
@@ -76,6 +78,9 @@ interface MockOptions {
   usernames?: Record<string, "tersedia" | "format" | "cadangan" | "dipakai">;
   // Pengguna lain di leaderboard dan profil publik (selain akun yang login).
   others?: MockPublicUser[];
+  // Konten dan catatan review awal di database tiruan.
+  contents?: MockContentSeed[];
+  notes?: MockNoteSeed[];
 }
 
 export interface MockPublicUser {
@@ -152,6 +157,8 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
   let aal: "aal1" | "aal2" = "aal1";
   // Data fungsi Admin: total XP, riwayat koreksi, dan pemberian membership per pengguna.
   const xpTotals = new Map<string, number>((options.others ?? []).map((user) => [user.id, user.totalXp ?? 0]));
+  // Alur konten (Panduan Backend Konten B): tabel, fungsi Creator, dan Storage gambar.
+  const content = createContentMock(options.contents ?? [], options.notes ?? []);
   // Authenticator per akun selama satu mock (PRD 8.3).
   const factorsById = new Map<string, MockFactor[] | undefined>();
   const corrections = new Map<string, { amount: number; reason: string; created_at: string }[]>();
@@ -174,7 +181,15 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
     requests.push(request);
     const url = new URL(request.url());
     const path = url.pathname;
-    const body = request.postDataJSON() as Record<string, unknown> | null;
+    // Upload Storage berisi data biner, bukan JSON.
+    let body: Record<string, unknown> | null = null;
+    try {
+      body = request.postDataJSON() as Record<string, unknown> | null;
+    } catch {
+      body = null;
+    }
+
+    if (await content.handle(route, request, path, body, signedIn)) return;
 
     if (path === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
       const account = accounts.find((item) => item.email === body?.email);
@@ -502,6 +517,8 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
     find(path: string) {
       return requests.find((request) => new URL(request.url()).pathname === path);
     },
+    // Isi database konten tiruan, untuk memeriksa hasil aksi.
+    content: content.state,
   };
 }
 
