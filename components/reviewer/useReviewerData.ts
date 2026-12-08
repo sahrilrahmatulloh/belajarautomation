@@ -18,7 +18,7 @@ export function useReviewerData() {
   const userId = session?.userId ?? "";
 
   const data = useContentData<ReviewerData>(`reviewer-${userId}`, async (repository) => {
-    const [contents, users, events] = await Promise.all([repository.listContents(), repository.listUsers(), repository.listStatusEvents()]);
+    const [contents, users, events] = await Promise.all([repository.listContents(), repository.listContentPeople(), repository.listStatusEvents()]);
     return { contents, users, events, loadedAt: Date.now() };
   });
 

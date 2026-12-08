@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import IconAction from "@/components/common/IconAction";
 import ListPagination, { pageSlice } from "@/components/common/ListPagination";
 import { userName } from "@/components/creator/studio/useCreatorData";
-import PrototypeNotice from "@/components/creator/studio/PrototypeNotice";
+import CreatorDataNotice from "@/components/creator/studio/CreatorDataNotice";
 import FilterChips from "@/components/filters/FilterChips";
 import SearchField from "@/components/filters/SearchField";
 import { KIND_ICONS } from "@/components/creator/contentMeta";
@@ -62,7 +62,7 @@ export default function ReviewQueuePage({ initialTab = "ditugaskan" }: { initial
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5">
-      <PrototypeNotice />
+      <CreatorDataNotice />
 
       <RolePageHeader icon={Inbox} title="Antrean Review" description="Periksa konten dari Creator sebelum diterbitkan." />
 

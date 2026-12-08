@@ -17,6 +17,12 @@ import { CatalogItemKind, CatalogItemStatus, CourseCatalogState, ModerationActio
 import { MaintenanceInput, MaintenanceSimulation, MaintenanceWindow } from "@/types/Maintenance";
 import { UserRole } from "@/types/Role";
 
+export interface ContentPerson {
+  id: string;
+  name: string;
+  joinedAt?: string;
+}
+
 // Pelanggaran aturan alur konten atau peran. Pesannya aman ditampilkan ke pengguna.
 export class ContentRuleError extends Error {
   constructor(message: string) {
@@ -34,6 +40,9 @@ export interface ContentRepository {
   subscribe(listener: () => void): () => void;
 
   listUsers(): Promise<ContentUser[]>;
+  // Nama Creator dan Reviewer pada konten yang boleh dibaca pengguna ini. Akun sungguhan tidak
+  // dapat membaca profil orang lain, jadi nama di halaman konten diambil dari sini.
+  listContentPeople(): Promise<ContentPerson[]>;
   listContents(): Promise<ContentItem[]>;
   getContent(contentId: string): Promise<ContentItem | null>;
   listNotes(contentId: string): Promise<ReviewNote[]>;

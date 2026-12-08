@@ -234,6 +234,10 @@ export function createDummyRepository(storage: KeyValueStorage | null = browserS
       };
     },
 
+    async listContentPeople() {
+      return state().users.map((user) => ({ id: user.id, name: user.name, joinedAt: user.joinedAt }));
+    },
+
     async listUsers() {
       // Membership manual yang sudah lewat masa berlakunya kembali ke paket di bawahnya.
       const withMembership = new Set(state().entitlements.filter((item) => item.kind === "membership").map((item) => item.userId));

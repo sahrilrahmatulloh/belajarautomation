@@ -35,6 +35,13 @@ const MESSAGES: Record<string, string> = {
   catatan_sudah_selesai: "Catatan ini sudah selesai.",
   pernah_terbit: "Konten yang pernah terbit tidak dapat dihapus.",
   revisi_sudah_ada: "Konten ini sudah punya revisi yang sedang dikerjakan.",
+  konten_sendiri: "Kamu tidak dapat me-review tulisanmu sendiri.",
+  sudah_ditugaskan: "Konten ini sudah diambil Reviewer lain. Muat ulang antrean.",
+  bukan_reviewer_konten: "Konten ini tidak ditugaskan kepadamu.",
+  catatan_kosong: "Isi catatan wajib diisi.",
+  bagian_wajib: "Pilih bagian atau video untuk catatan ini.",
+  catatan_sudah_dikirim: "Catatan yang sudah dikirim ke Creator tidak dapat dihapus.",
+  catatan_baru_wajib: "Tambahkan minimal satu catatan baru sebelum meminta revisi.",
 };
 
 const FALLBACK = "Perubahan belum tersimpan. Coba lagi beberapa saat lagi.";
@@ -204,6 +211,13 @@ export function createSupabaseRepository(fallback: ContentRepository): ContentRe
       };
     },
 
+    // Hanya nama tampilan Creator dan Reviewer pada konten yang boleh dibaca (content_people).
+    async listContentPeople() {
+      const { data, error } = await client().rpc("content_people");
+      if (error) fail(error);
+      return (data as { user_id: string; display_name: string }[]).map((row) => ({ id: row.user_id, name: row.display_name }));
+    },
+
     async listContents() {
       const { data, error } = await client().from("content_items").select("*").is("superseded_at", null).order("updated_at", { ascending: false });
       if (error) fail(error);
@@ -259,12 +273,17 @@ export function createSupabaseRepository(fallback: ContentRepository): ContentRe
       return publicUrl(path);
     },
 
-    // Reviewer dan Admin menyusul (Panduan B6, PR 4 dan PR 5).
-    claimReview: notConnected,
-    addNote: notConnected,
-    removeNote: notConnected,
-    requestRevision: notConnected,
-    approve: notConnected,
+    // Reviewer
+    claimReview: async (_actorId, contentId) => toContentItem(await rpc<ContentRow>("review_claim", { p_id: contentId })),
+    addNote: async (_actorId, contentId, note) =>
+      toNote(await rpc<NoteRow>("review_add_note", { p_id: contentId, p_kind: note.kind, p_anchor: note.anchor, p_isi: note.isi })),
+    removeNote: async (_actorId, noteId) => {
+      await rpc<null>("review_remove_note", { p_note: noteId });
+    },
+    requestRevision: async (_actorId, contentId) => toContentItem(await rpc<ContentRow>("review_request_revision", { p_id: contentId })),
+    approve: async (_actorId, contentId, checklist) => toContentItem(await rpc<ContentRow>("review_approve", { p_id: contentId, p_checklist: checklist })),
+
+    // Admin menyusul (Panduan B6, PR 5).
     assignReviewer: notConnected,
     publish: notConnected,
     takedown: notConnected,

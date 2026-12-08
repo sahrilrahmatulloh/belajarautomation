@@ -9,6 +9,8 @@ import { ArticleEditorPage, CreatorContentsPage, RevisionPages } from "../pages/
 // perubahan lewat fungsi database, dan gambar ke Storage content-images/<user>/<konten>/.
 
 const CREATOR: MockAccount = uniqueMockAccount({ name: "Citra Penulis", roles: ["student", "creator"] });
+// Pembuat catatan bawaan contentMock.
+const REVIEWER = { id: "00000000-0000-4000-8000-00000000e001", name: "Rina Reviewer" };
 
 const COMPLETE_BODY = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Isi artikel lengkap." }] }] };
 const complete = (seed: MockContentSeed): MockContentSeed => ({
@@ -20,7 +22,7 @@ const complete = (seed: MockContentSeed): MockContentSeed => ({
 });
 
 async function openAsCreator(page: Page, options: { contents?: MockContentSeed[]; notes?: MockNoteSeed[] } = {}) {
-  const mock = await mockSupabase(page, { accounts: [CREATOR], ...options });
+  const mock = await mockSupabase(page, { accounts: [CREATOR], people: [REVIEWER], ...options });
   await signInWithMock(page, CREATOR, "/creator");
   return mock;
 }
@@ -86,7 +88,8 @@ test.describe("Creator akun sungguhan", () => {
     const main = page.getByRole("main");
     await expect(main).toContainText("Tambahkan contoh kode.");
     await expect(main).not.toContainText("Catatan rahasia");
-    await expect(main).toContainText("Reviewer ·");
+    // Nama Reviewer dari content_people, karena profil orang lain tidak dapat dibaca langsung.
+    await expect(main).toContainText("Rina Reviewer ·");
 
     await revision.replies.first().fill("Contoh kode sudah ditambahkan.");
     await revision.replies.first().blur();

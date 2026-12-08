@@ -7,7 +7,7 @@ import { ArrowLeft, CircleCheck, Trash2 } from "lucide-react";
 
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import ContentArticleView from "@/components/content/ContentArticleView";
-import PrototypeNotice from "@/components/creator/studio/PrototypeNotice";
+import CreatorDataNotice from "@/components/creator/studio/CreatorDataNotice";
 import { userName } from "@/components/creator/studio/useCreatorData";
 import ContentStatusBadge from "@/components/roles/ContentStatusBadge";
 import { runContentAction, useContentData } from "@/lib/content";
@@ -107,7 +107,7 @@ export default function ReviewPage({ contentId }: { contentId: string }) {
   const [error, setError] = useState("");
 
   const data = useContentData(`review-${contentId}`, async (repository) => {
-    const [content, notes, users] = await Promise.all([repository.getContent(contentId), repository.listNotes(contentId), repository.listUsers()]);
+    const [content, notes, users] = await Promise.all([repository.getContent(contentId), repository.listNotes(contentId), repository.listContentPeople()]);
     return { content, notes, users };
   });
 
@@ -155,7 +155,7 @@ export default function ReviewPage({ contentId }: { contentId: string }) {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5">
-      <PrototypeNotice />
+      <CreatorDataNotice />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/reviewer/antrean" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-accent hover:underline">
