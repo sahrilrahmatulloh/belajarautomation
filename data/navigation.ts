@@ -27,6 +27,7 @@ import {
   Wrench,
 } from "lucide-react";
 
+import MeowBankIcon from "@/components/meowbank/MeowBankIcon";
 import { isDev } from "@/lib/env";
 import { NavItem } from "@/types/Navigation";
 import { UserRole } from "@/types/Role";
@@ -53,6 +54,8 @@ export const NAVIGATION: Record<UserRole, NavItem[]> = {
     { label: "Belajar", href: "/learn", icon: BookOpen },
     { label: "Roadmap", href: "/roadmap", icon: Map },
     { label: "Playground", href: "/playground", icon: FlaskConical },
+    // Ikon memakai logo MeowBank (PRD FR-17).
+    { label: "MeowBank (demo)", href: "/meowbank", icon: MeowBankIcon },
     { label: "Leaderboard", href: "/leaderboard", icon: Trophy },
     { label: "Blog", href: "/blog", icon: Newspaper },
     { label: "eBook", href: "/ebooks", icon: Library, comingSoon: !isDev },
