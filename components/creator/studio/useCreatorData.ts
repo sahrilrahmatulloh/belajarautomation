@@ -9,7 +9,7 @@ export function useCreatorData() {
   const userId = session?.userId ?? "";
 
   const data = useContentData(`creator-${userId}`, async (repository) => {
-    const [contents, notes, users] = await Promise.all([repository.listContents(), repository.listAllNotes(), repository.listUsers()]);
+    const [contents, notes, users] = await Promise.all([repository.listContents(), repository.listAllNotes(), repository.listContentPeople()]);
     const own = contents.filter((content) => content.authorId === userId);
     const ownIds = new Set(own.map((content) => content.id));
     return { contents: own, notes: notes.filter((note) => ownIds.has(note.contentId) && note.released), users, loadedAt: Date.now() };

@@ -68,7 +68,15 @@ function hasText(node: unknown): boolean {
   return (item.content ?? []).some(hasText);
 }
 
-export function createContentMock(contentSeeds: MockContentSeed[], noteSeeds: MockNoteSeed[]) {
+const REVIEWER_CHECKLIST = ["akurasi", "kode", "sumber", "bahasa", "video"];
+
+export interface MockPerson {
+  id: string;
+  name: string;
+}
+
+// people: nama tampilan semua akun di database tiruan, untuk content_people.
+export function createContentMock(contentSeeds: MockContentSeed[], noteSeeds: MockNoteSeed[], people: MockPerson[]) {
   const now = () => new Date().toISOString();
   const state = {
     contents: contentSeeds.map(
@@ -148,10 +156,110 @@ export function createContentMock(contentSeeds: MockContentSeed[], noteSeeds: Mo
     }
   };
 
-  const visibleContents = (me: MockAccount) => state.contents.filter((row) => row.author_id === me.id);
-  const visibleNotes = (me: MockAccount) => {
-    const ids = new Set(visibleContents(me).map((row) => row.id));
-    return state.notes.filter((note) => ids.has(note.content_id) && note.released);
+  const isReviewer = (me: MockAccount) => (me.roles ?? []).includes("reviewer");
+
+  // Sama dengan kebijakan RLS: Creator kontennya sendiri; Reviewer antrean (kecuali tulisannya
+  // sendiri) dan konten tugasnya.
+  const visibleContents = (me: MockAccount) =>
+    state.contents.filter(
+      (row) =>
+        row.author_id === me.id ||
+        (isReviewer(me) && (row.reviewer_id === me.id || (row.status === "menunggu-review" && !row.reviewer_id && row.author_id !== me.id)))
+    );
+  // Creator: catatan yang sudah dikirim untuk kontennya. Reviewer: semua catatan konten tugasnya.
+  const visibleNotes = (me: MockAccount) =>
+    state.notes.filter((note) => {
+      const item = state.contents.find((row) => row.id === note.content_id);
+      if (!item) return false;
+      return (item.author_id === me.id && note.released) || (isReviewer(me) && item.reviewer_id === me.id);
+    });
+  const visibleEvents = (me: MockAccount) =>
+    state.events.filter((event) => state.contents.some((row) => row.id === event.content_id && (row.author_id === me.id || row.reviewer_id === me.id)));
+
+  // content_people: Creator dan Reviewer konten yang terlihat, ditambah pembuat catatan yang terlihat.
+  const contentPeople = (me: MockAccount) => {
+    const ids = new Set<string>();
+    for (const row of visibleContents(me)) {
+      ids.add(row.author_id);
+      if (row.reviewer_id) ids.add(row.reviewer_id);
+    }
+    for (const note of visibleNotes(me)) if (note.reviewer_id) ids.add(note.reviewer_id);
+    return people.filter((person) => ids.has(person.id)).map((person) => ({ user_id: person.id, display_name: person.name }));
+  };
+
+  const assigned = (me: MockAccount, id: unknown) => {
+    const item = state.contents.find((row) => row.id === id);
+    if (!item) throw new RuleError("konten_tidak_ditemukan");
+    if (item.reviewer_id !== me.id) throw new RuleError("bukan_reviewer_konten");
+    if (item.status !== "menunggu-review") throw new RuleError("status_tidak_sesuai");
+    return item;
+  };
+
+  const reviewerRpc = (me: MockAccount, fn: string, body: Record<string, unknown>) => {
+    if (!isReviewer(me)) throw new RuleError("bukan_reviewer");
+    switch (fn) {
+      case "review_claim": {
+        const item = state.contents.find((row) => row.id === body.p_id);
+        if (!item) throw new RuleError("konten_tidak_ditemukan");
+        if (item.author_id === me.id) throw new RuleError("konten_sendiri");
+        if (item.status !== "menunggu-review") throw new RuleError("status_tidak_sesuai");
+        if (item.reviewer_id) throw new RuleError("sudah_ditugaskan");
+        item.reviewer_id = me.id;
+        record(item.id, "ambil", "menunggu-review", "menunggu-review", me.id);
+        return item;
+      }
+      case "review_add_note": {
+        const item = assigned(me, body.p_id);
+        const kind = String(body.p_kind ?? "");
+        if (!["umum", "bagian", "video"].includes(kind)) throw new RuleError("isian_tidak_valid");
+        const isi = String(body.p_isi ?? "").trim();
+        if (!isi) throw new RuleError("catatan_kosong");
+        const anchor = String(body.p_anchor ?? "").trim();
+        if (kind !== "umum" && !anchor) throw new RuleError("bagian_wajib");
+        const note: MockNoteRow = {
+          id: crypto.randomUUID(),
+          content_id: item.id,
+          kind: kind as MockNoteRow["kind"],
+          anchor: kind === "umum" ? null : anchor,
+          isi,
+          reviewer_id: me.id,
+          round: item.submission_count,
+          released: false,
+          creator_reply: "",
+          marked_fixed: false,
+          resolved: false,
+          created_at: now(),
+        };
+        state.notes.push(note);
+        return note;
+      }
+      case "review_remove_note": {
+        const note = state.notes.find((row) => row.id === body.p_note);
+        if (!note || note.reviewer_id !== me.id) throw new RuleError("catatan_tidak_ditemukan");
+        if (note.released) throw new RuleError("catatan_sudah_dikirim");
+        state.notes = state.notes.filter((row) => row !== note);
+        return null;
+      }
+      case "review_request_revision": {
+        const item = assigned(me, body.p_id);
+        const fresh = state.notes.filter((note) => note.content_id === item.id && note.round === item.submission_count && !note.released);
+        if (fresh.length === 0) throw new RuleError("catatan_baru_wajib");
+        fresh.forEach((note) => (note.released = true));
+        Object.assign(item, { status: "perlu-revisi", updated_at: now() });
+        record(item.id, "minta-revisi", "menunggu-review", "perlu-revisi", me.id);
+        return item;
+      }
+      case "review_approve": {
+        const item = assigned(me, body.p_id);
+        const checked = (body.p_checklist as string[] | null) ?? [];
+        if (!REVIEWER_CHECKLIST.every((id) => checked.includes(id))) throw new RuleError("checklist_belum_lengkap");
+        state.notes.filter((note) => note.content_id === item.id).forEach((note) => Object.assign(note, { released: true, resolved: true }));
+        Object.assign(item, { status: "disetujui", updated_at: now() });
+        record(item.id, "setujui", "menunggu-review", "disetujui", me.id);
+        return item;
+      }
+    }
+    return undefined;
   };
 
   // Filter PostgREST sederhana: kolom=eq.nilai dan kolom=is.null.
@@ -310,19 +418,19 @@ export function createContentMock(contentSeeds: MockContentSeed[], noteSeeds: Mo
           ? visibleContents(me)
           : table === "content_review_notes"
             ? visibleNotes(me)
-            : state.events.filter((event) => visibleContents(me).some((row) => row.id === event.content_id));
+            : visibleEvents(me);
       await respondRows(route, request, applyFilters(rows, url.searchParams));
       return true;
     }
 
-    const fn = path.match(/^\/rest\/v1\/rpc\/(content_[a-z_]+)$/)?.[1];
+    const fn = path.match(/^\/rest\/v1\/rpc\/((?:content|review)_[a-z_]+)$/)?.[1];
     if (fn) {
       if (!me) {
         await route.fulfill(dbError("tidak_login"));
         return true;
       }
       try {
-        const result = creatorRpc(me, fn, body ?? {});
+        const result = fn === "content_people" ? contentPeople(me) : fn.startsWith("review_") ? reviewerRpc(me, fn, body ?? {}) : creatorRpc(me, fn, body ?? {});
         await route.fulfill(result === null ? { status: 204, body: "" } : json(result ?? null));
       } catch (error) {
         if (!(error instanceof RuleError)) throw error;
