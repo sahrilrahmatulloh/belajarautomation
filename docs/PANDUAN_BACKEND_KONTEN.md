@@ -131,6 +131,7 @@ Creator
                                                                   │
                                                              (Terbit) ──────►  Blog publik
                                                              Tarik dari website ◄─┘
+                                                             (kembali Draf)
 ```
 
 Satu arah: setiap langkah hanya bisa dilakukan peran yang berhak, dari status yang benar. Aturan ini ditegakkan di database, bukan hanya di tampilan (PRD FR-15).
@@ -147,7 +148,7 @@ Satu arah: setiap langkah hanya bisa dilakukan peran yang berhak, dari status ya
 | Menunggu Review | Setujui | Disetujui | Reviewer yang ditugaskan | Seluruh checklist Reviewer dicentang |
 | Perlu Revisi | Kirim ulang | Menunggu Review | Creator pemilik | Semua catatan ditandai "Sudah diperbaiki" |
 | Disetujui | Terbitkan | Terbit | Admin | Creator punya kesepakatan tercatat |
-| Terbit | Tarik dari website | Disetujui | Admin | Alasan wajib |
+| Terbit | Tarik dari website | Draf | Admin | Alasan wajib. Alasannya menjadi catatan umum untuk Creator (PRD FR-16 B) |
 | Terbit | Buat revisi | (salinan baru) Draf | Creator pemilik | Versi terbit tetap tayang sampai revisinya diterbitkan |
 
 ### B2. Keputusan pemilik
@@ -164,11 +165,11 @@ Kelima rekomendasi berikut disetujui pemilik pada 17 November 2026.
 
 ### B3. 🤖 Rancangan tabel (migrasi baru)
 
-Satu file migrasi, mis. `supabase/migrations/2026111800000_content_workflow.sql`.
+Satu file migrasi: `supabase/migrations/20261208090000_content_workflow.sql`, diuji `tests/db/content-workflow.test.mjs` (`npm run test:db`).
 
 | Tabel | Isi utama | Catatan |
 |---|---|---|
-| `content_items` | `id`, `slug` (unik, tidak pernah berubah), `type`, `judul`, `ringkasan`, `kategori`, `sampul_path`, `ajakan` (jsonb), `sumber` (jsonb), `body` (jsonb, dokumen editor), `videos` (jsonb), `author_id`, `reviewer_id`, `status`, `submission_count`, `revision_of`, `submitted_at`, `published_at`, `created_at`, `updated_at` | Indeks `(author_id, status)`, `(status, submitted_at)`, `(reviewer_id, status)` |
+| `content_items` | `id`, `slug` (unik, tidak pernah berubah), `type`, `judul`, `ringkasan`, `kategori`, `sampul_path`, `ajakan` (jsonb), `sumber` (jsonb), `body` (jsonb, dokumen editor), `videos` (jsonb), `author_id`, `reviewer_id`, `status`, `submission_count`, `revision_of`, `superseded_at` (versi terbit yang sudah digantikan revisinya), `submitted_at`, `published_at`, `created_at`, `updated_at` | Indeks `(author_id, status)`, `(status, submitted_at)`, `(reviewer_id, status)`. Slug unik di antara baris yang belum digantikan |
 | `content_review_notes` | `content_id`, `kind` (umum, bagian, video), `anchor`, `isi`, `reviewer_id`, `round`, `released`, `creator_reply`, `marked_fixed`, `resolved` | Catatan baru terlihat Creator setelah Minta Revisi |
 | `content_status_events` | `content_id`, `action`, `from_status`, `to_status`, `actor_id`, `target_user_id`, `reason`, `created_at` | Hanya bisa ditambah |
 | `creator_agreements` | `user_id`, `signed_on`, `document`, `recorded_by` | Syarat terbit |
@@ -193,7 +194,24 @@ Penulisan tidak pernah langsung ke tabel. Semua lewat fungsi database (RPC) yang
 - **Reviewer:** `review_claim`, `review_add_note`, `review_remove_note`, `review_request_revision`, `review_approve`.
 - **Admin:** `admin_assign_reviewer`, `admin_publish`, `admin_takedown`, `admin_set_role`, `admin_record_agreement`.
 
-Pesan error dari fungsi berupa kode (mis. `bukan_pemilik`, `status_tidak_sesuai`, `kesepakatan_belum_ada`) yang diterjemahkan ke Bahasa Indonesia di aplikasi, sama seperti `lib/adminApi.ts`.
+Pesan error dari fungsi berupa kode yang diterjemahkan ke Bahasa Indonesia di aplikasi, sama seperti `lib/adminApi.ts`:
+
+| Kode | Arti |
+|---|---|
+| `tidak_login`, `akun_tidak_aktif`, `bukan_creator`, `bukan_reviewer`, `bukan_admin` | Sesi, status akun, atau peran tidak sesuai. Admin wajib sesi verifikasi dua langkah |
+| `konten_tidak_ditemukan`, `bukan_pemilik`, `status_tidak_sesuai` | Konten tidak ada, bukan miliknya, atau aksi tidak berlaku dari status saat ini |
+| `kolom_wajib_kosong`, `checklist_belum_lengkap`, `isian_tidak_valid`, `video_tidak_valid`, `isi_terlalu_besar` | Isian belum lengkap atau tidak valid. Video maksimal 3, isi maksimal 512 KB |
+| `catatan_belum_diperbaiki`, `catatan_tidak_ditemukan`, `catatan_sudah_selesai` | Catatan revisi |
+| `pernah_terbit`, `revisi_sudah_ada` | Konten yang pernah terbit tidak dihapus; satu revisi terbuka per konten |
+| `konten_sendiri`, `sudah_ditugaskan`, `bukan_reviewer_konten`, `bukan_reviewer_target` | Penugasan Reviewer |
+| `catatan_kosong`, `bagian_wajib`, `catatan_sudah_dikirim`, `catatan_baru_wajib` | Catatan Reviewer |
+| `kesepakatan_belum_ada`, `slug_tidak_valid`, `slug_sudah_dipakai`, `alasan_wajib` | Terbitkan dan tarik |
+| `peran_tidak_valid`, `peran_sudah_ada`, `peran_tidak_ada`, `admin_terakhir`, `pengguna_tidak_ditemukan` | Peran |
+| `bukan_creator_target`, `tanggal_tidak_valid`, `dokumen_wajib` | Kesepakatan Creator |
+
+`admin_publish(p_id, p_slug)` menerima slug buatan aplikasi, yang sudah dicek terhadap artikel file di `content/blog/`. Revisi memakai slug konten aslinya, dan konten yang pernah terbit lalu ditarik memakai slug lamanya.
+
+Gambar: bucket `content-images` publik (dibaca lewat alamat publik, path berisi id acak), maksimal 2 MB, hanya JPG, PNG, atau WebP. Creator hanya dapat menulis ke `content-images/<id pengguna>/<id konten miliknya>/` selama konten berstatus Draf atau Perlu Revisi.
 
 ### B5. 🤖 Perubahan di aplikasi
 
