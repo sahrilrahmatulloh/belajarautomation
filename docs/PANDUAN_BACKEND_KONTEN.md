@@ -248,23 +248,15 @@ Butuh empat akun sungguhan di Supabase DEV. Peran harus dipisah, karena Creator 
 
 Gmail mengirim email `nama+apa-saja@gmail.com` ke kotak masuk yang sama, jadi tidak perlu membuat email baru.
 
-Daftarkan ketiganya lewat `/register` di website DEV. Sampai PR 2 selesai, peran diberikan lewat **SQL Editor** Supabase DEV:
+Daftarkan ketiganya lewat `/register` di website DEV. Setelah PR 2 masuk, peran diberikan dari website:
 
-```sql
--- Ganti alamat email di bawah dengan alamat akun uji.
-insert into public.user_roles (user_id, role)
-select id, 'creator' from auth.users where email = 'ALAMAT_CREATOR_UJI'
-on conflict do nothing;
+1. Login sebagai Admin dan masukkan kode authenticator.
+2. Buka **Pengguna dan Peran**, cari akun uji, lalu klik ikon **Lihat detail**.
+3. Di bagian **Peran**, klik **Tambah Creator** (atau **Tambah Reviewer**), isi alasan minimal 5 karakter, lalu **Tambah peran**.
+4. Untuk Creator uji, isi **Kesepakatan Creator**: tanggal dan tautan dokumen, lalu **Catat kesepakatan**. Tanpa ini konten Creator tidak bisa diterbitkan.
+5. Akun uji perlu logout lalu login lagi agar peran barunya terbaca.
 
-insert into public.user_roles (user_id, role)
-select id, 'reviewer' from auth.users where email = 'ALAMAT_REVIEWER_UJI'
-on conflict do nothing;
-
--- Cek hasilnya
-select u.email, r.role
-from public.user_roles r join auth.users u on u.id = r.user_id
-order by u.email, r.role;
-```
+Setiap perubahan tercatat di riwayat peran dan log Admin. Peran Admin terakhir tidak bisa dicabut.
 
 ### B8. 👤 Skenario uji di website DEV (setelah PR 6)
 

@@ -9,8 +9,10 @@ import { adminApi, AdminMembershipGrant, AdminUserDetail, TIER_LABEL } from "@/l
 import { formatNumber } from "@/lib/format";
 import { notify } from "@/lib/notify";
 
-// Detail pengguna untuk akun sungguhan: koreksi XP (PRD FR-16 D) dan membership manual
-// (PRD FR-16 E). Setiap aksi wajib beralasan dan tercatat sebagai catatan baru.
+import { AgreementSection, RolesSection } from "./RealUserRoleSections";
+
+// Detail pengguna untuk akun sungguhan: peran dan kesepakatan Creator (PRD FR-16 C), koreksi XP
+// (PRD FR-16 D), dan membership manual (PRD FR-16 E). Setiap aksi tercatat di log Admin.
 
 const DURATIONS = [
   { value: "30", label: "30 hari" },
@@ -221,6 +223,11 @@ export default function RealUserDetailPage({ userId }: { userId: string }) {
       </header>
 
       <div className="grid gap-5 lg:grid-cols-2">
+        <RolesSection userId={user.user_id} name={user.display_name || user.email} roles={user.roles} history={user.role_history} onSaved={reload} />
+        {/* Kesepakatan hanya untuk Creator; riwayatnya tetap tampil bila peran Creator sudah dicabut. */}
+        {(user.roles.includes("creator") || user.agreements.length > 0) && (
+          <AgreementSection userId={user.user_id} agreements={user.agreements} onSaved={reload} />
+        )}
         <XpCorrectionForm userId={user.user_id} onSaved={reload} />
         <MembershipForm userId={user.user_id} active={activeGrant} onSaved={reload} />
       </div>

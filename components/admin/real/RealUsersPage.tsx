@@ -6,13 +6,15 @@ import { Eye } from "lucide-react";
 import IconAction from "@/components/common/IconAction";
 import SearchField from "@/components/filters/SearchField";
 import { getRank } from "@/data/ranks";
-import { adminApi, AdminUserRow, TIER_LABEL } from "@/lib/adminApi";
+import { ROLE_LABELS } from "@/data/navigation";
+import { adminApi, AdminUserRow, ManagedRole, TIER_LABEL } from "@/lib/adminApi";
 import { formatNumber } from "@/lib/format";
 
 import AdminList, { AdminColumn } from "../AdminList";
 
 // Pengguna dan Peran untuk akun sungguhan (PRD FR-16 C): daftar dari database, dicari dari
-// nama, username, atau email. Detail pengguna memuat koreksi XP dan membership manual.
+// nama, username, atau email. Detail pengguna memuat peran, kesepakatan Creator, koreksi XP,
+// dan membership manual.
 export default function RealUsersPage() {
   const [query, setQuery] = useState("");
   const [rows, setRows] = useState<AdminUserRow[] | null>(null);
@@ -44,6 +46,13 @@ export default function RealUsersPage() {
     { header: "XP", cell: (user) => `${formatNumber(user.total_xp)} XP · ${getRank(user.total_xp).name}` },
     { header: "Membership", cell: (user) => TIER_LABEL[user.tier] },
     {
+      header: "Peran",
+      cell: (user) => {
+        const extra = user.roles.filter((role): role is ManagedRole => role === "creator" || role === "reviewer" || role === "admin");
+        return extra.length === 0 ? "Pelajar" : extra.map((role) => ROLE_LABELS[role]).join(", ");
+      },
+    },
+    {
       header: "Aksi",
       cell: (user) => (
         <IconAction label={`Lihat detail ${user.display_name || user.email}`} tooltip="Lihat detail" icon={Eye} href={`/admin/pengguna/${user.user_id}`} />
@@ -55,7 +64,7 @@ export default function RealUsersPage() {
     <div className="mx-auto w-full max-w-6xl space-y-5">
       <header>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Pengguna dan Peran</h1>
-        <p className="mt-1 text-muted-foreground">Cari pengguna untuk mengoreksi XP atau memberi membership manual.</p>
+        <p className="mt-1 text-muted-foreground">Cari pengguna untuk mengelola peran, kesepakatan Creator, koreksi XP, atau membership manual.</p>
       </header>
 
       <SearchField label="Cari pengguna" value={query} placeholder="Cari nama, username, atau email..." onChange={setQuery} />

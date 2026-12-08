@@ -156,6 +156,10 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
   const factorsById = new Map<string, MockFactor[] | undefined>();
   const corrections = new Map<string, { amount: number; reason: string; created_at: string }[]>();
   const grants = new Map<string, MockGrant[]>();
+  // Peran per pengguna yang diubah Admin, beserta riwayat dan kesepakatan Creator (PRD FR-16 C).
+  const rolesById = new Map<string, string[]>();
+  const roleHistory = new Map<string, { action: string; role: string; reason: string; admin_name: string; created_at: string }[]>();
+  const agreements = new Map<string, { id: number; signed_on: string; document: string; recorded_by_name: string; created_at: string }[]>();
   const activeGrants = (userId: string) =>
     (grants.get(userId) ?? []).filter((grant) => !grant.revoked_at && (!grant.ends_at || new Date(grant.ends_at) > new Date()));
   const tierOf = (userId: string, fallback: MockAccount["membership"] = "basic") => {
@@ -211,8 +215,14 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
       }
       const me = signedIn;
       const people = [
-        { user_id: me.id, display_name: me.name, username: me.username, email: me.email, roles: me.roles ?? ["student"] },
-        ...(options.others ?? []).map((user) => ({ user_id: user.id, display_name: user.name, username: user.username, email: `${user.username}@contoh.id`, roles: ["student"] })),
+        { user_id: me.id, display_name: me.name, username: me.username, email: me.email, roles: rolesById.get(me.id) ?? me.roles ?? ["student"] },
+        ...(options.others ?? []).map((user) => ({
+          user_id: user.id,
+          display_name: user.name,
+          username: user.username,
+          email: `${user.username}@contoh.id`,
+          roles: rolesById.get(user.id) ?? ["student"],
+        })),
       ];
       const rowOf = (person: (typeof people)[number]) => ({
         ...person,
@@ -265,11 +275,44 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
             challenges_completed: 0,
             xp_corrections: [...(corrections.get(person.user_id) ?? [])].reverse(),
             memberships: [...(grants.get(person.user_id) ?? [])].reverse(),
+            role_history: [...(roleHistory.get(person.user_id) ?? [])].reverse(),
+            agreements: [...(agreements.get(person.user_id) ?? [])].reverse(),
           })
         );
       }
 
+      if (path === "/rest/v1/rpc/admin_record_agreement") {
+        if (!person.roles.includes("creator")) return route.fulfill(dbError("bukan_creator_target"));
+        const signedOn = String(body?.p_signed_on ?? "");
+        if (!signedOn || signedOn > new Date().toISOString().slice(0, 10)) return route.fulfill(dbError("tanggal_tidak_valid"));
+        const document = String(body?.p_document ?? "").trim();
+        if (!document) return route.fulfill(dbError("dokumen_wajib"));
+        const list = agreements.get(person.user_id) ?? [];
+        const entry = { id: list.length + 1, signed_on: signedOn, document, recorded_by_name: me.name, created_at: new Date().toISOString() };
+        agreements.set(person.user_id, [...list, entry]);
+        return route.fulfill(json(entry));
+      }
+
       if (reason.length < 5) return route.fulfill(dbError("alasan_wajib"));
+
+      if (path === "/rest/v1/rpc/admin_set_role") {
+        const role = String(body?.p_role ?? "");
+        const action = String(body?.p_action ?? "");
+        if (!["creator", "reviewer", "admin"].includes(role)) return route.fulfill(dbError("peran_tidak_valid"));
+        const owned = person.roles.includes(role);
+        if (action === "tambah" && owned) return route.fulfill(dbError("peran_sudah_ada"));
+        if (action === "cabut" && !owned) return route.fulfill(dbError("peran_tidak_ada"));
+        if (action === "cabut" && role === "admin" && people.filter((item) => item.roles.includes("admin")).length <= 1) {
+          return route.fulfill(dbError("admin_terakhir"));
+        }
+        const next = action === "tambah" ? [...person.roles, role] : person.roles.filter((item) => item !== role);
+        rolesById.set(person.user_id, next);
+        roleHistory.set(person.user_id, [
+          ...(roleHistory.get(person.user_id) ?? []),
+          { action, role, reason, admin_name: me.name, created_at: new Date().toISOString() },
+        ]);
+        return route.fulfill(json(next));
+      }
 
       if (path === "/rest/v1/rpc/admin_adjust_xp") {
         const amount = Number(body?.p_amount);
