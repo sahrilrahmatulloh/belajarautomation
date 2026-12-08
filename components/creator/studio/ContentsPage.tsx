@@ -20,7 +20,7 @@ import { ContentItem, ContentKind, ContentStatusId } from "@/types/ContentWorkfl
 import { KIND_ICONS } from "@/components/creator/contentMeta";
 
 import RolePageHeader from "@/components/roles/RolePageHeader";
-import PrototypeNotice from "./PrototypeNotice";
+import CreatorDataNotice from "./CreatorDataNotice";
 import { useCreatorData, userName } from "./useCreatorData";
 
 const PAGE_SIZE = 5;
@@ -141,7 +141,7 @@ export default function ContentsPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5">
-      <PrototypeNotice />
+      <CreatorDataNotice />
 
       <RolePageHeader
         icon={FileText}
@@ -224,7 +224,7 @@ export default function ContentsPage() {
                         <td className="px-4 py-3 text-muted-foreground">{content.kategori || "-"}</td>
                         <td className="px-4 py-3"><ContentStatusBadge status={content.status} /></td>
                         <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatContentDate(content.updatedAt)}</td>
-                        <td className="px-4 py-3 text-muted-foreground">{userName(users, content.reviewerId)}</td>
+                        <td className="px-4 py-3 text-muted-foreground">{userName(users, content.reviewerId, "Reviewer")}</td>
                         <td className="px-4 py-3"><RowActions content={content} userId={userId} onDelete={setDeleting} onError={setError} /></td>
                       </tr>
                     ))}
@@ -242,7 +242,7 @@ export default function ContentsPage() {
                     <p className="mt-1 text-sm text-muted-foreground">
                       <KindLabel kind={content.type} /> · {content.kategori || "-"} · {formatContentDate(content.updatedAt)}
                     </p>
-                    <p className="text-sm text-muted-foreground">Reviewer: {userName(users, content.reviewerId)}</p>
+                    <p className="text-sm text-muted-foreground">Reviewer: {userName(users, content.reviewerId, "Reviewer")}</p>
                     <div className="mt-2 border-t border-border pt-2">
                       <RowActions content={content} userId={userId} onDelete={setDeleting} onError={setError} labeled />
                     </div>

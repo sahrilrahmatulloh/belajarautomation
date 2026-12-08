@@ -38,6 +38,9 @@ export default function ContentCover({
   priority = false,
 }: ContentCoverProps) {
   const [unavailable, setUnavailable] = useState(false);
+  // Gambar konten di Storage Supabase sudah diperkecil saat diunggah, jadi tidak lewat optimasi
+  // Next.js (yang juga hanya menerima host terdaftar).
+  const unoptimized = Boolean(src?.includes("/storage/v1/object/public/"));
   const Icon = placeholderIcons[kind];
 
   if (!src || unavailable) {
@@ -63,6 +66,7 @@ export default function ContentCover({
       <>
         <Image
           src={src}
+          unoptimized={unoptimized}
           alt=""
           aria-hidden="true"
           fill
@@ -71,6 +75,7 @@ export default function ContentCover({
         />
         <Image
           src={src}
+          unoptimized={unoptimized}
           alt={alt ?? title}
           fill
           sizes={sizes}
@@ -85,6 +90,7 @@ export default function ContentCover({
   return (
     <Image
       src={src}
+      unoptimized={unoptimized}
       alt={alt ?? title}
       fill
       sizes={sizes}

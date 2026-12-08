@@ -11,9 +11,8 @@ export function validateImage(file: { type: string; size: number }) {
   return null;
 }
 
-// Simulasi upload: gambar diperkecil lalu disimpan sebagai data URL di browser. Saat backend
-// tersedia, langkah ini diganti upload ke Storage.
-export async function prepareImage(file: File) {
+// Gambar diperkecil ke lebar maksimal 1280px di kanvas.
+async function resizeImage(file: File) {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
@@ -27,8 +26,22 @@ export async function prepareImage(file: File) {
   canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
+  return canvas;
+}
 
+// Simulasi upload untuk akun demo: gambar disimpan sebagai data URL di browser.
+export async function prepareImage(file: File) {
+  const canvas = await resizeImage(file);
   const dataUrl = canvas.toDataURL("image/webp", 0.8);
   if (dataUrl.length > MAX_DATA_URL_LENGTH) throw new Error("Gambar terlalu besar untuk disimpan di browser. Coba gambar yang lebih sederhana.");
   return dataUrl;
+}
+
+// Gambar WebP untuk diunggah ke Storage (akun sungguhan). Batas 2 MB tetap dijaga bucket.
+export async function prepareImageBlob(file: File) {
+  const canvas = await resizeImage(file);
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.85));
+  if (!blob) throw new Error("Gambar tidak bisa diproses. Coba file lain.");
+  if (blob.size > MAX_IMAGE_BYTES) throw new Error("Ukuran file terlalu besar. Ukuran maksimal 2 MB.");
+  return blob;
 }

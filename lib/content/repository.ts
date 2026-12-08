@@ -64,6 +64,8 @@ export interface ContentRepository {
   replyToNote(actorId: string, noteId: string, reply: string): Promise<ReviewNote>;
   setNoteFixed(actorId: string, noteId: string, fixed: boolean): Promise<ReviewNote>;
   createRevision(actorId: string, contentId: string): Promise<ContentItem>;
+  // Mengunggah gambar sampul atau isi untuk konten milik Creator, lalu mengembalikan alamatnya.
+  uploadImage(actorId: string, contentId: string, file: File): Promise<string>;
 
   // Reviewer
   claimReview(actorId: string, contentId: string): Promise<ContentItem>;

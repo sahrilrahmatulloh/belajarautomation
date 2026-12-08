@@ -10,7 +10,7 @@ import { formatContentDate } from "@/lib/content/document";
 import { latestRoundNotes, needsCreatorAction } from "@/lib/content/rules";
 
 import RolePageHeader from "@/components/roles/RolePageHeader";
-import PrototypeNotice from "./PrototypeNotice";
+import CreatorDataNotice from "./CreatorDataNotice";
 import { useCreatorData, userName } from "./useCreatorData";
 
 const OPEN = "";
@@ -33,7 +33,7 @@ export default function RevisionsPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5">
-      <PrototypeNotice />
+      <CreatorDataNotice />
 
       <RolePageHeader icon={MessageSquareText} title="Catatan Revisi" description="Daftar catatan revisi dari Reviewer untuk setiap kontenmu." />
 
@@ -67,7 +67,7 @@ export default function RevisionsPage() {
                 <span className="min-w-0 flex-1 basis-56">
                   <span className="block font-semibold">{content.judul}</span>
                   <span className="mt-0.5 block text-sm text-muted-foreground">
-                    {userName(data.users, notes[0].reviewerId)} · {formatContentDate(notes[0].createdAt)} · {notes.filter((note) => note.markedFixed).length} dari {notes.length} selesai
+                    {userName(data.users, notes[0].reviewerId, "Reviewer")} · {formatContentDate(notes[0].createdAt)} · {notes.filter((note) => note.markedFixed).length} dari {notes.length} selesai
                   </span>
                 </span>
                 <ContentStatusBadge status={content.status} />

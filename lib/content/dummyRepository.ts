@@ -19,6 +19,7 @@ import { MaintenanceInput, MaintenanceWindow } from "@/types/Maintenance";
 import { earliestStartTime, formatMaintenanceTime, maintenanceAnnouncementBody, maintenancePhase, PREP_OPTIONS } from "@/lib/maintenanceRules";
 
 import { courseCatalogState, freeXpTotal, isRequiredFree, MASTER_XP } from "./catalogRules";
+import { prepareImage } from "./imageUpload";
 import { ContentRepository, ContentRuleError } from "./repository";
 import { CREATOR_CHECKLIST, latestRoundNotes, MAX_VIDEOS, missingRequiredFields, REVIEWER_CHECKLIST } from "./rules";
 
@@ -410,6 +411,12 @@ export function createDummyRepository(storage: KeyValueStorage | null = browserS
       entry.markedFixed = fixed;
       commit();
       return structuredClone(entry);
+    },
+
+    // Simulasi: gambar disimpan sebagai data URL di browser.
+    async uploadImage(actorId, contentId, file) {
+      if (contentId) requireAuthor(content(contentId), actorId, "mengunggah gambar untuk konten ini");
+      return prepareImage(file);
     },
 
     async createRevision(actorId, contentId) {

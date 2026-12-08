@@ -224,6 +224,11 @@ function subscribe(listener: () => void) {
   };
 }
 
+// Sesi saat ini di luar komponen React, mis. untuk memilih sumber data konten.
+export function getSessionSnapshot() {
+  return typeof window === "undefined" ? null : getSnapshot();
+}
+
 export function useSession() {
   return useSyncExternalStore(subscribe, getSnapshot, () => null);
 }
