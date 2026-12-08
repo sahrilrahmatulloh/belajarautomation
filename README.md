@@ -134,7 +134,7 @@ Kapan menjalankan apa (PRD 13.4):
 
 | Tahap | Di lokal | Otomatis |
 |---|---|---|
-| Development (PR ke `develop`) | `npm run lint`, `npm run build`, dan spec yang berhubungan dengan perubahan | CI menjalankan lint, build, seluruh e2e, dan non-DEV di setiap PR |
+| Development (PR ke `develop`) | `npm run lint`, `npm run build`, dan spec yang berhubungan dengan perubahan. Bila migrasi berubah, juga `npm run test:db` | CI menjalankan lint, test database, build, seluruh e2e, dan non-DEV di setiap PR |
 | Sebelum naik ke UAT dan regresi | `npm run test:e2e` dan `npm run test:e2e:non-dev` | — |
 
 Menjalankan di lokal:
@@ -171,6 +171,20 @@ Aturan menulis test:
 - Tidak memakai `waitForTimeout`; gunakan assertion `expect` yang menunggu otomatis.
 - Data test, termasuk kunci jawaban challenge, ditulis di `fixtures/testData.ts`. Jangan mengimpor file `server-only`.
 - Nama test dalam Bahasa Indonesia.
+
+### Test database (migrasi Supabase)
+
+Aturan akses (RLS) dan fungsi database diuji tanpa Docker dengan [PGlite](https://pglite.dev), Postgres yang berjalan di Node:
+
+```bash
+npm run test:db
+```
+
+- `tests/db/setup.mjs` menjalankan tiruan Supabase (`tests/db/supabase-stubs.sql`: peran `anon` dan `authenticated`, `auth.uid()`, `auth.jwt()`, dan Storage), lalu seluruh migrasi di `supabase/migrations` berurutan. Tidak ada database sungguhan yang tersentuh.
+- Tiruan memberi hak bawaan Supabase ke `anon` dan `authenticated` untuk objek baru di schema `public`, jadi `revoke` yang terlupa di migrasi ikut tertangkap.
+- Test memanggil fungsi sebagai pengguna lewat `as(db, userId, sql)`, atau `asAdmin` untuk sesi verifikasi dua langkah (`aal2`). Setiap aturan diuji dari dua sisi: yang berhak berhasil, akun lain ditolak.
+- Panggil fungsi yang mengembalikan baris dengan `select * from fungsi(...)`, bukan `select (fungsi(...)).*` yang menjalankan fungsinya sekali per kolom.
+- Jalankan `npm run test:db` setiap mengubah atau menambah migrasi. CI menjalankannya di setiap PR.
 
 Laporan CI tersedia sebagai artifact `playwright-report` selama 14 hari di halaman run GitHub Actions. Setelah diunduh dan diekstrak, buka dengan `npx playwright show-report <folder>`.
 

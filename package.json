@@ -30,7 +30,8 @@
     "db:push": "supabase db push --remote",
     "db:diff": "supabase db diff --remote",
     "db:types": "supabase gen types typescript --remote --schema public > types/supabase.ts",
-    "db:push:dry": "supabase db push --remote --dry-run"
+    "db:push:dry": "supabase db push --remote --dry-run",
+    "test:db": "node --test \"tests/db/**/*.test.mjs\""
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
@@ -58,6 +59,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
+    "@electric-sql/pglite": "0.5.17",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",

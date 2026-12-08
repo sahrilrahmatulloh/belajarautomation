@@ -116,7 +116,7 @@ Semua tabel memakai `id uuid`, `created_at`, dan `updated_at`, kecuali tabel log
 | XP dan pencapaian | `xp_transactions` (partisi), `user_xp_summary`, `leaderboard_snapshots`, `achievements`, `user_achievements` | 7.7–7.9, 7.21, 7.22 |
 | Bisnis | `products` (eBook, project, paket membership, avatar, tema), `orders`, `order_items`, `payments`, `refunds`, `user_entitlements`, `benefit_claims` | 7.10–7.16 |
 | Pembayaran (internal) | `private.payment_webhook_events` | 7.13 |
-| Konten Creator | `articles`, `article_revisions`, `content_reviews`, `content_review_comments`, `creator_agreements` | 7.3, 7.24 |
+| Konten Creator | `content_items` (revisi berupa baris baru dengan `revision_of`), `content_review_notes`, `content_status_events`, `creator_agreements` | 7.3, 7.24 |
 | Platform | `notifications` (partisi), `notification_reads`, `notification_preferences`, `announcements`, `maintenance_windows`, `moderation_flags`, `moderation_actions` | 7.25–7.27 |
 | Email (internal) | `private.email_outbox` | 4.4 |
 | Audit | `audit_logs` (partisi, hanya bisa ditambah) | 7.23 |
@@ -140,6 +140,7 @@ Catatan:
 - Tahap saat ini (migrasi `20261109090000_xp_progress.sql`): `lesson_progress`, `challenge_attempts`, dan `xp_transactions` memakai slug course, lesson, dan latihan karena konten belum diimpor ke database, dan `xp_transactions` belum dipartisi. XP dicatat Server Action Next.js setelah menilai jawaban, lewat `record_lesson_completion` dan `record_challenge_attempt` yang hanya dapat dijalankan `service_role`. Browser membaca progres lewat `get_my_progress`. Kolom slug diganti id konten dan partisi ditambahkan saat konten pindah ke database.
 - Migrasi `20261109120000_admin_xp_membership.sql`: koreksi XP sebagai transaksi `correction` (boleh negatif, beralasan, mencatat Admin), tabel `membership_grants` (sumber `manual` atau `payment`, pencabutan mengisi `revoked_at`), dan `admin_audit_logs`. Fungsi `admin_*` memeriksa `has_role('admin')` sehingga hanya sesi `aal2` yang bisa menjalankannya. `get_my_account` mengembalikan membership yang berlaku, dan `set_appearance` membuka item berbayar sesuai membership.
 - Migrasi `20261109150000_admin_dashboard.sql`: `admin_dashboard_stats(batas_rank[])` mengembalikan angka Dashboard Admin (pengguna, membership aktif, total XP, jumlah pengguna per rank, dan lima aksi Admin terbaru). Batas rank dikirim dari `data/ranks.ts` agar tidak ditulis dua kali.
+- Migrasi `20261208090000_content_workflow.sql` (alur konten, `docs/PANDUAN_BACKEND_KONTEN.md` Bagian B): tabel konten, catatan review, riwayat status, dan kesepakatan Creator hanya dapat dibaca lewat RLS; semua perubahan lewat fungsi `content_*`, `review_*`, dan `admin_*` yang memeriksa peran, pemilik, dan status asal dalam satu transaksi. Tamu membaca artikel terbit lewat view `published_articles`. Gambar di bucket Storage `content-images`. Diuji `npm run test:db` (`tests/db/`).
 - Status pembayaran hanya ditulis webhook Midtrans lewat service role. Admin tidak bisa mengubahnya (FR-16 E).
 - `audit_logs` tidak punya izin ubah atau hapus untuk siapa pun.
 - Creator hanya mengubah konten miliknya pada status yang diizinkan. Reviewer hanya mengakses konten yang ditugaskan kepadanya (FR-15).
@@ -159,7 +160,7 @@ Catatan:
 | `orders` | `(user_id, created_at desc)`, `(status, created_at)` | Riwayat, Admin, rekonsiliasi |
 | `payments` | unik `midtrans_order_id` | Webhook idempoten |
 | `user_entitlements` | `(user_id, product_id)` dengan kondisi aktif | Cek hak akses |
-| `articles` | `(author_id, status)`, `(status, submitted_at)`, `(reviewer_id, status)` | Konten Saya, antrean review |
+| `content_items` | `(author_id, status)`, `(status, submitted_at)`, `(reviewer_id, status)` | Konten Saya, antrean review |
 | `notifications` | `(user_id, created_at desc)` | Lonceng dan halaman notifikasi |
 | `email_outbox` | `(status, created_at)`, unik `(email_type, reference_id)` | Job pengiriman, cegah ganda |
 | `audit_logs` | `(created_at desc)`, `(actor_id, created_at desc)`, `(action, created_at desc)` | Filter log |
