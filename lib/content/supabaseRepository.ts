@@ -52,6 +52,12 @@ const MESSAGES: Record<string, string> = {
 
 const FALLBACK = "Perubahan belum tersimpan. Coba lagi beberapa saat lagi.";
 
+// Nama tampilan bisa kosong, mis. akun yang dibuat dari dashboard Supabase. Potongan id membuat
+// beberapa akun tanpa nama tetap bisa dibedakan, mis. di pilihan Reviewer.
+function personName(displayName: string | null, id: string) {
+  return displayName?.trim() || `Tanpa nama (${id.slice(0, 4)})`;
+}
+
 const MAX_SLUG_ATTEMPTS = 5;
 
 interface AgreementRow {
@@ -227,7 +233,7 @@ export function createSupabaseRepository(fallback: ContentRepository): ContentRe
     async listContentPeople() {
       const { data, error } = await client().rpc("content_people");
       if (error) fail(error);
-      return (data as { user_id: string; display_name: string }[]).map((row) => ({ id: row.user_id, name: row.display_name }));
+      return (data as { user_id: string; display_name: string | null }[]).map((row) => ({ id: row.user_id, name: personName(row.display_name, row.user_id) }));
     },
 
     async listContents() {
@@ -330,7 +336,7 @@ export function createSupabaseRepository(fallback: ContentRepository): ContentRe
       if (ids.length === 0) return [];
       const { data: profiles, error: profileError } = await client().from("profiles").select("id, display_name").in("id", ids).order("display_name");
       if (profileError) fail(profileError);
-      return (profiles as { id: string; display_name: string }[]).map((row) => ({ id: row.id, name: row.display_name }));
+      return (profiles as { id: string; display_name: string | null }[]).map((row) => ({ id: row.id, name: personName(row.display_name, row.id) }));
     },
 
     async listAgreements() {
