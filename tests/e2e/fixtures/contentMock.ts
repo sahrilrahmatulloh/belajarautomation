@@ -73,10 +73,21 @@ const REVIEWER_CHECKLIST = ["akurasi", "kode", "sumber", "bahasa", "video"];
 export interface MockPerson {
   id: string;
   name: string;
+  roles?: string[];
 }
 
-// people: nama tampilan semua akun di database tiruan, untuk content_people.
-export function createContentMock(contentSeeds: MockContentSeed[], noteSeeds: MockNoteSeed[], people: MockPerson[]) {
+export interface MockAgreementRow {
+  id: number;
+  user_id: string;
+  signed_on: string;
+  document: string;
+  recorded_by: string | null;
+  created_at: string;
+}
+
+// people: nama tampilan dan peran semua akun di database tiruan, untuk content_people dan daftar
+// Reviewer. agreementUserIds: Creator yang sudah punya kesepakatan tercatat.
+export function createContentMock(contentSeeds: MockContentSeed[], noteSeeds: MockNoteSeed[], people: MockPerson[], agreementUserIds: string[] = []) {
   const now = () => new Date().toISOString();
   const state = {
     contents: contentSeeds.map(
@@ -118,6 +129,9 @@ export function createContentMock(contentSeeds: MockContentSeed[], noteSeeds: Mo
     events: [] as { id: number; content_id: string; action: string; from_status: Status | null; to_status: Status; actor_id: string; target_user_id: null; reason: null; created_at: string }[],
     // Isi file yang diunggah per path di bucket.
     files: new Map<string, Buffer>(),
+    agreements: agreementUserIds.map(
+      (userId, index): MockAgreementRow => ({ id: index + 1, user_id: userId, signed_on: "2026-11-20", document: "Kesepakatan Creator", recorded_by: null, created_at: "2026-11-20T03:00:00Z" })
+    ),
   };
 
   const record = (contentId: string, action: string, from: Status | null, to: Status, actorId: string) =>
@@ -157,12 +171,16 @@ export function createContentMock(contentSeeds: MockContentSeed[], noteSeeds: Mo
   };
 
   const isReviewer = (me: MockAccount) => (me.roles ?? []).includes("reviewer");
+  // Peran Admin hanya berlaku pada sesi aal2 (has_role).
+  let currentAal: "aal1" | "aal2" = "aal1";
+  const isAdmin = (me: MockAccount) => (me.roles ?? []).includes("admin") && currentAal === "aal2";
 
   // Sama dengan kebijakan RLS: Creator kontennya sendiri; Reviewer antrean (kecuali tulisannya
   // sendiri) dan konten tugasnya.
   const visibleContents = (me: MockAccount) =>
     state.contents.filter(
       (row) =>
+        isAdmin(me) ||
         row.author_id === me.id ||
         (isReviewer(me) && (row.reviewer_id === me.id || (row.status === "menunggu-review" && !row.reviewer_id && row.author_id !== me.id)))
     );
@@ -171,10 +189,10 @@ export function createContentMock(contentSeeds: MockContentSeed[], noteSeeds: Mo
     state.notes.filter((note) => {
       const item = state.contents.find((row) => row.id === note.content_id);
       if (!item) return false;
-      return (item.author_id === me.id && note.released) || (isReviewer(me) && item.reviewer_id === me.id);
+      return isAdmin(me) || (item.author_id === me.id && note.released) || (isReviewer(me) && item.reviewer_id === me.id);
     });
   const visibleEvents = (me: MockAccount) =>
-    state.events.filter((event) => state.contents.some((row) => row.id === event.content_id && (row.author_id === me.id || row.reviewer_id === me.id)));
+    state.events.filter((event) => isAdmin(me) || state.contents.some((row) => row.id === event.content_id && (row.author_id === me.id || row.reviewer_id === me.id)));
 
   // content_people: Creator dan Reviewer konten yang terlihat, ditambah pembuat catatan yang terlihat.
   const contentPeople = (me: MockAccount) => {
@@ -193,6 +211,45 @@ export function createContentMock(contentSeeds: MockContentSeed[], noteSeeds: Mo
     if (item.reviewer_id !== me.id) throw new RuleError("bukan_reviewer_konten");
     if (item.status !== "menunggu-review") throw new RuleError("status_tidak_sesuai");
     return item;
+  };
+
+  const adminRpc = (me: MockAccount, fn: string, body: Record<string, unknown>) => {
+    if (!isAdmin(me)) throw new RuleError("bukan_admin");
+    const item = state.contents.find((row) => row.id === body.p_id);
+    if (!item) throw new RuleError("konten_tidak_ditemukan");
+    switch (fn) {
+      case "admin_assign_reviewer": {
+        if (item.status !== "menunggu-review") throw new RuleError("status_tidak_sesuai");
+        const reviewer = people.find((person) => person.id === body.p_reviewer);
+        if (!reviewer || !(reviewer.roles ?? []).includes("reviewer")) throw new RuleError("bukan_reviewer_target");
+        if (reviewer.id === item.author_id) throw new RuleError("konten_sendiri");
+        item.reviewer_id = reviewer.id;
+        state.events.push({ id: state.events.length + 1, content_id: item.id, action: "tugaskan", from_status: item.status, to_status: item.status, actor_id: me.id, target_user_id: null, reason: null, created_at: now() });
+        return item;
+      }
+      case "admin_publish": {
+        if (item.status !== "disetujui") throw new RuleError("status_tidak_sesuai");
+        if (!state.agreements.some((row) => row.user_id === item.author_id)) throw new RuleError("kesepakatan_belum_ada");
+        const original = item.revision_of ? state.contents.find((row) => row.id === item.revision_of) : undefined;
+        const slug = original ? original.slug : (item.slug ?? String(body.p_slug ?? "").trim().toLowerCase());
+        if (!slug || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 120) throw new RuleError("slug_tidak_valid");
+        if (state.contents.some((row) => row.slug === slug && !row.superseded_at && row.id !== item.id && row.id !== original?.id)) throw new RuleError("slug_sudah_dipakai");
+        if (original) original.superseded_at = now();
+        Object.assign(item, { status: "terbit", slug, published_at: now(), updated_at: now() });
+        record(item.id, "terbitkan", "disetujui", "terbit", me.id);
+        return item;
+      }
+      case "admin_takedown": {
+        const reason = String(body.p_reason ?? "").trim();
+        if (reason.length < 5) throw new RuleError("alasan_wajib");
+        if (item.status !== "terbit") throw new RuleError("status_tidak_sesuai");
+        state.notes.push({ id: crypto.randomUUID(), content_id: item.id, kind: "umum", anchor: null, isi: reason, reviewer_id: me.id, round: item.submission_count, released: true, creator_reply: "", marked_fixed: false, resolved: false, created_at: now() });
+        Object.assign(item, { status: "draf", updated_at: now() });
+        record(item.id, "tarik-website", "terbit", "draf", me.id);
+        return item;
+      }
+    }
+    return undefined;
   };
 
   const reviewerRpc = (me: MockAccount, fn: string, body: Record<string, unknown>) => {
@@ -269,6 +326,7 @@ export function createContentMock(contentSeeds: MockContentSeed[], noteSeeds: Mo
         if (["select", "order", "limit", "offset"].includes(column)) return true;
         const field = (row as Record<string, unknown>)[column];
         if (value === "is.null") return field === null;
+        if (value.startsWith("in.(")) return value.slice(4, -1).split(",").includes(String(field));
         if (value.startsWith("eq.")) return String(field) === value.slice(3);
         return true;
       })
@@ -383,8 +441,22 @@ export function createContentMock(contentSeeds: MockContentSeed[], noteSeeds: Mo
   };
 
   // Mengembalikan true bila permintaan ditangani di sini.
-  async function handle(route: Route, request: Request, path: string, body: Record<string, unknown> | null, me: MockAccount | null) {
+  async function handle(route: Route, request: Request, path: string, body: Record<string, unknown> | null, me: MockAccount | null, aal: "aal1" | "aal2") {
     const url = new URL(request.url());
+    currentAal = aal;
+
+    // Daftar Reviewer untuk Admin: user_roles lalu nama di profiles (keduanya dibuka RLS Admin).
+    if (me && request.method() === "GET" && (path === "/rest/v1/user_roles" || path === "/rest/v1/profiles" || path === "/rest/v1/creator_agreements")) {
+      const admin = isAdmin(me);
+      const rows: object[] =
+        path === "/rest/v1/user_roles"
+          ? people.flatMap((person) => (person.roles ?? []).filter(() => admin || person.id === me.id).map((role) => ({ user_id: person.id, role })))
+          : path === "/rest/v1/profiles"
+            ? people.filter((person) => admin || person.id === me.id).map((person) => ({ id: person.id, display_name: person.name }))
+            : state.agreements.filter((row) => admin || row.user_id === me.id);
+      await respondRows(route, request, applyFilters(rows, url.searchParams));
+      return true;
+    }
 
     // Gambar publik bisa dibaca siapa pun.
     const publicPrefix = `${STORAGE_PREFIX}public/${BUCKET}/`;
@@ -423,14 +495,21 @@ export function createContentMock(contentSeeds: MockContentSeed[], noteSeeds: Mo
       return true;
     }
 
-    const fn = path.match(/^\/rest\/v1\/rpc\/((?:content|review)_[a-z_]+)$/)?.[1];
+    const fn = path.match(/^\/rest\/v1\/rpc\/((?:content|review)_[a-z_]+|admin_assign_reviewer|admin_publish|admin_takedown)$/)?.[1];
     if (fn) {
       if (!me) {
         await route.fulfill(dbError("tidak_login"));
         return true;
       }
       try {
-        const result = fn === "content_people" ? contentPeople(me) : fn.startsWith("review_") ? reviewerRpc(me, fn, body ?? {}) : creatorRpc(me, fn, body ?? {});
+        const result =
+          fn === "content_people"
+            ? contentPeople(me)
+            : fn.startsWith("admin_")
+              ? adminRpc(me, fn, body ?? {})
+              : fn.startsWith("review_")
+                ? reviewerRpc(me, fn, body ?? {})
+                : creatorRpc(me, fn, body ?? {});
         await route.fulfill(result === null ? { status: 204, body: "" } : json(result ?? null));
       } catch (error) {
         if (!(error instanceof RuleError)) throw error;

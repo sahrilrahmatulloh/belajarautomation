@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { ContentItem, ContentNode, ContentStatusId, ReviewNote, StatusEvent } from "@/types/ContentWorkflow";
 
+import { blogSlugCandidate, revalidateBlog } from "./blogActions";
 import { prepareImageBlob } from "./imageUpload";
 import { ContentRepository, ContentRuleError } from "./repository";
 
@@ -42,10 +43,25 @@ const MESSAGES: Record<string, string> = {
   bagian_wajib: "Pilih bagian atau video untuk catatan ini.",
   catatan_sudah_dikirim: "Catatan yang sudah dikirim ke Creator tidak dapat dihapus.",
   catatan_baru_wajib: "Tambahkan minimal satu catatan baru sebelum meminta revisi.",
+  bukan_reviewer_target: "Pengguna yang dipilih tidak memiliki peran Reviewer.",
+  kesepakatan_belum_ada: "Creator belum punya kesepakatan tercatat. Catat kesepakatan dulu di detail pengguna.",
+  slug_tidak_valid: "Alamat artikel tidak valid. Periksa judul konten.",
+  slug_sudah_dipakai: "Alamat artikel sudah dipakai artikel lain. Ubah judul lalu coba lagi.",
+  alasan_wajib: "Alasan wajib diisi, minimal 5 karakter.",
 };
 
 const FALLBACK = "Perubahan belum tersimpan. Coba lagi beberapa saat lagi.";
-const NOT_CONNECTED = "Aksi ini belum tersambung ke database untuk akun sungguhan.";
+
+const MAX_SLUG_ATTEMPTS = 5;
+
+interface AgreementRow {
+  id: number;
+  user_id: string;
+  signed_on: string;
+  document: string;
+  recorded_by: string | null;
+  created_at: string;
+}
 
 interface ContentRow {
   id: string;
@@ -194,10 +210,6 @@ export function createSupabaseRepository(fallback: ContentRepository): ContentRe
     return data as T;
   }
 
-  const notConnected = async (): Promise<never> => {
-    throw new ContentRuleError(NOT_CONNECTED);
-  };
-
   return {
     ...fallback,
 
@@ -283,9 +295,65 @@ export function createSupabaseRepository(fallback: ContentRepository): ContentRe
     requestRevision: async (_actorId, contentId) => toContentItem(await rpc<ContentRow>("review_request_revision", { p_id: contentId })),
     approve: async (_actorId, contentId, checklist) => toContentItem(await rpc<ContentRow>("review_approve", { p_id: contentId, p_checklist: checklist })),
 
-    // Admin menyusul (Panduan B6, PR 5).
-    assignReviewer: notConnected,
-    publish: notConnected,
-    takedown: notConnected,
+    // Admin (sesi aal2). Terbitkan dan Tarik dari website menyegarkan cache blog lewat Server Action.
+    assignReviewer: async (_actorId, contentId, reviewerId) =>
+      toContentItem(await rpc<ContentRow>("admin_assign_reviewer", { p_id: contentId, p_reviewer: reviewerId })),
+
+    // Slug dibuat dari judul dan tidak bentrok dengan artikel file; bila sudah dipakai artikel
+    // database, kandidat berikutnya dicoba. Revisi dan konten yang pernah terbit memakai slug lamanya.
+    async publish(_actorId, contentId) {
+      const { data: current, error: readError } = await client().from("content_items").select("judul").eq("id", contentId).maybeSingle();
+      if (readError) fail(readError);
+      if (!current) fail({ message: "konten_tidak_ditemukan" });
+      for (let attempt = 1; attempt <= MAX_SLUG_ATTEMPTS; attempt += 1) {
+        const slug = await blogSlugCandidate((current as { judul: string }).judul, attempt);
+        const { data, error } = await client().rpc("admin_publish", { p_id: contentId, p_slug: slug });
+        if (error?.message === "slug_sudah_dipakai") continue;
+        if (error) fail(error);
+        emit();
+        await refreshBlog();
+        return toContentItem(data as ContentRow);
+      }
+      fail({ message: "slug_sudah_dipakai" });
+    },
+
+    async takedown(_actorId, contentId, alasan) {
+      const item = toContentItem(await rpc<ContentRow>("admin_takedown", { p_id: contentId, p_reason: alasan }));
+      await refreshBlog();
+      return item;
+    },
+
+    async listReviewers() {
+      const { data: roles, error } = await client().from("user_roles").select("user_id").eq("role", "reviewer");
+      if (error) fail(error);
+      const ids = (roles as { user_id: string }[]).map((row) => row.user_id);
+      if (ids.length === 0) return [];
+      const { data: profiles, error: profileError } = await client().from("profiles").select("id, display_name").in("id", ids).order("display_name");
+      if (profileError) fail(profileError);
+      return (profiles as { id: string; display_name: string }[]).map((row) => ({ id: row.id, name: row.display_name }));
+    },
+
+    async listAgreements() {
+      const { data, error } = await client().from("creator_agreements").select("*").order("created_at");
+      if (error) fail(error);
+      return (data as AgreementRow[]).map((row) => ({
+        id: String(row.id),
+        userId: row.user_id,
+        tanggal: row.signed_on,
+        dokumen: row.document,
+        recordedBy: row.recorded_by ?? "",
+        recordedAt: row.created_at,
+      }));
+    },
   };
+}
+
+// Kegagalan menyegarkan blog tidak membatalkan aksi; blog tetap diperbarui paling lambat
+// sesuai batas cache (lib/blogDatabase.ts).
+async function refreshBlog() {
+  try {
+    await revalidateBlog();
+  } catch (error) {
+    console.error("Blog belum disegarkan:", error);
+  }
 }

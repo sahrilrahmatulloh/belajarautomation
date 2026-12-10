@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import ArticleDetailPage from "@/components/blog/ArticleDetailPage";
-import { getArticleBySlug, getArticleHeadings, getArticles, getRelatedArticles } from "@/lib/blog";
+import { getArticleBySlug, getArticleHeadings, getArticles, getBodyHeadings, getRelatedArticles } from "@/lib/blog";
 
 interface ArticlePageProps {
   params: Promise<{
@@ -10,13 +10,14 @@ interface ArticlePageProps {
   }>;
 }
 
-export function generateStaticParams() {
-  return getArticles().map(({ slug }) => ({ slug }));
+// Artikel database yang terbit setelah build dirender saat pertama kali dibuka, lalu di-cache.
+export async function generateStaticParams() {
+  return (await getArticles()).map(({ slug }) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
   const { slug } = await params;
-  const entry = getArticleBySlug(slug);
+  const entry = await getArticleBySlug(slug);
   if (!entry) return {};
 
   const { article } = entry;
@@ -35,25 +36,23 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
       publishedTime: article.publishedAt,
       ...(article.updatedAt && { modifiedTime: article.updatedAt }),
       authors: [article.author],
-      images: [article.cover],
+      ...(article.cover && { images: [article.cover] }),
     },
   };
 }
 
 export default async function ArticlePage({ params }: ArticlePageProps) {
   const { slug } = await params;
-  const entry = getArticleBySlug(slug);
+  const entry = await getArticleBySlug(slug);
 
   if (!entry) {
     notFound();
   }
 
-  return (
-    <ArticleDetailPage
-      article={entry.article}
-      content={entry.content}
-      headings={getArticleHeadings(entry.content)}
-      related={getRelatedArticles(entry.article)}
-    />
+  const related = await getRelatedArticles(entry.article);
+  return entry.body ? (
+    <ArticleDetailPage article={entry.article} body={entry.body} headings={getBodyHeadings(entry.body)} related={related} />
+  ) : (
+    <ArticleDetailPage article={entry.article} content={entry.content} headings={getArticleHeadings(entry.content)} related={related} />
   );
 }

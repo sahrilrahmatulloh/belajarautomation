@@ -43,6 +43,8 @@ export interface ContentRepository {
   // Nama Creator dan Reviewer pada konten yang boleh dibaca pengguna ini. Akun sungguhan tidak
   // dapat membaca profil orang lain, jadi nama di halaman konten diambil dari sini.
   listContentPeople(): Promise<ContentPerson[]>;
+  // Pengguna berperan Reviewer, untuk Admin menugaskan review.
+  listReviewers(): Promise<ContentPerson[]>;
   listContents(): Promise<ContentItem[]>;
   getContent(contentId: string): Promise<ContentItem | null>;
   listNotes(contentId: string): Promise<ReviewNote[]>;

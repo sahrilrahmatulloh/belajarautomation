@@ -220,8 +220,9 @@ Gambar: bucket `content-images` publik (dibaca lewat alamat publik, path berisi 
 - **`lib/content/index.ts`:** memilih repository Supabase untuk akun sungguhan (`session.source === "supabase"`) dan tetap dummy untuk akun demo DEV. Bagian yang belum punya backend (transaksi, produk, pengumuman, maintenance) tetap dummy sampai fasenya.
 - **Pembaruan data:** setelah setiap aksi, data dimuat ulang. Supabase Realtime dipertimbangkan nanti bila perlu.
 - **Upload gambar:** `repository.uploadImage` mengecilkan gambar menjadi WebP (lebar maks 1280px), lalu mengunggahnya ke Storage `content-images/<user_id>/<content_id>/<acak>.webp`. Editor membuat draf dulu bila belum ada, karena folder memakai id konten. Sampul disimpan sebagai path di `sampul_path`; aplikasi memakai alamat publiknya, ditampilkan tanpa optimasi Next.js. Akun demo tetap simulasi di browser.
-- **Blog publik:** `lib/blog.ts` menggabungkan artikel file dan artikel `published_articles`. Data database diambil di server dengan `'use cache'` dan `cacheTag("blog")`, lalu Server Action Terbitkan dan Tarik memanggil `revalidateTag("blog", "max")` agar hanya halaman blog yang diperbarui. Pembaca tidak memicu kueri database (PRD 8.2).
-- **Slug:** dibuat dari judul saat pertama kali diterbitkan, dicek unik terhadap artikel file maupun database, dan tidak pernah berubah.
+- **Blog publik:** `lib/blog.ts` menggabungkan artikel file dan artikel `published_articles` (bila slug sama, artikel file dipakai). Data database dibaca di server sebagai tamu (`lib/blogDatabase.ts`) dengan `unstable_cache` bertag `blog`, karena proyek belum memakai Cache Components (`'use cache'`); batas aman 1 jam bila revalidasi terlewat. Artikel database dirender dari dokumen editor (`ContentBody`). Pembaca tidak memicu kueri database (PRD 8.2).
+- **Terbitkan dan Tarik:** fungsi `admin_publish` dan `admin_takedown` dipanggil dari browser (sesi Admin `aal2`), lalu Server Action `revalidateBlog` (`lib/content/blogActions.ts`, hanya untuk Admin) memanggil `revalidateTag("blog", { expire: 0 })`. Bukan `"max"`, karena artikel yang ditarik tidak boleh tampil lagi ke pengunjung berikutnya.
+- **Slug:** dibuat dari judul saat pertama kali diterbitkan oleh Server Action `blogSlugCandidate` (huruf kecil tanpa aksen, dipisah tanda hubung), dilewati bila dipakai artikel file mana pun termasuk draf, lalu ditambah `-2`, `-3`, dan seterusnya bila `admin_publish` menolak karena dipakai artikel database. Revisi dan konten yang pernah ditarik memakai slug lamanya, dan slug tidak pernah berubah.
 
 ### B6. Urutan pengerjaan (setiap baris satu PR ke `develop`)
 
@@ -286,6 +287,6 @@ Transaksi dan pembayaran (Fase 5 Midtrans), produk digital, pengumuman, mode mai
 | RLS bocor: Creator membaca konten orang lain | Test SQL dengan dua akun yang saling mencoba membaca dan mengubah; dijalankan di PR 1 |
 | Status melompat (mis. Draf langsung Terbit) | Transisi hanya lewat RPC yang memeriksa status asal |
 | Slug bentrok dengan artikel file | RPC Terbitkan menolak slug yang sudah dipakai; daftar slug artikel file dicek saat build |
-| Blog tidak ikut berubah setelah terbit | `revalidateTag("blog", "max")` di Server Action, ditambah test e2e |
+| Blog tidak ikut berubah setelah terbit atau ditarik | `revalidateTag("blog", { expire: 0 })` di Server Action, ditambah test e2e yang terbukti gagal bila revalidasi dimatikan |
 | Gambar terlalu besar | Validasi 2 MB dan JPG, PNG, atau WebP di aplikasi, ditambah batas ukuran bucket |
 | Secret key bocor | Hanya di `.env.local` dan Vercel (Sensitive); dibaca dari modul `server-only` |
