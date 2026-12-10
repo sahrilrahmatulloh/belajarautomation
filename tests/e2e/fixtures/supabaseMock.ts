@@ -81,8 +81,10 @@ interface MockOptions {
   // Konten dan catatan review awal di database tiruan.
   contents?: MockContentSeed[];
   notes?: MockNoteSeed[];
-  // Nama tampilan pengguna lain di alur konten (content_people), mis. Reviewer pada catatan.
+  // Nama tampilan dan peran pengguna lain di alur konten, mis. Reviewer pada catatan.
   people?: MockPerson[];
+  // Creator yang sudah punya kesepakatan tercatat (syarat terbit).
+  agreements?: string[];
 }
 
 export interface MockPublicUser {
@@ -160,11 +162,16 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
   // Data fungsi Admin: total XP, riwayat koreksi, dan pemberian membership per pengguna.
   const xpTotals = new Map<string, number>((options.others ?? []).map((user) => [user.id, user.totalXp ?? 0]));
   // Alur konten (Panduan Backend Konten B): tabel, fungsi Creator, dan Storage gambar.
-  const content = createContentMock(options.contents ?? [], options.notes ?? [], [
-    ...accounts.map((account) => ({ id: account.id, name: account.name })),
-    ...(options.others ?? []).map((user) => ({ id: user.id, name: user.name })),
-    ...(options.people ?? []),
-  ]);
+  const content = createContentMock(
+    options.contents ?? [],
+    options.notes ?? [],
+    [
+      ...accounts.map((account) => ({ id: account.id, name: account.name, roles: account.roles ?? ["student"] })),
+      ...(options.others ?? []).map((user) => ({ id: user.id, name: user.name, roles: ["student"] })),
+      ...(options.people ?? []),
+    ],
+    options.agreements
+  );
   // Authenticator per akun selama satu mock (PRD 8.3).
   const factorsById = new Map<string, MockFactor[] | undefined>();
   const corrections = new Map<string, { amount: number; reason: string; created_at: string }[]>();
@@ -195,7 +202,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
       body = null;
     }
 
-    if (await content.handle(route, request, path, body, signedIn)) return;
+    if (await content.handle(route, request, path, body, signedIn, aal)) return;
 
     if (path === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
       const account = accounts.find((item) => item.email === body?.email);

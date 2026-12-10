@@ -7,10 +7,10 @@ const PUBLIC_PAGES = ["/blog", "/login", "/register"];
 
 // Halaman publik dan artikel yang sudah terbit (PRD FR-07). Artikel draf tidak masuk,
 // termasuk di DEV walaupun halamannya bisa dibuka.
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...PUBLIC_PAGES.map((path) => ({ url: `${SITE_URL}${path}` })),
-    ...getArticles()
+    ...(await getArticles())
       .filter((article) => article.status === "published")
       .map((article) => ({
         url: `${SITE_URL}/blog/${article.slug}`,

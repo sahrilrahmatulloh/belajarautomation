@@ -234,6 +234,10 @@ export function createDummyRepository(storage: KeyValueStorage | null = browserS
       };
     },
 
+    async listReviewers() {
+      return state().users.filter((user) => user.roles.includes("reviewer")).map((user) => ({ id: user.id, name: user.name }));
+    },
+
     async listContentPeople() {
       return state().users.map((user) => ({ id: user.id, name: user.name, joinedAt: user.joinedAt }));
     },

@@ -8,20 +8,22 @@ import ConfirmDialog from "@/components/common/ConfirmDialog";
 import IconAction from "@/components/common/IconAction";
 import ListPagination, { pageSlice } from "@/components/common/ListPagination";
 import { EditorDialog } from "@/components/creator/studio/EditorDialogs";
-import PrototypeNotice from "@/components/creator/studio/PrototypeNotice";
+import CreatorDataNotice from "@/components/creator/studio/CreatorDataNotice";
 import { userName } from "@/components/creator/studio/useCreatorData";
 import FilterChips from "@/components/filters/FilterChips";
 import SearchField from "@/components/filters/SearchField";
 import ContentStatusBadge from "@/components/roles/ContentStatusBadge";
-import { runContentAction } from "@/lib/content";
+import { runContentAction, useContentData } from "@/lib/content";
 import { formatContentDate, KIND_LABELS, STATUS_LABELS } from "@/lib/content/document";
 import { matchesKeyword } from "@/lib/filters";
 import { useCatalogFilters } from "@/lib/useUrlFilters";
-import { ContentItem, ContentKind, ContentStatusId, ContentUser, StatusAction, StatusEvent } from "@/types/ContentWorkflow";
+import { ContentPerson } from "@/lib/content/repository";
+import { useSession } from "@/lib/session";
+import { ContentItem, ContentKind, ContentStatusId, StatusAction, StatusEvent } from "@/types/ContentWorkflow";
 
 import AdminList, { AdminColumn } from "./AdminList";
 import ReasonDialog from "./ReasonDialog";
-import { formatDateTime, isLongWaiting, LONG_WAIT_DAYS, useAdminData } from "./useAdminData";
+import { formatDateTime, isLongWaiting, LONG_WAIT_DAYS } from "./useAdminData";
 
 const PAGE_SIZE = 10;
 const UNASSIGNED = "belum";
@@ -47,9 +49,9 @@ const ACTION_LABELS: Record<StatusAction, string> = {
 
 type DialogState = { kind: "tugaskan" | "terbitkan" | "tarik" | "riwayat"; content: ContentItem } | null;
 
-function AssignDialog({ content, users, error, onConfirm, onClose }: { content: ContentItem; users: ContentUser[]; error: string; onConfirm: (reviewerId: string) => void; onClose: () => void }) {
+function AssignDialog({ content, reviewers: candidates, error, onConfirm, onClose }: { content: ContentItem; reviewers: ContentPerson[]; error: string; onConfirm: (reviewerId: string) => void; onClose: () => void }) {
   // Penulis tidak boleh me-review kontennya sendiri.
-  const reviewers = users.filter((user) => user.roles.includes("reviewer") && user.id !== content.authorId);
+  const reviewers = candidates.filter((user) => user.id !== content.authorId);
   const [reviewerId, setReviewerId] = useState(content.reviewerId ?? reviewers[0]?.id ?? "");
 
   return (
@@ -72,7 +74,7 @@ function AssignDialog({ content, users, error, onConfirm, onClose }: { content: 
   );
 }
 
-function HistoryDialog({ content, events, users, onClose }: { content: ContentItem; events: StatusEvent[]; users: ContentUser[]; onClose: () => void }) {
+function HistoryDialog({ content, events, users, onClose }: { content: ContentItem; events: StatusEvent[]; users: ContentPerson[]; onClose: () => void }) {
   const own = events.filter((event) => event.contentId === content.id).reverse();
 
   return (
@@ -83,7 +85,7 @@ function HistoryDialog({ content, events, users, onClose }: { content: ContentIt
             <li key={event.id} className="text-sm">
               <p className="font-semibold">{ACTION_LABELS[event.action]}</p>
               <p className="text-muted-foreground">
-                {userName(users, event.actorId)} · {formatDateTime(event.at)}
+                {userName(users, event.actorId, "Admin")} · {formatDateTime(event.at)}
               </p>
               {event.from && event.from !== event.to && <p className="text-muted-foreground">{STATUS_LABELS[event.from]} → {STATUS_LABELS[event.to]}</p>}
               {event.targetUserId && event.action === "tugaskan" && <p className="text-muted-foreground">Kepada {userName(users, event.targetUserId)}</p>}
@@ -101,7 +103,19 @@ function HistoryDialog({ content, events, users, onClose }: { content: ContentIt
 // Semua Konten (PRD FR-16 B). Filter tersimpan di alamat, agar angka di Ringkasan dan notifikasi
 // bisa menautkan daftar yang sudah tersaring.
 export default function AllContentsPage() {
-  const { userId, data } = useAdminData();
+  const userId = useSession()?.userId ?? "";
+  // Nama Creator dan Reviewer dari listContentPeople, karena akun sungguhan tidak membaca semua
+  // profil lewat daftar pengguna dummy.
+  const data = useContentData("admin-semua-konten", async (repository) => {
+    const [contents, people, reviewers, events, agreements] = await Promise.all([
+      repository.listContents(),
+      repository.listContentPeople(),
+      repository.listReviewers(),
+      repository.listStatusEvents(),
+      repository.listAgreements(),
+    ]);
+    return { contents, users: [...people, ...reviewers.filter((reviewer) => !people.some((person) => person.id === reviewer.id))], reviewers, events, agreements, loadedAt: Date.now() };
+  });
   const { values, search, setSearch, setFilters } = useCatalogFilters(FILTER_KEYS);
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -109,7 +123,7 @@ export default function AllContentsPage() {
 
   if (!data) return <p className="py-10 text-center text-sm text-muted-foreground">Memuat konten...</p>;
 
-  const { contents, users, events, agreements, loadedAt } = data;
+  const { contents, users, reviewers, events, agreements, loadedAt } = data;
   const hasAgreement = (authorId: string) => agreements.some((item) => item.userId === authorId);
 
   const updateFilter = (key: (typeof FILTER_KEYS)[number], value: string) => {
@@ -118,7 +132,6 @@ export default function AllContentsPage() {
   };
 
   const creators = users.filter((user) => contents.some((content) => content.authorId === user.id));
-  const reviewers = users.filter((user) => user.roles.includes("reviewer"));
   const filtered = contents.filter(
     (content) =>
       (!values.status || content.status === values.status) &&
@@ -184,7 +197,7 @@ export default function AllContentsPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5">
-      <PrototypeNotice />
+      <CreatorDataNotice />
 
       <header>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Semua Konten</h1>
@@ -243,7 +256,7 @@ export default function AllContentsPage() {
         <p className="rounded-2xl border border-dashed border-border bg-card px-6 py-10 text-center text-sm text-muted-foreground">Tidak ada konten yang cocok.</p>
       )}
 
-      {dialog?.kind === "tugaskan" && <AssignDialog content={dialog.content} users={users} error={dialogError} onConfirm={(id) => void assign(id)} onClose={() => setDialog(null)} />}
+      {dialog?.kind === "tugaskan" && <AssignDialog content={dialog.content} reviewers={reviewers} error={dialogError} onConfirm={(id) => void assign(id)} onClose={() => setDialog(null)} />}
       {dialog?.kind === "terbitkan" && (
         <ConfirmDialog
           title="Terbitkan konten ini?"

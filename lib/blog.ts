@@ -6,8 +6,11 @@ import path from "node:path";
 import GithubSlugger from "github-slugger";
 import matter from "gray-matter";
 
+import { getDatabaseArticle, getDatabaseArticles } from "@/lib/blogDatabase";
+import { listHeadings } from "@/lib/content/document";
 import { isDev } from "@/lib/env";
 import { Article, ArticleHeading } from "@/types/Article";
+import { ContentNode } from "@/types/ContentWorkflow";
 
 const CONTENT_DIR = path.join(process.cwd(), "content", "blog");
 const DEFAULT_AUTHOR = "Tim BelajarAutomation";
@@ -18,6 +21,9 @@ export interface ArticleWithContent {
   article: Article;
   content: string;
 }
+
+// Artikel dari file berisi MDX (content); artikel dari database berisi dokumen editor (body).
+export type ArticleEntry = { article: Article; content: string; body?: never } | { article: Article; body: ContentNode; content?: never };
 
 // Tanggal YAML tanpa tanda kutip terbaca sebagai Date.
 function toDateString(value: unknown) {
@@ -69,17 +75,42 @@ function readVisibleArticles() {
   return cache;
 }
 
-export function getArticles() {
+// Slug semua file artikel, termasuk draf: slug artikel database tidak boleh memakainya.
+export function getFileArticleSlugs() {
+  return readdirSync(CONTENT_DIR)
+    .filter((file) => file.endsWith(".mdx"))
+    .map((file) => String(matter(readFileSync(path.join(CONTENT_DIR, file), "utf8")).data.slug));
+}
+
+function getFileArticles() {
   return readVisibleArticles().map(({ article }) => article);
 }
 
-export function getArticleBySlug(slug: string) {
-  return readVisibleArticles().find(({ article }) => article.slug === slug);
+// Artikel file dan artikel database yang sudah terbit, terbaru lebih dulu. Bila slug sama,
+// artikel file yang dipakai.
+export async function getArticles() {
+  const files = getFileArticles();
+  const fileSlugs = new Set(files.map((article) => article.slug));
+  const database = (await getDatabaseArticles()).map(({ article }) => article).filter((article) => !fileSlugs.has(article.slug));
+  return [...files, ...database].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+}
+
+export async function getArticleBySlug(slug: string): Promise<ArticleEntry | undefined> {
+  const file = readVisibleArticles().find(({ article }) => article.slug === slug);
+  if (file) return file;
+  return (await getDatabaseArticle(slug)) ?? undefined;
+}
+
+// Daftar isi artikel database dari heading level 2 dokumen editor.
+export function getBodyHeadings(body: ContentNode): ArticleHeading[] {
+  return listHeadings(body)
+    .filter((heading) => heading.level === 2)
+    .map((heading) => ({ id: heading.id, title: heading.text }));
 }
 
 // Artikel terkait: kategori yang sama lebih dulu, lalu yang terbaru.
-export function getRelatedArticles(current: Article) {
-  const others = getArticles().filter((article) => article.slug !== current.slug);
+export async function getRelatedArticles(current: Article) {
+  const others = (await getArticles()).filter((article) => article.slug !== current.slug);
   return [
     ...others.filter((article) => article.category === current.category),
     ...others.filter((article) => article.category !== current.category),

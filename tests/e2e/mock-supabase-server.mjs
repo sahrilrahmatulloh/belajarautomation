@@ -6,6 +6,12 @@
 // - POST /rest/v1/rpc/get_my_progress   : progres pengguna dari token (diteruskan dari browser).
 // - GET  /rest/v1/xp_transactions       : riwayat XP milik pengguna dari token, terbaru lebih dulu
 //   (seperti RLS di database; diteruskan dari browser untuk Ringkasan profil).
+// - POST /rest/v1/rpc/has_role         : benar untuk peran admin bila token bersesi aal2 (token tiruan
+//   tidak memuat daftar peran), dipakai Server Action revalidateBlog.
+// - GET  /rest/v1/published_articles    : artikel database untuk blog, hanya pencarian per slug.
+//   Daftar tanpa filter slug sengaja kosong agar jumlah artikel file di blog.spec tidak berubah
+//   saat test lain berjalan paralel.
+// - POST/DELETE /__test/blog-articles   : khusus test, menambah atau menghapus artikel terbit.
 // Jalankan: node tests/e2e/mock-supabase-server.mjs (otomatis lewat playwright.config.ts).
 import http from "node:http";
 
@@ -15,6 +21,8 @@ const SERVICE_ROLE_KEY = process.env.MOCK_SUPABASE_SERVICE_ROLE_KEY ?? "service-
 /** @type {Map<string, {lessons: Map<string, string>, attempts: {slug: string, score: number, passed: boolean, at: string}[], xp: Set<string>, transactions: {id: number, source_type: string, source_id: string, xp: number, created_at: string}[], totalXp: number, lessonsCompleted: number, challengesCompleted: number}>} */
 const users = new Map();
 let nextTransactionId = 1;
+// Artikel terbit di view published_articles, per slug.
+const publishedArticles = new Map();
 
 function userState(id) {
   if (!users.has(id)) {
@@ -105,7 +113,32 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { ok: true });
   }
 
+  // Khusus test: artikel terbit untuk blog.
+  if (url.pathname === "/__test/blog-articles" && req.method === "POST") {
+    const body = await readBody(req);
+    if (typeof body.slug !== "string") return send(res, 400, { message: "slug wajib diisi" });
+    publishedArticles.set(body.slug, body);
+    return send(res, 200, { ok: true });
+  }
+  if (url.pathname === "/__test/blog-articles" && req.method === "DELETE") {
+    publishedArticles.delete(url.searchParams.get("slug") ?? "");
+    return send(res, 200, { ok: true });
+  }
+
+  if (url.pathname === "/rest/v1/published_articles" && req.method === "GET") {
+    const filter = url.searchParams.get("slug");
+    if (!filter?.startsWith("eq.")) return send(res, 200, []);
+    const article = publishedArticles.get(filter.slice(3));
+    return send(res, 200, article ? [article] : []);
+  }
+
   const token = bearer(req);
+
+  if (url.pathname === "/rest/v1/rpc/has_role" && req.method === "POST") {
+    const body = await readBody(req);
+    const payload = decodeJwt(token);
+    return send(res, 200, Boolean(payload && body.required_role === "admin" && payload.aal === "aal2"));
+  }
   const isServiceRole = token === SERVICE_ROLE_KEY || req.headers.apikey === SERVICE_ROLE_KEY;
 
   if (url.pathname === "/auth/v1/user" && req.method === "GET") {
