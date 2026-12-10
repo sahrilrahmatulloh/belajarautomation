@@ -205,7 +205,10 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
     if (await content.handle(route, request, path, body, signedIn, aal)) return;
 
     if (path === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
-      const account = accounts.find((item) => item.email === body?.email);
+      // Akun dicocokkan dengan email dan password, agar beberapa akun uji boleh memakai email yang
+      // sama (popup promosi tetap dimatikan fixture) dan dibedakan lewat password.
+      const account =
+        accounts.find((item) => item.email === body?.email && item.password === body?.password) ?? accounts.find((item) => item.email === body?.email);
       if (!account || account.password !== body?.password) {
         return route.fulfill(authError(400, "invalid_credentials", "Invalid login credentials"));
       }

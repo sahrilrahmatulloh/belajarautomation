@@ -126,9 +126,11 @@ Aturan:
 
 Artikel disimpan sebagai file MDX di `content/blog/`, dan menambah artikel tidak perlu mengubah kode aplikasi. Panduannya ada di [`docs/CONTENT_GUIDE.md`](docs/CONTENT_GUIDE.md).
 
+Artikel Creator yang diterbitkan Admin dibaca dari view `published_articles` dan digabung dengan artikel file. Kalau slug-nya sama, artikel file yang dipakai. Data ini di-cache di server dengan tag `blog` dan disegarkan saat Admin menerbitkan atau menarik artikel ([`docs/PANDUAN_BACKEND_KONTEN.md`](docs/PANDUAN_BACKEND_KONTEN.md) B5).
+
 ## Testing
 
-Test end-to-end memakai [Playwright](https://playwright.dev) dan berjalan di dua project: `desktop-chromium` dan `mobile-chromium` (Pixel 7). CI GitHub Actions menjalankan lint, build, dan test ini pada setiap pull request dan push ke `develop`.
+Test end-to-end memakai [Playwright](https://playwright.dev) dan berjalan di dua project: `desktop-chromium` dan `mobile-chromium` (Pixel 7). Project ketiga, `alur-konten`, hanya berisi `content-full-flow.spec.ts` dan baru berjalan setelah kedua project itu selesai, karena artikel database yang diterbitkannya ikut tampil di daftar `/blog` dan akan mengubah jumlah artikel di `blog.spec`. CI GitHub Actions menjalankan lint, build, dan test ini pada setiap pull request dan push ke `develop`.
 
 Kapan menjalankan apa (PRD 13.4):
 
@@ -143,11 +145,13 @@ Menjalankan di lokal:
 npx playwright install chromium   # sekali saja, setelah npm install
 npm run test:e2e                  # semua test (sebelum UAT dan regresi)
 npx playwright test tests/e2e/specs/profile.spec.ts   # satu spec, untuk development
+npx playwright test --project=alur-konten --no-deps    # alur konten penuh saja, tanpa menunggu project lain
 npm run test:e2e:non-dev          # perilaku di luar DEV, dengan build UAT sendiri
 npm run test:e2e:ui               # mode UI untuk men-debug test
 npm run test:e2e:report           # membuka laporan HTML test terakhir
 ```
 
+- Jangan menjalankan `content-full-flow.spec.ts` lewat nama file tanpa `--no-deps`: Playwright ikut menjalankan seluruh project `desktop-chromium` dan `mobile-chromium` yang menjadi dependensinya.
 - `npm run test:e2e` menjalankan `npm run build && npm run start` di port 3000, kecuali sudah ada server di port itu.
 - Bila server dev sedang berjalan, test akan memakai server dev tersebut. Untuk menguji hasil build, pakai port lain: `PORT=3100 npm run test:e2e` (Git Bash) atau `$env:PORT=3100; npm run test:e2e` (PowerShell).
 - Test label "DEV" mengharapkan `NEXT_PUBLIC_APP_ENV` bernilai `dev`.

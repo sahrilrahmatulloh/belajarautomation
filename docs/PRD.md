@@ -1,9 +1,14 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.52  
+**Versi:** 2.53  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.53
+- Artikel Creator yang diterbitkan Admin tampil di blog bersama artikel file. Bila slug sama, artikel file yang dipakai (FR-07).
+- Slug artikel Creator dibuat dari judul saat pertama kali terbit, tidak memakai slug artikel file, dan tidak pernah berubah, termasuk untuk revisi dan artikel yang pernah ditarik (FR-07, FR-15).
+- Artikel yang ditarik Admin langsung hilang dari blog dan sitemap (FR-07, FR-16 B).
 
 ### Perubahan di Versi 2.52
 - Menu baru **MeowBank (demo)** di bawah Playground, dengan logo MeowBank sebagai ikon. Halamannya berisi informasi MeowBank, bank digital tiruan di situs terpisah untuk latihan test manual, automation UI, dan API testing, dengan aksen oranye tua di mode terang dan oranye cerah di mode gelap (Bagian 2, FR-17).
@@ -993,6 +998,9 @@ Menyediakan artikel edukasi seputar QA, testing, automation, dan programming, se
 - Status artikel: `draft` atau `published`. Artikel `draft` hanya tampil di lingkungan DEV dengan badge "Draf"; UAT dan Production hanya menampilkan artikel `published`.
 - Ajakan hanya boleh menuju course atau latihan yang tersedia; pengecekan otomatis menggagalkan build jika tujuan tidak valid.
 - Menambah artikel baru cukup dengan menambah file konten, tanpa mengubah kode aplikasi.
+- Artikel yang ditulis Creator di editor dan diterbitkan Admin (FR-15) disimpan di database dan tampil bersama artikel file. Bila slug sama, artikel file yang dipakai.
+- Slug artikel Creator dibuat dari judul saat pertama kali terbit (huruf kecil, tanpa aksen, dipisah tanda hubung) dan ditambah `-2`, `-3`, dan seterusnya bila sudah dipakai. Slug tidak pernah berubah, termasuk untuk revisi dan artikel yang pernah ditarik.
+- Artikel yang ditarik Admin langsung hilang dari blog dan sitemap.
 - Artikel boleh menyertakan referensi video YouTube dengan aturan yang sama seperti lesson (FR-02 bagian G).
 
 ### SEO
