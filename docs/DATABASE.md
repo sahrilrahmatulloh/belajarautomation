@@ -83,7 +83,7 @@ Kesimpulannya:
 
 ### 4.1 Halaman publik statis dari CDN
 - Isi course, lesson, soal kuis, dan artikel disimpan di database (PRD 6.3), tetapi halamannya dibuat saat build dari database dan disajikan dari CDN Vercel.
-- Saat konten diterbitkan atau ditarik, hanya halaman itu yang dibangun ulang (`revalidateTag` per slug), bukan seluruh situs.
+- Saat konten diterbitkan atau ditarik, hanya data yang berubah yang dibangun ulang, bukan seluruh situs. Tahap sekarang (blog): artikel `published_articles` di-cache dengan tag `blog`, dan Server Action Admin `revalidateBlog` memanggil `revalidateTag("blog", { expire: 0 })` setelah Terbitkan atau Tarik, sehingga artikel yang ditarik langsung hilang. Tag per slug dipertimbangkan bila jumlah artikel database sudah besar.
 - Isi lesson disimpan sebagai teks MDX dan diubah menjadi HTML saat halaman dibangun, sama seperti sekarang.
 - Data pribadi di halaman tersebut (progres, tombol "Lanjutkan") diambil terpisah setelah halaman tampil.
 
@@ -143,6 +143,7 @@ Catatan:
 - Migrasi `20261208090000_content_workflow.sql` (alur konten, `docs/PANDUAN_BACKEND_KONTEN.md` Bagian B): tabel konten, catatan review, riwayat status, dan kesepakatan Creator hanya dapat dibaca lewat RLS; semua perubahan lewat fungsi `content_*`, `review_*`, dan `admin_*` yang memeriksa peran, pemilik, dan status asal dalam satu transaksi. Tamu membaca artikel terbit lewat view `published_articles`. Gambar di bucket Storage `content-images`. Diuji `npm run test:db` (`tests/db/`).
 - Migrasi `20261209090000_admin_user_roles_agreements.sql`: `admin_get_user` ditambah `role_history` (dari `admin_audit_logs` aksi `role_add` dan `role_remove`) dan `agreements` (dari `creator_agreements`), untuk bagian Peran dan Kesepakatan Creator di detail pengguna Admin.
 - Migrasi `20261210090000_content_people.sql`: fungsi `content_people()` mengembalikan id dan nama tampilan Creator dan Reviewer pada konten yang boleh dibaca pemanggil, karena tabel `profiles` hanya dapat dibaca pemiliknya dan Admin. Diuji `tests/db/content-people.test.mjs`.
+- Blog membaca `published_articles` di server sebagai tamu (`lib/blogDatabase.ts`, client tanpa sesi di `lib/supabase/public.ts`) lewat `unstable_cache` bertag `blog` dengan batas 1 jam, jadi pembaca tidak memicu kueri database. Admin menerbitkan lewat `admin_publish` dengan slug dari Server Action `blogSlugCandidate`, yang menghindari slug artikel file; bila ditolak `slug_sudah_dipakai`, kandidat berikutnya dicoba paling banyak 5 kali. Alur penuh Creator → Reviewer → Admin → blog diuji `tests/e2e/specs/content-full-flow.spec.ts`.
 - Status pembayaran hanya ditulis webhook Midtrans lewat service role. Admin tidak bisa mengubahnya (FR-16 E).
 - `audit_logs` tidak punya izin ubah atau hapus untuk siapa pun.
 - Creator hanya mengubah konten miliknya pada status yang diizinkan. Reviewer hanya mengakses konten yang ditugaskan kepadanya (FR-15).
@@ -199,7 +200,7 @@ Antarmuka sudah memakai satu pintu data (`lib/content/repository.ts`). Setiap fa
 | 2–3 | 2b. Auth | Email, verifikasi, reset, Google, `profiles`, `user_roles`, verifikasi dua langkah Admin, test RLS | Sesi dan akun demo |
 | 4–5 | 3. Belajar | Tabel konten, skrip impor MDX, halaman statis dari database, progres lesson, penilaian kuis dan latihan di server, draf jawaban, akses premium | `data/courses`, `content/`, `lessonProgress`, `challengeAttempts`, `challengeDrafts` |
 | 6 | 4. Gamifikasi | Ledger XP, ringkasan, rank, achievement, snapshot leaderboard, profil publik | Data dummy leaderboard dan profil |
-| 7–9 | 6. Manajemen konten | Creator: buat, edit, hapus, kirim review, tarik kembali. Reviewer: catatan revisi, setujui. Admin: terbitkan, tarik, tugaskan reviewer, peran, kesepakatan Creator, nonaktifkan akun, katalog, produk, moderasi, pengumuman, maintenance di server, audit log. Upload gambar ke Storage, revalidasi halaman saat terbit | Repository konten dummy, alur Google Docs |
+| 7–9 | 6. Manajemen konten | Creator: buat, edit, hapus, kirim review, tarik kembali. Reviewer: catatan revisi, setujui. Admin: terbitkan, tarik, tugaskan reviewer, peran, kesepakatan Creator, nonaktifkan akun, katalog, produk, moderasi, pengumuman, maintenance di server, audit log. Upload gambar ke Storage, revalidasi halaman saat terbit. **Alur konten artikel sampai terbit selesai (Desember 2026)**; katalog, produk, moderasi, pengumuman, dan maintenance menyusul | Repository konten dummy, alur Google Docs |
 | 10 | 7. Email dan notifikasi | Resend untuk email akun, `email_outbox`, notifikasi sistem dan konten | Notifikasi dummy |
 | 11–13 | 5. Commerce | Produk, order, Midtrans sandbox, webhook, rekonsiliasi, refund, hak akses, klaim kredit, file berbayar, email transaksi | Keranjang, transaksi dummy, "Simulasi gateway" |
 | 14 | 8. Kesiapan | UAT, test keamanan dan RLS, uji beban skenario stres, backup dan restore, monitoring | — |

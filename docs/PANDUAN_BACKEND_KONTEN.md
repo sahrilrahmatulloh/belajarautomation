@@ -1,6 +1,6 @@
 # Panduan: Deploy ke DEV dan Database Alur Konten
 
-**Status:** Bagian A sudah dijalankan pemilik (17 November 2026): `develop` di Vercel memakai Supabase DEV. Lima keputusan di B2 disetujui pemilik; Bagian B belum dibangun.
+**Status:** Bagian A sudah dijalankan pemilik (17 November 2026): `develop` di Vercel memakai Supabase DEV. Lima keputusan di B2 disetujui pemilik. Bagian B selesai dibangun (PR #78, #79, #81, #82, #83, dan PR 6, Desember 2026); langkah berikutnya skenario B8 di website DEV.
 **Acuan:** PRD FR-15, FR-16, Bagian 6.3 dan 13.3; `docs/DATABASE.md` Fase 6.
 Jika panduan ini bertentangan dengan PRD, PRD yang berlaku.
 
@@ -215,7 +215,7 @@ Gambar: bucket `content-images` publik (dibaca lewat alamat publik, path berisi 
 
 ### B5. 🤖 Perubahan di aplikasi
 
-- **`lib/content/supabaseRepository.ts`:** implementasi `ContentRepository` yang membaca tabel lewat RLS dan memanggil RPC di atas. Bagian lain diteruskan ke repository dummy. Aksi Admin pada konten menampilkan pesan "belum tersambung" sampai PR 5. Komponen halaman tidak berubah, kecuali keterangan sumber data (`CreatorDataNotice`, di halaman Creator dan Reviewer).
+- **`lib/content/supabaseRepository.ts`:** implementasi `ContentRepository` yang membaca tabel lewat RLS dan memanggil RPC di atas. Bagian lain diteruskan ke repository dummy. Komponen halaman tidak berubah, kecuali keterangan sumber data (`CreatorDataNotice`, di halaman Creator, Reviewer, dan Semua Konten Admin).
 - **Nama di halaman konten:** profil orang lain tidak dapat dibaca, jadi nama Creator dan Reviewer diambil lewat `content_people()` (migrasi `20261210090000_content_people.sql`, method `listContentPeople`). Fungsi ini hanya mengembalikan id dan nama tampilan untuk orang pada konten yang boleh dibaca pemanggil, dengan aturan yang sama seperti RLS.
 - **`lib/content/index.ts`:** memilih repository Supabase untuk akun sungguhan (`session.source === "supabase"`) dan tetap dummy untuk akun demo DEV. Bagian yang belum punya backend (transaksi, produk, pengumuman, maintenance) tetap dummy sampai fasenya.
 - **Pembaruan data:** setelah setiap aksi, data dimuat ulang. Supabase Realtime dipertimbangkan nanti bila perlu.
@@ -233,7 +233,7 @@ Gambar: bucket `content-images` publik (dibaca lewat alamat publik, path berisi 
 | 3 | Creator: draf, upload gambar, kirim, tarik kembali, hapus, catatan revisi, kirim ulang, buat revisi | Login sebagai Creator uji, buat dan kirim satu artikel |
 | 4 | Reviewer: antrean, ambil, catatan, minta revisi, setujui | Login sebagai Reviewer uji, minta revisi lalu setujui |
 | 5 | Admin: tugaskan reviewer, terbitkan, tarik; blog membaca artikel database dan revalidasi | Login sebagai Admin, terbitkan, lalu buka `/blog` sebagai tamu |
-| 6 | Test e2e alur penuh dengan mock Supabase, pembaruan PRD dan `docs/DATABASE.md` | Jalankan skenario B8 di website DEV |
+| 6 | Test e2e alur penuh dengan mock Supabase (`content-full-flow.spec.ts`, project `alur-konten`), pembaruan PRD dan `docs/DATABASE.md` | Jalankan skenario B8 di website DEV |
 
 Setiap PR: lint, build, dan spec terkait lulus di lokal, CI lulus, dan pemilik me-review sebelum merge.
 

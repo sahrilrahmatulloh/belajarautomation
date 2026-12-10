@@ -8,9 +8,9 @@
 //   (seperti RLS di database; diteruskan dari browser untuk Ringkasan profil).
 // - POST /rest/v1/rpc/has_role         : benar untuk peran admin bila token bersesi aal2 (token tiruan
 //   tidak memuat daftar peran), dipakai Server Action revalidateBlog.
-// - GET  /rest/v1/published_articles    : artikel database untuk blog, hanya pencarian per slug.
-//   Daftar tanpa filter slug sengaja kosong agar jumlah artikel file di blog.spec tidak berubah
-//   saat test lain berjalan paralel.
+// - GET  /rest/v1/published_articles    : artikel database untuk blog. Daftar tanpa filter slug
+//   hanya memuat artikel yang ditambahkan dengan listed: true, dipakai content-full-flow.spec
+//   yang berjalan setelah test lain agar jumlah artikel file di blog.spec tidak berubah.
 // - POST/DELETE /__test/blog-articles   : khusus test, menambah atau menghapus artikel terbit.
 // Jalankan: node tests/e2e/mock-supabase-server.mjs (otomatis lewat playwright.config.ts).
 import http from "node:http";
@@ -127,7 +127,7 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === "/rest/v1/published_articles" && req.method === "GET") {
     const filter = url.searchParams.get("slug");
-    if (!filter?.startsWith("eq.")) return send(res, 200, []);
+    if (!filter?.startsWith("eq.")) return send(res, 200, [...publishedArticles.values()].filter((article) => article.listed));
     const article = publishedArticles.get(filter.slice(3));
     return send(res, 200, article ? [article] : []);
   }
