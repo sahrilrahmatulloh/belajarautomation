@@ -77,6 +77,32 @@ test.describe("Admin: Semua Konten akun sungguhan", () => {
     expect(mock.content.contents[0].reviewer_id).toBe(REVIEWER.id);
   });
 
+  test("Creator dan Reviewer tanpa nama tampilan tetap dapat dikenali dan dipilih", async ({ page }) => {
+    // Akun yang dibuat dari dashboard Supabase belum punya nama tampilan.
+    const nameless = { creator: "ab120000-0000-4000-8000-00000000c503", reviewer: "cd340000-0000-4000-8000-00000000c504" };
+    const mock = await mockSupabase(page, {
+      accounts: [ADMIN],
+      people: [
+        { id: nameless.creator, name: "", roles: ["student", "creator"] },
+        { id: nameless.reviewer, name: "", roles: ["student", "reviewer"] },
+      ],
+      contents: [item({ id: "00000000-0000-4000-8000-00000000d505", author_id: nameless.creator, judul: "Artikel Tanpa Nama", status: "menunggu-review" })],
+    });
+    await signInWithMock(page, ADMIN, "/admin");
+    await page.goto("/admin/konten");
+    await page.getByLabel("Kode 6 digit").fill(MOCK_TOTP_CODE);
+    await page.getByRole("button", { name: "Verifikasi" }).click();
+
+    await expect(row(page, "Artikel Tanpa Nama")).toContainText("Tanpa nama (ab12)");
+    await action(page, "Artikel Tanpa Nama", "Tugaskan Reviewer").click();
+    const reviewer = page.getByRole("dialog").getByRole("combobox", { name: "Reviewer" });
+    await expect(reviewer.getByRole("option")).toHaveText(["Tanpa nama (cd34)"]);
+    await page.getByRole("dialog").getByRole("button", { name: "Tugaskan" }).click();
+
+    await expect(page.getByRole("dialog")).toBeHidden();
+    expect(mock.content.contents[0].reviewer_id).toBe(nameless.reviewer);
+  });
+
   test("menerbitkan dengan slug dari judul yang tidak bentrok dengan artikel file", async ({ page }) => {
     // Slug "locator-playwright-best-practice" sudah dipakai artikel file di content/blog.
     const mock = await openContents(page, [item({ id: "00000000-0000-4000-8000-00000000d502", judul: "Locator Playwright Best Practice", status: "disetujui", reviewer_id: REVIEWER.id })]);
