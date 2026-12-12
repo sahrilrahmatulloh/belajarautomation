@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { Page } from "@playwright/test";
 
 import { expect, test } from "../fixtures/auth";
+import { MOCK_TOTP_CODE, mockSupabase, signInWithMock, uniqueMockAccount } from "../fixtures/supabaseMock";
 import { ACCOUNTS, CHALLENGE_KEYS, DEMO_PASSWORD } from "../fixtures/testData";
 import { AuditLogPageObject, endMaintenance, MaintenancePageObject, scheduleMaintenance, simulateMaintenance, switchAccount } from "../pages/AdminPages";
 import { ChallengePage } from "../pages/ChallengePage";
@@ -20,6 +21,24 @@ async function dismissPopup(page: Page, title: string) {
   await popup(page).getByRole("button", { name: "Mengerti" }).click();
   await expect(popup(page)).toHaveCount(0);
 }
+
+// Maintenance masih dummy (Panduan Backend Konten B9), tetapi Admin akun sungguhan harus tetap
+// dikenali sebagai pelaku, bukan ditolak "Pengguna tidak ditemukan".
+test("Admin akun sungguhan dapat menjadwalkan maintenance", async ({ page }) => {
+  const admin = uniqueMockAccount({ name: "Admin Utama", roles: ["student", "admin"], factors: [{ id: "faktor-admin", status: "verified" }] });
+  await mockSupabase(page, { accounts: [admin] });
+  await signInWithMock(page, admin, "/admin");
+  await page.goto("/admin/maintenance");
+  await page.getByLabel("Kode 6 digit").fill(MOCK_TOTP_CODE);
+  await page.getByRole("button", { name: "Verifikasi" }).click();
+  const maintenance = new MaintenancePageObject(page);
+  await expect(maintenance.heading).toBeVisible();
+
+  await maintenance.scheduleEarliest(10, "Perbaikan fitur blog.");
+
+  await expect(page.getByRole("status").filter({ hasText: "Maintenance dijadwalkan." })).toBeVisible();
+  await expect(maintenance.current).toContainText("Tahap: Terjadwal");
+});
 
 test.describe("Panel Admin: Mode Maintenance", () => {
   test.use({ role: "admin" });
