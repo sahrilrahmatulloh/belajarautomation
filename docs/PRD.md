@@ -1,9 +1,13 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.53  
+**Versi:** 2.54  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.54
+- Halaman Membership menyesuaikan paket aktif: menampilkan masa berlaku, menandai paket di bawahnya "Sudah termasuk di paketmu", dan dari Pro menawarkan "Upgrade ke Premium" (FR-10).
+- Membership yang diberikan Admin langsung terlihat saat halaman Membership dibuka, tanpa keluar lalu masuk lagi (FR-10, FR-16 E).
 
 ### Perubahan di Versi 2.53
 - Artikel Creator yang diterbitkan Admin tampil di blog bersama artikel file. Bila slug sama, artikel file yang dipakai (FR-07).
@@ -1145,8 +1149,13 @@ Artinya:
 - Ketentuan ini wajib dijelaskan secara transparan sebelum transaksi, termasuk daftar course premium yang termasuk dalam pembelian.
 
 ### Upgrade
-- Pengguna Pro dapat meningkatkan ke Premium. Kebijakan harga upgrade masih perlu ditentukan.
+- Pengguna Pro dapat meningkatkan ke Premium. Kebijakan harga upgrade masih perlu ditentukan; sementara tombol "Upgrade ke Premium" memakai harga Premium penuh (harga simulasi).
 - Saat upgrade, kredit yang belum dipakai dan hak akses yang sudah dimiliki tetap berlaku.
+
+### Halaman Membership sesuai paket aktif
+- Di atas pilihan paket tampil "Paket aktif" beserta masa berlakunya: tanggal berakhir (WIB) untuk membership berbatas waktu, misalnya pemberian Admin, atau "Lifetime".
+- Kartu paket aktif bertuliskan "Paket kamu saat ini"; paket di bawahnya bertuliskan "Sudah termasuk di paketmu" tanpa tombol beli.
+- Membership dibaca ulang dari database setiap halaman dibuka, sehingga perubahan dari Admin langsung terlihat.
 
 Benefit yang sebenarnya harus ditampilkan dengan jelas pada detail paket sebelum pembayaran.
 

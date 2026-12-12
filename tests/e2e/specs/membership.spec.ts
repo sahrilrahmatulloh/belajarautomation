@@ -19,6 +19,12 @@ test.describe("Membership", () => {
     }
   });
 
+  test("akun demo Basic: paket aktif Basic, Pro dan Premium bisa dibeli", async ({ page }) => {
+    await expect(membership.activePlan).toHaveText("Paket aktif: Basic");
+    await expect(membership.plan("Basic")).toContainText("Paket kamu saat ini");
+    for (const plan of ["Pro", "Premium"]) await expect(page.getByRole("button", { name: `Beli ${plan}`, exact: true })).toBeVisible();
+  });
+
   test("menampilkan kredit eBook dan project setiap paket", async () => {
     await expect(membership.plan("Pro")).toContainText("1 kredit eBook dan 1 kredit project");
     await expect(membership.plan("Premium")).toContainText("3 kredit eBook dan 3 kredit project");

@@ -41,6 +41,8 @@ export interface MockAccount {
   factors?: MockFactor[];
   // Membership yang berlaku dari database (PRD FR-16 E); bawaannya basic.
   membership?: "basic" | "pro" | "premium";
+  // Tanggal akhir membership di atas; null atau kosong berarti Lifetime.
+  membershipEndsAt?: string | null;
 }
 
 // Pemberian membership yang disimpan Supabase tiruan untuk fungsi Admin.
@@ -518,6 +520,16 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
       return route.fulfill({ status: 204, body: "" });
     }
 
+    // Pemberian membership milik pengguna sendiri (RLS). Membership bawaan akun dianggap satu
+    // pemberian yang berlaku, di samping pemberian yang ditambahkan selama test.
+    if (path === "/rest/v1/membership_grants" && request.method() === "GET") {
+      if (!signedIn) return route.fulfill(json([]));
+      const base = signedIn.membership && signedIn.membership !== "basic"
+        ? [{ tier: signedIn.membership, starts_at: "2026-01-01T00:00:00Z", ends_at: signedIn.membershipEndsAt ?? null, revoked_at: null }]
+        : [];
+      return route.fulfill(json([...base, ...(grants.get(signedIn.id) ?? [])]));
+    }
+
     if (path === "/auth/v1/user") {
       if (!signedIn) return route.fulfill(authError(401, "session_not_found", "Session not found"));
       if (request.method() === "PUT" && typeof body?.email === "string") signedIn.newEmail = body.email;
@@ -535,6 +547,12 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
     },
     // Isi database konten tiruan, untuk memeriksa hasil aksi.
     content: content.state,
+    // Admin memberi membership saat pengguna sedang login; endsAt null berarti Lifetime.
+    grantMembership(userId: string, tier: "pro" | "premium", endsAt: string | null) {
+      const list = grants.get(userId) ?? [];
+      list.push({ id: list.length + 1, tier, source: "manual", reason: "Pemberian uji", starts_at: new Date(Date.now() - 60_000).toISOString(), ends_at: endsAt, revoked_at: null, revoke_reason: null });
+      grants.set(userId, list);
+    },
   };
 }
 

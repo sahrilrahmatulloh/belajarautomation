@@ -3,13 +3,21 @@
 import { Check, Crown, Info, Minus, Sparkles } from "lucide-react";
 
 import AddToCartButtons from "@/components/cart/AddToCartButtons";
-import { DUMMY_ACCOUNT } from "@/data/dummy/account";
-import { useAccountMembership } from "@/lib/content";
-import { useSession } from "@/lib/session";
 import { MEMBERSHIP_COMPARISON, MEMBERSHIP_PLANS } from "@/data/membership";
 import { getMembershipProductId } from "@/lib/cartProducts";
 import { formatRupiah } from "@/lib/format";
+import { useActiveMembership } from "@/lib/useActiveMembership";
 import { MembershipTier } from "@/types/Membership";
+
+const TIER_ORDER: MembershipTier[] = ["basic", "pro", "premium"];
+const TIER_NAME: Record<MembershipTier, string> = { basic: "Basic", pro: "Pro", premium: "Premium" };
+const DATE = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
+
+// Masa berlaku paket berbayar: tanggal akhir, atau Lifetime bila tanpa batas waktu.
+function validity(tier: MembershipTier, endsAt: string | null | undefined) {
+  if (tier === "basic" || endsAt === undefined) return null;
+  return endsAt === null ? "Lifetime" : `berlaku sampai ${DATE.format(new Date(endsAt))}`;
+}
 
 function ComparisonValue({ value }: { value: string | boolean }) {
   if (value === true) {
@@ -32,11 +40,12 @@ function ComparisonValue({ value }: { value: string | boolean }) {
 }
 
 export default function MembershipPage() {
-  const session = useSession();
-  const demoTier: MembershipTier = useAccountMembership(session?.userId, DUMMY_ACCOUNT.membership);
-  // Akun sungguhan memakai membership dari database; akun demo memakai data dummy.
-  const currentTier: MembershipTier = session?.source === "supabase" ? (session.membership ?? "basic") : demoTier;
+  // Akun sungguhan memakai membership dari database (dibaca ulang setiap halaman dibuka); akun
+  // demo memakai data dummy.
+  const { tier: currentTier, endsAt } = useActiveMembership();
   const tiers = MEMBERSHIP_PLANS.map((plan) => plan.tier);
+  const currentRank = TIER_ORDER.indexOf(currentTier);
+  const currentValidity = validity(currentTier, endsAt);
 
   return (
     <div className="mx-auto max-w-6xl space-y-10">
@@ -55,13 +64,21 @@ export default function MembershipPage() {
           Basic tetap bisa belajar dari nol, mengikuti roadmap, berlatih, dan mencapai rank
           tertinggi. Pro dan Premium membuka course premium serta benefit tambahan, cukup sekali bayar.
         </p>
+        <p role="status" className="mx-auto mt-6 w-fit rounded-full border border-border px-4 py-2 text-sm">
+          Paket aktif: <strong className="font-semibold">{TIER_NAME[currentTier]}</strong>
+          {currentValidity && <span className="text-muted-foreground"> · {currentValidity}</span>}
+        </p>
       </section>
 
       <section aria-labelledby="membership-plans-title" className="space-y-4">
         <h2 id="membership-plans-title" className="sr-only">Pilihan paket</h2>
         <div className="grid gap-4 md:grid-cols-3">
           {MEMBERSHIP_PLANS.map((plan) => {
-            const isCurrent = plan.tier === currentTier;
+            const rank = TIER_ORDER.indexOf(plan.tier);
+            const isCurrent = rank === currentRank;
+            // Paket di bawah paket aktif sudah termasuk; dari Pro, Premium berupa upgrade.
+            const isIncluded = rank < currentRank;
+            const buyLabel = currentTier === "pro" && plan.tier === "premium" ? "Upgrade ke Premium" : `Beli ${plan.name}`;
             return (
               <article
                 key={plan.tier}
@@ -96,15 +113,12 @@ export default function MembershipPage() {
                 </ul>
 
                 <div className="mt-6">
-                  {isCurrent ? (
+                  {isCurrent || isIncluded ? (
                     <p className="flex min-h-11 items-center justify-center rounded-xl border border-border text-sm font-medium text-muted-foreground">
-                      Paket kamu saat ini
+                      {isCurrent ? "Paket kamu saat ini" : "Sudah termasuk di paketmu"}
                     </p>
                   ) : plan.price === null ? null : (
-                    <AddToCartButtons
-                      productId={getMembershipProductId(plan.tier)}
-                      buyLabel={`Beli ${plan.name}`}
-                    />
+                    <AddToCartButtons productId={getMembershipProductId(plan.tier)} buyLabel={buyLabel} />
                   )}
                 </div>
               </article>
