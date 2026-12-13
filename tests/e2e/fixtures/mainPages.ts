@@ -9,6 +9,7 @@ import { LeaderboardPage } from "../pages/LeaderboardPage";
 import { RankPage } from "../pages/RankPage";
 import { LearnPage } from "../pages/LearnPage";
 import { LessonPage } from "../pages/LessonPage";
+import { MeowBankPage } from "../pages/MeowBankPage";
 import { NotificationsPage } from "../pages/NotificationsPage";
 import { PlaygroundPage } from "../pages/PlaygroundPage";
 import { ProfilePage } from "../pages/ProfilePage";
@@ -36,13 +37,14 @@ export const MAIN_PAGES: { name: string; open: (page: Page) => Promise<BasePage>
   { name: "Lesson", open: (page) => open(new LessonPage(page, "playwright", "apa-itu-playwright"), (p) => p.writingNotice) },
   { name: "Roadmap", open: (page) => open(new RoadmapPage(page), (p) => p.cards.first()) },
   { name: "Playground", open: (page) => open(new PlaygroundPage(page), (p) => p.cards.first()) },
+  { name: "MeowBank (demo)", open: (page) => open(new MeowBankPage(page), (p) => p.heading) },
   { name: "Pengerjaan Kuis", open: (page) => open(new ChallengePage(page, "kuis-dasar-web-api"), (p) => p.quiz) },
   { name: "Pengerjaan Bug Hunt", open: (page) => open(new ChallengePage(page, "find-checkout-bug"), (p) => p.findingsPanel) },
   { name: "Pengerjaan Test Case", open: (page) => open(new ChallengePage(page, "login-test-case"), (p) => p.answerInput) },
   { name: "Pengerjaan Locator", open: (page) => open(new ChallengePage(page, "locator-form-registrasi"), (p) => p.selectorPanel) },
   { name: "Leaderboard", open: (page) => open(new LeaderboardPage(page), (p) => p.topList.first()) },
   { name: "Rank & XP", open: (page) => open(new RankPage(page), (p) => p.currentTier) },
-  { name: "Profil", open: (page) => open(new ProfilePage(page), (p) => p.featuredAchievements) },
+  { name: "Profil", open: (page) => open(new ProfilePage(page), (p) => p.rankProgress) },
   {
     name: "Profil tab Aktivitas",
     open: (page) => open(new ProfilePage(page), (p) => p.activityRows.first(), (p) => p.gotoTab("aktivitas")),

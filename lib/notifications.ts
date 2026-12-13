@@ -1,14 +1,16 @@
 "use client";
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 
 import { DUMMY_NOTIFICATIONS } from "@/data/dummy/notifications";
+import { buildCatalogNotifications, useActivityNotifications } from "@/lib/activityNotifications";
 import { useContentData } from "@/lib/content";
 import { announcementsToNotifications } from "@/lib/content/announcements";
 import { buildRoleNotifications } from "@/lib/content/roleNotifications";
 import { isDev } from "@/lib/env";
 import { useNotificationPreferences } from "@/lib/notificationPreferences";
 import { useRankUpNotifications } from "@/lib/rankUpNotifications";
+import { useRoleNotificationPreferences } from "@/lib/roleNotificationPreferences";
 import { useSession } from "@/lib/session";
 import { getVisibleNotificationGroups, useViewMode } from "@/lib/viewMode";
 import { Notification } from "@/types/Notification";
@@ -63,15 +65,21 @@ function subscribe(listener: () => void) {
   };
 }
 
-// Notifikasi untuk pengguna saat ini, terbaru lebih dulu. Notifikasi khusus role hanya
-// tampil untuk role tersebut, kelompoknya mengikuti mode aktif (PRD FR-15), dan kelompok
-// yang dimatikan di pengaturan tidak ditampilkan.
+// Notifikasi berusia lebih dari 90 hari tidak ditampilkan (PRD 4.4 Penyimpanan).
+const RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+
+// Notifikasi untuk pengguna saat ini, terbaru lebih dulu (PRD 4.4). Akun sungguhan hanya menerima
+// notifikasi dari aktivitas nyata; notifikasi contoh hanya untuk akun demo. Notifikasi khusus role
+// hanya tampil untuk role tersebut dan mengikuti pilihan di Pengaturan peran, kelompoknya mengikuti
+// mode aktif (PRD FR-15), dan kelompok yang dimatikan di pengaturan tidak ditampilkan.
 export function useNotifications() {
   const session = useSession();
+  const isReal = session?.source === "supabase";
   const readIdList = useSyncExternalStore(subscribe, getSnapshot, () => EMPTY);
   const { mutedGroups } = useNotificationPreferences();
   const { activeRole, isRoleMode } = useViewMode();
-  // Antarmuka peran dengan data dummy hanya ada di DEV (PRD FR-15).
+  const rolePreferences = useRoleNotificationPreferences(activeRole);
+  // Halaman kerja peran baru tersedia di DEV (PRD FR-15), jadi notifikasinya juga.
   const userId = isDev && isRoleMode ? session?.userId : undefined;
   const roleNotifications = useContentData(`notifikasi-${activeRole}-${userId}`, async (repository) =>
     userId ? buildRoleNotifications(activeRole, userId, await repository.listStatusEvents(), await repository.listContents()) : []
@@ -84,17 +92,27 @@ export function useNotifications() {
     return announcementsToNotifications(items, users.find((user) => user.id === accountId));
   });
 
-  // Notifikasi naik rank milik akun ini (PRD FR-05).
-  const rankUps = useRankUpNotifications(accountId);
+  // Akun sungguhan: aktivitas dari database, termasuk naik rank. Akun demo: naik rank yang dicatat
+  // perayaan di browser (PRD FR-05) dan notifikasi contoh.
+  const activity = useActivityNotifications();
+  const localRankUps = useRankUpNotifications(isReal ? undefined : accountId);
+  // Waktu acuan untuk batas 90 hari dan tanggal rilis katalog, dihitung sekali per tampilan.
+  const [now] = useState(() => Date.now());
 
   return useMemo<Notification[]>(() => {
     const readSet = new Set(readIdList);
-    return [...DUMMY_NOTIFICATIONS, ...rankUps, ...(roleNotifications ?? []), ...(announcements ?? [])]
+    // Batas 90 hari berlaku untuk data sungguhan; data contoh akun demo memakai tanggal tetap.
+    const isRecent = (item: Notification) => now - Date.parse(item.createdAt) <= RETENTION_MS;
+    const own = isReal ? (activity ?? []) : [...DUMMY_NOTIFICATIONS, ...localRankUps];
+    const catalog = buildCatalogNotifications(now).filter(isRecent);
+    return [...own, ...catalog, ...(roleNotifications ?? []), ...(announcements ?? [])]
+      .filter((item) => !isReal || isRecent(item))
       .filter((item) => getVisibleNotificationGroups(isRoleMode).includes(item.group))
       .filter((item) => !mutedGroups.includes(item.group))
+      .filter((item) => !item.kind || rolePreferences[item.kind] !== false)
       .map((item) => ({ ...item, read: item.read || readSet.has(item.id) }))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [readIdList, rankUps, roleNotifications, announcements, mutedGroups, isRoleMode]);
+  }, [readIdList, isReal, activity, localRankUps, roleNotifications, announcements, mutedGroups, isRoleMode, rolePreferences, now]);
 }
 
 export const notificationActions = {

@@ -29,12 +29,45 @@ export interface AdminMembershipGrant {
   revoke_reason: string | null;
 }
 
+// Peran yang dikelola Admin (PRD FR-16 C). Peran pelajar dimiliki semua akun dan tidak bisa diubah.
+export type ManagedRole = "creator" | "reviewer" | "admin";
+export type RoleChange = "tambah" | "cabut";
+
+export interface AdminRoleEvent {
+  action: RoleChange;
+  role: ManagedRole;
+  reason: string;
+  admin_name: string | null;
+  created_at: string;
+}
+
+export interface AdminCreatorAgreement {
+  id: number;
+  signed_on: string;
+  document: string;
+  recorded_by_name: string | null;
+  created_at: string;
+}
+
 export interface AdminUserDetail extends Omit<AdminUserRow, "roles"> {
   roles: string[];
   lessons_completed: number;
   challenges_completed: number;
   xp_corrections: { amount: number; reason: string; created_at: string }[];
   memberships: AdminMembershipGrant[];
+  role_history: AdminRoleEvent[];
+  agreements: AdminCreatorAgreement[];
+}
+
+export interface AdminDashboardStats {
+  total_users: number;
+  new_users_7d: number;
+  active_users: number;
+  memberships: { pro: number; premium: number };
+  total_xp: number;
+  // Jumlah pengguna per rank, urut sama dengan RANKS di data/ranks.ts.
+  rank_counts: number[];
+  recent_actions: { action: string; reason: string | null; created_at: string; target_name: string | null; admin_name: string | null }[];
 }
 
 const MESSAGES: Record<string, string> = {
@@ -46,6 +79,14 @@ const MESSAGES: Record<string, string> = {
   tier_tidak_valid: "Pilih paket Pro atau Premium.",
   durasi_tidak_valid: "Durasi harus antara 1 hari dan 10 tahun.",
   tidak_ada_membership_manual: "Pengguna ini tidak punya membership manual yang masih berlaku.",
+  peran_tidak_valid: "Pilih peran Creator, Reviewer, atau Admin.",
+  peran_sudah_ada: "Pengguna ini sudah memiliki peran tersebut. Muat ulang halaman.",
+  peran_tidak_ada: "Pengguna ini tidak memiliki peran tersebut. Muat ulang halaman.",
+  admin_terakhir: "Peran Admin tidak bisa dicabut karena ini Admin terakhir.",
+  isian_tidak_valid: "Isian tidak valid. Muat ulang halaman lalu coba lagi.",
+  bukan_creator_target: "Kesepakatan hanya bisa dicatat untuk pengguna berperan Creator.",
+  tanggal_tidak_valid: "Tanggal kesepakatan wajib diisi dan tidak boleh melewati hari ini.",
+  dokumen_wajib: "Tautan atau keterangan dokumen wajib diisi, maksimal 500 karakter.",
 };
 
 const FALLBACK = "Perubahan belum tersimpan. Coba lagi beberapa saat lagi.";
@@ -61,6 +102,7 @@ async function call<T>(fn: string, args: Record<string, unknown>): Promise<Admin
 }
 
 export const adminApi = {
+  dashboardStats: (rankThresholds: number[]) => call<AdminDashboardStats>("admin_dashboard_stats", { p_rank_thresholds: rankThresholds }),
   searchUsers: (query: string) => call<AdminUserRow[]>("admin_search_users", { p_query: query }),
   getUser: (userId: string) => call<AdminUserDetail>("admin_get_user", { p_user: userId }),
   adjustXp: (userId: string, amount: number, reason: string) =>
@@ -68,6 +110,19 @@ export const adminApi = {
   grantMembership: (userId: string, tier: "pro" | "premium", days: number | null, reason: string) =>
     call<{ tier: MembershipTier; ends_at: string | null }>("admin_grant_membership", { p_user: userId, p_tier: tier, p_days: days, p_reason: reason }),
   revokeMembership: (userId: string, reason: string) => call<MembershipTier>("admin_revoke_membership", { p_user: userId, p_reason: reason }),
+  setRole: (userId: string, role: ManagedRole, action: RoleChange, reason: string) =>
+    call<string[]>("admin_set_role", { p_user: userId, p_role: role, p_action: action, p_reason: reason }),
+  recordAgreement: (userId: string, signedOn: string, document: string) =>
+    call<AdminCreatorAgreement>("admin_record_agreement", { p_user: userId, p_signed_on: signedOn, p_document: document }),
+};
+
+export const ADMIN_ACTION_LABEL: Record<string, string> = {
+  xp_correction: "Koreksi XP",
+  membership_grant: "Beri membership",
+  membership_revoke: "Cabut membership",
+  role_add: "Tambah peran",
+  role_remove: "Cabut peran",
+  creator_agreement: "Catat kesepakatan Creator",
 };
 
 export const TIER_LABEL: Record<MembershipTier, string> = { basic: "Basic", pro: "Pro", premium: "Premium" };

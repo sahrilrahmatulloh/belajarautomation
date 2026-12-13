@@ -93,6 +93,15 @@ npm run db:push             # menerapkan migrasi ke project yang di-link
 npm run db:types            # memperbarui types/supabase.ts dari skema
 ```
 
+Penyesuaian XP ke aturan XP per modul (PRD FR-05 v2.47), sekali per project setelah migrasi `20261115090000_xp_per_module.sql` diterapkan:
+
+```bash
+npx -y tsx --env-file=.env.local scripts/convert-xp-to-modules.ts          # pratinjau, tidak mengubah data
+npx -y tsx --env-file=.env.local scripts/convert-xp-to-modules.ts --apply  # menerapkan
+```
+
+`.env.local` harus berisi URL dan service_role project yang dituju. Skrip mencatat koreksi negatif sebesar XP lesson lama dan XP untuk modul yang sudah tuntas, tanpa mengubah riwayat. Aman dijalankan ulang.
+
 Menjadikan akun sebagai Admin (sekali per project, oleh pemilik akses Supabase):
 
 1. Daftar akun seperti biasa di aplikasi pada lingkungan tersebut (DEV atau UAT).
@@ -117,15 +126,17 @@ Aturan:
 
 Artikel disimpan sebagai file MDX di `content/blog/`, dan menambah artikel tidak perlu mengubah kode aplikasi. Panduannya ada di [`docs/CONTENT_GUIDE.md`](docs/CONTENT_GUIDE.md).
 
+Artikel Creator yang diterbitkan Admin dibaca dari view `published_articles` dan digabung dengan artikel file. Kalau slug-nya sama, artikel file yang dipakai. Data ini di-cache di server dengan tag `blog` dan disegarkan saat Admin menerbitkan atau menarik artikel ([`docs/PANDUAN_BACKEND_KONTEN.md`](docs/PANDUAN_BACKEND_KONTEN.md) B5).
+
 ## Testing
 
-Test end-to-end memakai [Playwright](https://playwright.dev) dan berjalan di dua project: `desktop-chromium` dan `mobile-chromium` (Pixel 7). CI GitHub Actions menjalankan lint, build, dan test ini pada setiap pull request dan push ke `develop`.
+Test end-to-end memakai [Playwright](https://playwright.dev) dan berjalan di dua project: `desktop-chromium` dan `mobile-chromium` (Pixel 7). Project ketiga, `alur-konten`, hanya berisi `content-full-flow.spec.ts` dan baru berjalan setelah kedua project itu selesai, karena artikel database yang diterbitkannya ikut tampil di daftar `/blog` dan akan mengubah jumlah artikel di `blog.spec`. CI GitHub Actions menjalankan lint, build, dan test ini pada setiap pull request dan push ke `develop`.
 
 Kapan menjalankan apa (PRD 13.4):
 
 | Tahap | Di lokal | Otomatis |
 |---|---|---|
-| Development (PR ke `develop`) | `npm run lint`, `npm run build`, dan spec yang berhubungan dengan perubahan | CI menjalankan lint, build, seluruh e2e, dan non-DEV di setiap PR |
+| Development (PR ke `develop`) | `npm run lint`, `npm run build`, dan spec yang berhubungan dengan perubahan. Bila migrasi berubah, juga `npm run test:db` | CI menjalankan lint, test database, build, seluruh e2e, dan non-DEV di setiap PR |
 | Sebelum naik ke UAT dan regresi | `npm run test:e2e` dan `npm run test:e2e:non-dev` | — |
 
 Menjalankan di lokal:
@@ -134,11 +145,13 @@ Menjalankan di lokal:
 npx playwright install chromium   # sekali saja, setelah npm install
 npm run test:e2e                  # semua test (sebelum UAT dan regresi)
 npx playwright test tests/e2e/specs/profile.spec.ts   # satu spec, untuk development
+npx playwright test --project=alur-konten --no-deps    # alur konten penuh saja, tanpa menunggu project lain
 npm run test:e2e:non-dev          # perilaku di luar DEV, dengan build UAT sendiri
 npm run test:e2e:ui               # mode UI untuk men-debug test
 npm run test:e2e:report           # membuka laporan HTML test terakhir
 ```
 
+- Jangan menjalankan `content-full-flow.spec.ts` lewat nama file tanpa `--no-deps`: Playwright ikut menjalankan seluruh project `desktop-chromium` dan `mobile-chromium` yang menjadi dependensinya.
 - `npm run test:e2e` menjalankan `npm run build && npm run start` di port 3000, kecuali sudah ada server di port itu.
 - Bila server dev sedang berjalan, test akan memakai server dev tersebut. Untuk menguji hasil build, pakai port lain: `PORT=3100 npm run test:e2e` (Git Bash) atau `$env:PORT=3100; npm run test:e2e` (PowerShell).
 - Test label "DEV" mengharapkan `NEXT_PUBLIC_APP_ENV` bernilai `dev`.
@@ -162,6 +175,20 @@ Aturan menulis test:
 - Tidak memakai `waitForTimeout`; gunakan assertion `expect` yang menunggu otomatis.
 - Data test, termasuk kunci jawaban challenge, ditulis di `fixtures/testData.ts`. Jangan mengimpor file `server-only`.
 - Nama test dalam Bahasa Indonesia.
+
+### Test database (migrasi Supabase)
+
+Aturan akses (RLS) dan fungsi database diuji tanpa Docker dengan [PGlite](https://pglite.dev), Postgres yang berjalan di Node:
+
+```bash
+npm run test:db
+```
+
+- `tests/db/setup.mjs` menjalankan tiruan Supabase (`tests/db/supabase-stubs.sql`: peran `anon` dan `authenticated`, `auth.uid()`, `auth.jwt()`, dan Storage), lalu seluruh migrasi di `supabase/migrations` berurutan. Tidak ada database sungguhan yang tersentuh.
+- Tiruan memberi hak bawaan Supabase ke `anon` dan `authenticated` untuk objek baru di schema `public`, jadi `revoke` yang terlupa di migrasi ikut tertangkap.
+- Test memanggil fungsi sebagai pengguna lewat `as(db, userId, sql)`, atau `asAdmin` untuk sesi verifikasi dua langkah (`aal2`). Setiap aturan diuji dari dua sisi: yang berhak berhasil, akun lain ditolak.
+- Panggil fungsi yang mengembalikan baris dengan `select * from fungsi(...)`, bukan `select (fungsi(...)).*` yang menjalankan fungsinya sekali per kolom.
+- Jalankan `npm run test:db` setiap mengubah atau menambah migrasi. CI menjalankannya di setiap PR.
 
 Laporan CI tersedia sebagai artifact `playwright-report` selama 14 hari di halaman run GitHub Actions. Setelah diunduh dan diekstrak, buka dengan `npx playwright show-report <folder>`.
 

@@ -8,7 +8,7 @@ const DAY_MS = 86_400_000;
 
 export interface ReviewerData {
   contents: ContentItem[];
-  users: { id: string; name: string }[];
+  users: { id: string; name: string; joinedAt?: string }[];
   events: StatusEvent[];
   loadedAt: number;
 }
@@ -18,7 +18,7 @@ export function useReviewerData() {
   const userId = session?.userId ?? "";
 
   const data = useContentData<ReviewerData>(`reviewer-${userId}`, async (repository) => {
-    const [contents, users, events] = await Promise.all([repository.listContents(), repository.listUsers(), repository.listStatusEvents()]);
+    const [contents, users, events] = await Promise.all([repository.listContents(), repository.listContentPeople(), repository.listStatusEvents()]);
     return { contents, users, events, loadedAt: Date.now() };
   });
 

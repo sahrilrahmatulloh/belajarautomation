@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
-import { Eye, Plus, Trash2, X } from "lucide-react";
+import { Eye, ImagePlus, Plus, Trash2, X } from "lucide-react";
 
 import ContentArticleView from "@/components/content/ContentArticleView";
 import { useMaintenance } from "@/components/maintenance/useMaintenance";
@@ -12,13 +12,14 @@ import { CHALLENGES } from "@/data/challenges";
 import { COURSES } from "@/data/courses";
 import { getContentRepository, runContentAction } from "@/lib/content";
 import { collectVideos, countWords, readingMinutes } from "@/lib/content/document";
-import { prepareImage, validateImage } from "@/lib/content/imageUpload";
+import { validateImage } from "@/lib/content/imageUpload";
 import { CREATOR_CHECKLIST, missingRequiredFields } from "@/lib/content/rules";
 import { useSession } from "@/lib/session";
 import { ARTICLE_CATEGORIES } from "@/types/Article";
 import { ContentCta, ContentItem, ContentNode, ContentSource } from "@/types/ContentWorkflow";
 
-import PrototypeNotice from "./PrototypeNotice";
+import { ImageUploadProvider, useImageUpload } from "./ImageUploadContext";
+import CreatorDataNotice from "./CreatorDataNotice";
 import RichTextEditor from "./RichTextEditor";
 
 const AUTOSAVE_DELAY = 1500;
@@ -47,17 +48,22 @@ function SavedStatus({ savedAt, error }: { savedAt: number | null; error: string
 
 function CoverField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const [error, setError] = useState("");
+  const [isUploading, setIsUploading] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { upload, isSimulation } = useImageUpload();
 
   const pickFile = async (file: File | undefined) => {
     if (!file) return;
     const problem = validateImage(file);
     setError(problem ?? "");
     if (problem) return;
+    setIsUploading(true);
     try {
-      onChange(await prepareImage(file));
+      onChange(await upload(file));
     } catch (reason) {
       setError((reason as Error).message);
     }
+    setIsUploading(false);
   };
 
   return (
@@ -73,14 +79,28 @@ function CoverField({ value, onChange }: { value: string; onChange: (value: stri
           </button>
         </div>
       )}
-      <input
-        id="article-cover"
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        onChange={(event) => void pickFile(event.target.files?.[0])}
-        className="mt-1.5 block w-full text-sm file:mr-3 file:min-h-9 file:rounded-lg file:border file:border-border file:bg-transparent file:px-3 file:font-medium"
-      />
-      <p className="mt-1 text-xs text-muted-foreground">Simulasi. JPG, PNG, WebP, maksimal 2 MB.</p>
+      {/* Tombol bawaan browser berbahasa Inggris ("Choose File"), jadi input disembunyikan secara
+          visual dan diganti tombol berbahasa Indonesia; input tetap bisa difokus dengan keyboard. */}
+      <div className="mt-1.5 flex flex-wrap items-center gap-3">
+        <input
+          ref={inputRef}
+          id="article-cover"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(event) => void pickFile(event.target.files?.[0])}
+          className="peer sr-only"
+        />
+        <span
+          aria-hidden="true"
+          onClick={() => inputRef.current?.click()}
+          className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
+        >
+          <ImagePlus className="h-4 w-4" aria-hidden="true" />
+          {value ? "Ganti gambar" : "Pilih gambar"}
+        </span>
+        <span aria-hidden="true" className="text-sm text-muted-foreground">{isUploading ? "Mengunggah..." : value ? "Gambar dipilih" : "Belum ada gambar"}</span>
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">{isSimulation ? "Simulasi. " : ""}JPG, PNG, WebP, maksimal 2 MB.</p>
       {error && <p role="alert" className="mt-1 text-xs font-medium text-destructive">{error}</p>}
     </div>
   );
@@ -114,6 +134,7 @@ function SourcesField({ value, onChange }: { value: ContentSource[]; onChange: (
 
 function EditorForm({ existing, userId, userName, focusAnchor }: { existing: ContentItem | null; userId: string; userName: string; focusAnchor: string | null }) {
   const router = useRouter();
+  const session = useSession();
   const [judul, setJudul] = useState(existing?.judul ?? "");
   const [ringkasan, setRingkasan] = useState(existing?.ringkasan ?? "");
   const [kategori, setKategori] = useState(existing?.kategori ?? "");
@@ -188,6 +209,21 @@ function EditorForm({ existing, userId, userName, focusAnchor }: { existing: Con
   const isChecklistDone = checked.length === CREATOR_CHECKLIST.length;
   const canSubmit = missing.length === 0 && isChecklistDone;
 
+  // Akun sungguhan menyimpan gambar di folder konten, jadi draf dibuat dulu bila belum ada.
+  const isSimulation = session?.source !== "supabase";
+  const uploader = {
+    isSimulation,
+    upload: async (file: File) => {
+      if (!isSimulation && !contentId.current && !(await save())) {
+        throw new Error("Draf belum tersimpan, jadi gambar belum bisa diunggah. Coba lagi.");
+      }
+      const id = contentId.current ?? "";
+      const result = await runContentAction((repository) => repository.uploadImage(userId, id, file));
+      if (!result.ok) throw new Error(result.message);
+      return result.data;
+    },
+  };
+
   const submit = async () => {
     if (!(await save())) return;
     const id = contentId.current;
@@ -201,8 +237,9 @@ function EditorForm({ existing, userId, userName, focusAnchor }: { existing: Con
   };
 
   return (
+    <ImageUploadProvider value={uploader}>
     <div className="mx-auto w-full max-w-6xl space-y-5">
-      <PrototypeNotice />
+      <CreatorDataNotice />
 
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
@@ -354,6 +391,7 @@ function EditorForm({ existing, userId, userName, focusAnchor }: { existing: Con
         </Dialog.Portal>
       </Dialog.Root>
     </div>
+    </ImageUploadProvider>
   );
 }
 
@@ -366,9 +404,12 @@ export default function ArticleEditor() {
   // Data awal dibaca sekali: simpan otomatis tidak boleh menimpa yang sedang diketik.
   const [result, setResult] = useState<{ content: ContentItem | null } | null>(null);
 
+  // Menunggu sesi terbaca, karena sumber data (demo atau database) mengikuti sesi.
+  const sessionKey = session?.userId ? `${session.source}:${session.userId}` : null;
   useEffect(() => {
+    if (!sessionKey) return;
     void (contentId ? getContentRepository().getContent(contentId) : Promise.resolve(null)).then((content) => setResult({ content }));
-  }, [contentId]);
+  }, [contentId, sessionKey]);
 
   if (!result || !session?.userId) return <p className="py-10 text-center text-sm text-muted-foreground">Memuat editor...</p>;
 

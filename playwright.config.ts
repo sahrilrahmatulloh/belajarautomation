@@ -11,6 +11,7 @@ const isCI = Boolean(process.env.CI);
 // next start juga membaca PORT, jadi test bisa dijalankan di samping server dev.
 const port = process.env.PORT ?? "3000";
 const baseURL = `http://localhost:${port}`;
+const FULL_FLOW_SPEC = /content-full-flow\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "tests/e2e/specs",
@@ -28,8 +29,12 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
+    { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: FULL_FLOW_SPEC },
+    { name: "mobile-chromium", use: { ...devices["Pixel 7"] }, testIgnore: FULL_FLOW_SPEC },
+    // Alur konten penuh memuat artikel database di daftar /blog, jadi baru berjalan setelah test
+    // lain selesai agar jumlah artikel di blog.spec tidak berubah. Jalankan sendiri dengan
+    // --project=alur-konten --no-deps.
+    { name: "alur-konten", use: { ...devices["Desktop Chrome"] }, testMatch: FULL_FLOW_SPEC, dependencies: ["desktop-chromium", "mobile-chromium"] },
   ],
   webServer: [
     {

@@ -14,8 +14,18 @@ test.describe("Kustomisasi akun Supabase", () => {
     const profile = new ProfilePage(page);
     await profile.goto();
 
-    await expect(profile.header.getByRole("img", { name: "Avatar Kucing Putih" })).toBeVisible();
-    await expect(new DashboardPage(page).profileMenuButton.locator("img")).toHaveAttribute("src", /kucing-putih/);
+    await expect(profile.header.getByRole("img", { name: "Avatar Mochi" })).toBeVisible();
+    await expect(new DashboardPage(page).profileMenuButton.locator("img")).toHaveAttribute("src", /mochi/);
+  });
+
+  test("akun baru memakai tema bawaan Padang Rumput", async ({ page }) => {
+    await mockSupabase(page);
+    await signInWithMock(page, MOCK_STUDENT);
+    const profile = new ProfilePage(page);
+    await profile.goto();
+
+    await expect(profile.header.locator('img[src*="padang-rumput%2Fbanner.webp"]')).toBeAttached();
+    await expect(profile.header.locator("video[data-theme-video]")).toHaveCount(0);
   });
 
   test("menyimpan avatar pilihan lalu tampil di header profil dan menu profil", async ({ page }) => {
@@ -25,21 +35,21 @@ test.describe("Kustomisasi akun Supabase", () => {
     await profile.gotoTab("kustomisasi");
     await expect(profile.saveAppearanceButton).toBeDisabled();
 
-    await page.getByRole("button", { name: /^Kucing Oren/ }).click();
+    await page.getByRole("button", { name: /^Oyen/ }).click();
     await expect(profile.saveAppearanceButton).toBeEnabled();
     await profile.saveAppearanceButton.click();
 
     await expect(notification(page, "Pilihan avatar dan tema tersimpan.")).toBeVisible();
     expect(supabase.find("/rest/v1/rpc/set_appearance")?.postDataJSON()).toEqual({
-      new_avatar_id: "kucing-oren",
-      new_theme_id: "kucing-fuji",
+      new_avatar_id: "oyen",
+      new_theme_id: "padang-rumput",
     });
-    await expect(page.getByRole("button", { name: /^Kucing Oren/ })).toContainText("Digunakan");
+    await expect(page.getByRole("button", { name: /^Oyen/ })).toContainText("Digunakan");
     await expect(profile.saveAppearanceButton).toBeDisabled();
 
     await profile.goto();
-    await expect(profile.header.getByRole("img", { name: "Avatar Kucing Oren" })).toBeVisible();
-    await expect(profile.profileMenuButton.locator("img")).toHaveAttribute("src", /kucing-oren/);
+    await expect(profile.header.getByRole("img", { name: "Avatar Oyen" })).toBeVisible();
+    await expect(profile.profileMenuButton.locator("img")).toHaveAttribute("src", /oyen/);
   });
 
   test("menyimpan tema Neon Night lalu dipakai di header profil", async ({ page }) => {
@@ -72,7 +82,7 @@ test.describe("Kustomisasi akun Supabase", () => {
 
   test("akun Premium dari database bisa memakai avatar berbayar dan melihat paketnya", async ({ page }) => {
     const premium = { ...MOCK_STUDENT, membership: "premium" as const };
-    await mockSupabase(page, { accounts: [premium] });
+    const supabase = await mockSupabase(page, { accounts: [premium] });
     await signInWithMock(page, premium);
     const profile = new ProfilePage(page);
     await profile.gotoTab("kustomisasi");
@@ -80,6 +90,16 @@ test.describe("Kustomisasi akun Supabase", () => {
     for (const name of PAID_AVATAR_NAMES) {
       await expect(page.getByRole("button", { name: new RegExp(`^${name}`) })).toBeEnabled();
     }
+
+    // Kostum berbayar bisa dipilih dan disimpan oleh akun Premium.
+    await page.getByRole("group", { name: "Filter Gaya avatar" }).getByRole("button", { name: "Bug Hunter" }).click();
+    await page.getByRole("button", { name: /^Oyen Bug Hunter/ }).click();
+    await profile.saveAppearanceButton.click();
+    await expect(notification(page, "Pilihan avatar dan tema tersimpan.")).toBeVisible();
+    expect(supabase.find("/rest/v1/rpc/set_appearance")?.postDataJSON()).toMatchObject({ new_avatar_id: "oyen-bug-hunter" });
+
+    await profile.goto();
+    await expect(profile.header.getByRole("img", { name: "Avatar Oyen Bug Hunter" })).toBeVisible();
 
     await page.goto("/membership");
     const premiumCard = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Premium", exact: true }) });
@@ -90,11 +110,28 @@ test.describe("Kustomisasi akun Supabase", () => {
 test.describe("Kustomisasi akun demo", () => {
   test.use({ role: "user" });
 
+  test("pratinjau dan tombol simpan berada di atas koleksi pada mobile, di kiri pada desktop", async ({ page, isMobile }) => {
+    const profile = new ProfilePage(page);
+    await profile.gotoTab("kustomisasi");
+    const collection = page.getByRole("heading", { level: 2, name: /^Koleksi / });
+    await expect(collection).toBeVisible();
+
+    const preview = (await profile.preview.boundingBox())!;
+    const list = (await collection.boundingBox())!;
+    if (isMobile) expect(preview.y + preview.height).toBeLessThanOrEqual(list.y);
+    else expect(preview.x + preview.width).toBeLessThanOrEqual(list.x);
+
+    // Pratinjau hanya banner, avatar, dan nama, tanpa rank dan XP (PRD FR-13 v2.47).
+    await expect(profile.preview).toContainText("Sobat QA");
+    await expect(profile.preview.getByRole("img", { name: /^Emblem rank / })).toHaveCount(0);
+    await expect(profile.preview).not.toContainText("XP");
+  });
+
   test("pilihan hanya tampil di pratinjau dan tidak dapat disimpan", async ({ page }) => {
     const profile = new ProfilePage(page);
     await profile.gotoTab("kustomisasi");
 
-    await page.getByRole("button", { name: /^Kucing Putih/ }).click();
+    await page.getByRole("button", { name: /^Oyen/ }).click();
 
     await expect(profile.saveAppearanceButton).toBeDisabled();
     await expect(profile.preview.getByText("Akun demo tidak dapat menyimpan pilihan.")).toBeVisible();

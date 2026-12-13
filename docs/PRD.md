@@ -1,9 +1,83 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.40  
+**Versi:** 2.55  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.55
+- Notifikasi akun sungguhan dibuat dari aktivitasnya di database; notifikasi contoh hanya untuk akun demo. Peta aksi dan notifikasinya ada di Bagian 4.4 "Aksi dan notifikasi" (4.4).
+- Notifikasi baru: membership dicabut atau berakhir, peran baru dari Admin, dan XP dikoreksi Admin (4.4).
+- Notifikasi peran baru: Admin menerima "Konten baru menunggu review" dan "Review menunggu lebih dari 3 hari", Reviewer menerima "Konten baru di antrean". Pilihan notifikasi di Pengaturan Creator, Reviewer, dan Admin kini benar-benar menyaring notifikasinya (FR-15, FR-16 L).
+- Course dan latihan punya tanggal rilis opsional di data katalog untuk notifikasi Konten baru (4.4).
+
+### Perubahan di Versi 2.54
+- Halaman Membership menyesuaikan paket aktif: menampilkan masa berlaku, menandai paket di bawahnya "Sudah termasuk di paketmu", dan dari Pro menawarkan "Upgrade ke Premium" (FR-10).
+- Membership yang diberikan Admin langsung terlihat saat halaman Membership dibuka, tanpa keluar lalu masuk lagi (FR-10, FR-16 E).
+
+### Perubahan di Versi 2.53
+- Artikel Creator yang diterbitkan Admin tampil di blog bersama artikel file. Bila slug sama, artikel file yang dipakai (FR-07).
+- Slug artikel Creator dibuat dari judul saat pertama kali terbit, tidak memakai slug artikel file, dan tidak pernah berubah, termasuk untuk revisi dan artikel yang pernah ditarik (FR-07, FR-15).
+- Artikel yang ditarik Admin langsung hilang dari blog dan sitemap (FR-07, FR-16 B).
+
+### Perubahan di Versi 2.52
+- Menu baru **MeowBank (demo)** di bawah Playground, dengan logo MeowBank sebagai ikon. Halamannya berisi informasi MeowBank, bank digital tiruan di situs terpisah untuk latihan test manual, automation UI, dan API testing, dengan aksen oranye tua di mode terang dan oranye cerah di mode gelap (Bagian 2, FR-17).
+
+### Perubahan di Versi 2.51
+- Kostum Driver Racing tersedia untuk kedelapan jenis kucing, sehingga koleksi avatar berisi 40 avatar. Terbuka di Pro dan Premium (FR-12).
+
+### Perubahan di Versi 2.50
+- Setiap jenis kucing punya nama panggilan: Mochi (Kucing Putih), Oyen (Kucing Oren), Kopi (Kucing Hitam), Domino (Kucing Tuxedo), Mendung (Kucing Abu-abu), Karamel (Kucing Coklat), Belang (Kucing Corak Tiga), dan Latte (Kucing Siam). Nama avatar memakai nama panggilan, mis. "Oyen Wizard", dengan jenis kucing sebagai keterangan di koleksi. Maskot resmi bernama **Kimi Cat** (FR-12).
+- Kostum Wizard tersedia untuk kedelapan jenis kucing, sehingga koleksi avatar berisi 32 avatar. Terbuka di Pro dan Premium (FR-12).
+- Gaya avatar menjadi 7: Driver Formula berganti nama menjadi Driver Racing, Space Explorer menjadi Astronot, serta Ninja dan Knight dihapus. Master Chef tetap (FR-12, FR-13).
+- Id dan nama file avatar memakai nama panggilan, mis. `mochi` dan `oyen-wizard`. Avatar pilihan pengguna yang tersimpan dengan id lama dipindahkan otomatis ke id baru (FR-12).
+
+### Perubahan di Versi 2.49
+- Seluruh tanggal di Panel Admin memakai WIB, termasuk filter tanggal dan "hari ini" (FR-16).
+- Sidebar Panel Admin: kelompok menu berupa dropdown, dan di layar lebar sidebar selalu tampil tanpa tombol sembunyikan (FR-16).
+- Dashboard Admin dirapikan: empat angka utama, grafik Pertumbuhan Pengguna dan Pendapatan per Minggu, Konten per Status, Perlu Perhatian, Sebaran Rank, dan Aksi Admin Terbaru (FR-16 A).
+- Profil Admin dan Pengaturan Admin terpisah dari profil pelajar, tanpa foto profil: inisial nama, status verifikasi dua langkah, ringkasan kerja, keamanan akun, dan notifikasi Admin (FR-16 L).
+- Dashboard Creator diperbarui: empat angka utama, grafik Alur Konten dan Konten Dibuat per Minggu, Perlu Dikerjakan, dan Konten Terbaru; ikon jenis konten dan judul halaman berikon; tampilan mobile Konten Saya dengan aksi bertulisan (FR-15).
+- Dashboard Reviewer lebih interaktif: antrean yang dapat disaring dan diambil langsung, Hasil Review, Keputusan per Minggu, dan checklist panduan yang dapat dibuka-tutup; Profil dan Pengaturan Creator dan Reviewer tanpa foto (FR-15).
+
+### Perubahan di Versi 2.48
+- Tombol "Masuk dengan Google" dan "Daftar dengan Google" dipindah ke bawah tombol utama form email, dipisah garis "atau" (4.5).
+
+### Perubahan di Versi 2.47
+- XP materi diberikan per modul (10 XP saat seluruh lesson dalam satu modul selesai), bukan per lesson. Bonus course, kuis, dan challenge tidak berubah (FR-05).
+- Batas XP rank disesuaikan: Practitioner 900, Specialist 1.900, Expert 3.100, Master 4.400, sehingga Master tetap dapat dicapai dari konten gratis dan rank awal membutuhkan porsi konten lebih banyak (FR-05).
+- XP akun lama disesuaikan lewat transaksi koreksi tanpa mengubah riwayat (FR-05).
+- Banner Playground hanya menampilkan latar tema, tanpa avatar kucing (FR-04, FR-12).
+- Banner sampul bertema yang sama dengan Playground dipakai di halaman Belajar, Roadmap, Leaderboard, eBook, dan Project. Blog tidak memakainya karena terbuka untuk publik (FR-12).
+- Deskripsi fitur di banner sampul dibuka dari tombol ikon (i) berupa popup, termasuk keterangan yang sebelumnya tampil terpisah di halaman, mis. kotak "Tempat latihan" di Playground (FR-12).
+- Ajakan "Tidak tahu mulai dari mana?" di halaman Belajar tertutup secara bawaan dan dibuka dengan tombol panah (FR-02).
+- Pratinjau Kustomisasi tampil di atas koleksi pada layar kecil dan hanya berisi banner, avatar, dan nama, tanpa rank dan XP (FR-13).
+
+### Perubahan di Versi 2.46
+- Welcome Banner dashboard hanya menampilkan latar tema, tanpa avatar kucing (FR-01, FR-12).
+- Kartu Rank & XP di dashboard memakai latar gradasi warna identitas rank (FR-01).
+- Ringkasan profil berisi empat kartu berukuran sama: Progres XP, Achievement, Progress Rank, dan Aktivitas Terbaru. Kartu statistik dihapus dari Ringkasan profil sendiri; profil publik tetap menampilkannya (FR-13).
+- Grafik Progres XP memiliki tinggi tetap di semua ukuran layar (FR-13).
+- Di layar kecil, tombol aksi banner profil diringkas ke dalam tombol menu (FR-13).
+
+### Perubahan di Versi 2.45
+- Kucing 3D di banner profil dihapus sementara konsep visualnya dirancang ulang. Banner profil cukup menampilkan avatar aktif (foto profil) pengguna (FR-12, FR-13).
+
+### Perubahan di Versi 2.44
+- Kucing 3D di banner profil bergerak paling banyak 30 bingkai per detik, dan tampil sebagai pose diam di perangkat tanpa akselerasi grafis (FR-12).
+
+### Perubahan di Versi 2.43
+- Halaman profil mengikuti mockup `docs/desain/profil.webp`: tombol aksi di banner, kucing 3D di sisi kanan banner, dan Ringkasan berisi kartu statistik, Progres XP, Achievement, Progress Rank, serta Aktivitas Terbaru (FR-13).
+- Profil memiliki 3 tab: Ringkasan, Aktivitas, dan Pencapaian. Kustomisasi tidak lagi menjadi tab dan dibuka dari ikon pensil pada avatar (FR-13).
+- Progress per kategori materi dan progress roadmap dihapus dari Ringkasan; progres tetap terlihat di halaman Belajar dan Roadmap (FR-13).
+- Model 3D maskot dan avatar kucing diperbolehkan khusus di banner profil, mengikuti jenis kucing avatar aktif (FR-12).
+- Menambahkan tema **Padang Rumput** (gratis, diam) sebagai tema bawaan pengguna baru; Penerbangan Fuji tetap tersedia sebagai pilihan (FR-12).
+
+### Perubahan di Versi 2.42
+- Kostum Bug Hunter dan Cyberpunk tersedia untuk kedelapan jenis kucing, sehingga koleksi avatar berisi 24 avatar. Semua kostum terbuka di Pro dan Premium (FR-12).
+
+### Perubahan di Versi 2.41
+- Menu Admin "Ringkasan" berganti nama menjadi "Dashboard". Untuk Admin akun sungguhan, Dashboard memakai data asli (pengguna, membership, sebaran rank, aksi Admin terbaru), dan bagian yang belum punya backend memakai angka contoh berlabel "Data contoh" di DEV dan UAT (FR-16 A).
 
 ### Perubahan di Versi 2.40
 - Koreksi XP dan pemberian membership manual untuk akun sungguhan tersedia di halaman Admin Pengguna, dengan alasan wajib dan riwayat (FR-16 D dan E).
@@ -319,12 +393,13 @@ Navigasi utama platform terdiri dari:
 2. Belajar
 3. Roadmap
 4. Playground
-5. Leaderboard
-6. Blog
-7. eBook
-8. Project
-9. Career — tahap pengembangan berikutnya
-10. Membership
+5. MeowBank (demo)
+6. Leaderboard
+7. Blog
+8. eBook
+9. Project
+10. Career — tahap pengembangan berikutnya
+11. Membership
 
 Struktur navigasi harus konsisten di seluruh halaman.
 
@@ -362,16 +437,15 @@ Memberikan gambaran ringkas mengenai aktivitas belajar dan perkembangan pengguna
 **B. Welcome Banner**
 - Sapaan kepada pengguna.
 - Deskripsi singkat platform.
-- Avatar kucing aktif pengguna dalam ukuran besar.
 - Latar banner sesuai tema banner aktif pengguna (FR-12).
-- Pengguna baru melihat avatar Kucing Putih Basic dan tema gratis bawaan (Penerbangan Fuji).
+- Welcome Banner tidak menampilkan avatar; avatar aktif tetap tampil di header, profil, dan leaderboard.
+- Pengguna baru melihat tema gratis bawaan (Padang Rumput).
 
 Ketentuan Welcome Banner:
-- Tema banner hanya berlaku di Welcome Banner dan banner profil; bagian website lainnya mengikuti brand guideline.
+- Tema banner hanya berlaku di Welcome Banner, banner sampul halaman fitur (FR-12), dan banner profil; bagian website lainnya mengikuti brand guideline.
 - Struktur konten banner (tagline, sapaan, deskripsi) dan posisinya tetap sama di semua tema.
 - Welcome Banner tidak menampilkan kutipan motivasi.
 - Teks banner harus tetap terbaca dengan kontras memadai pada semua tema, di mode terang maupun gelap.
-- Pada layar kecil, avatar menyesuaikan ukuran atau posisi agar tidak menutupi teks.
 
 **C. Rank & XP**
 - Emblem tameng rank saat ini (lihat FR-05). Emblem tidak dipengaruhi avatar atau tema.
@@ -381,6 +455,7 @@ Ketentuan Welcome Banner:
 - Persentase progress.
 - Informasi rank berikutnya.
 - Tombol "Lihat detail rank" menuju halaman Rank & XP (FR-05).
+- Latar kartu berupa gradasi warna identitas rank saat ini (FR-05) di atas dasar gelap, sehingga kartu ikut berubah saat naik rank. Teks tetap terbaca dengan kontras memadai di semua rank.
 
 **D. Kalender Belajar**
 - Tampilan kalender bulanan.
@@ -421,7 +496,7 @@ Menjadi pusat katalog seluruh materi pembelajaran.
 ### Fitur utama
 
 **Ajakan Roadmap**
-- Bagian atas halaman Belajar, di antara header dan filter, menampilkan ajakan "Tidak tahu mulai dari mana?" dengan tombol menuju halaman Roadmap.
+- Bagian atas halaman Belajar, di antara header dan filter, menampilkan ajakan "Tidak tahu mulai dari mana?". Ajakan tertutup secara bawaan: hanya satu baris berisi ikon, teks ajakan, dan ikon panah bawah. Menekannya membuka penjelasan singkat dan tombol "Lihat Roadmap" menuju halaman Roadmap; menekannya lagi menutup kembali.
 - Ajakan ini ringkas agar katalog course tetap terlihat tanpa banyak scroll.
 
 **A. Pencarian Materi**
@@ -743,18 +818,21 @@ Nilai XP dan batas rank dikelola melalui konfigurasi sistem. Nilai awal yang dis
 
 | Aktivitas | XP |
 |---|---|
-| Menyelesaikan satu lesson | 10 |
+| Menyelesaikan seluruh lesson dalam satu modul | 10 |
 | Bonus menyelesaikan seluruh lesson dalam satu course | 50 |
 | Lulus kuis | 30 |
 | Menyelesaikan challenge yang tervalidasi | 75 |
 
 XP hanya diberikan saat aktivitas tersebut diselesaikan pertama kali. Pengguna boleh mengulang lesson, kuis, atau challenge tanpa memperoleh XP lagi.
 
+Menyelesaikan satu lesson tidak memberi XP sendiri. XP materi diberikan per modul, agar kenaikan rank mencerminkan penguasaan satu topik utuh dan tidak terlalu cepat.
+
 ### Aturan penyelesaian aktivitas
 
 | Aktivitas | Dianggap selesai saat | XP | Catatan |
 |---|---|---|---|
-| Lesson | Pengguna mengklik "Berikutnya" ke lesson selanjutnya. Pada lesson terakhir course, pengguna menekan "Selesaikan course" | 10 | Hanya tercatat bila isi lesson sudah digulir sampai akhir; navigasi tetap bisa dipakai kapan saja, dengan keterangan bila lesson belum tercatat. Lesson yang belum punya isi tidak bisa diselesaikan. |
+| Lesson | Pengguna mengklik "Berikutnya" ke lesson selanjutnya. Pada lesson terakhir course, pengguna menekan "Selesaikan course" | 0 | Hanya tercatat bila isi lesson sudah digulir sampai akhir; navigasi tetap bisa dipakai kapan saja, dengan keterangan bila lesson belum tercatat. Lesson yang belum punya isi tidak bisa diselesaikan. Lesson selesai tetap dihitung di statistik "Materi selesai" dan tampil di riwayat aktivitas tanpa XP. |
+| Modul | Seluruh lesson dalam modul selesai, dalam urutan apa pun | 10 | Diberikan otomatis bersama lesson terakhir modul yang diselesaikan. Tombol "Berikutnya" pada lesson yang menuntaskan modul menampilkan XP yang akan diperoleh. Pengguna melihat pemberitahuan "Modul [nama] selesai, +10 XP." dan riwayat aktivitas mencatat "Modul selesai". |
 | Course | Seluruh lesson dalam course selesai | 50 (bonus) | Diberikan otomatis bersama lesson terakhir yang diselesaikan. Pengguna melihat pemberitahuan "Course [nama] tuntas!", lalu kembali ke halaman course. |
 | Kuis | Lulus dengan skor minimal 70% | 30 | Percobaan tidak dibatasi. |
 | Bug Hunt dan Locator Challenge | Lulus penilaian otomatis | 75 | Percobaan tidak dibatasi. |
@@ -779,12 +857,17 @@ Ketentuan perhitungan:
 |---|---|---|
 | Trainee | 0 | Baru mulai belajar |
 | Apprentice | 300 | Menyelesaikan roadmap Fundamental |
-| Practitioner | 1.000 | Menyelesaikan satu roadmap lengkap |
-| Specialist | 2.200 | Menyelesaikan sekitar dua roadmap |
-| Expert | 3.800 | Menyelesaikan sebagian besar jalur automation |
-| Master | 5.500 | Menyelesaikan hampir seluruh konten dan challenge |
+| Practitioner | 900 | Menyelesaikan satu roadmap lengkap |
+| Specialist | 1.900 | Menyelesaikan sekitar dua roadmap |
+| Expert | 3.100 | Menyelesaikan sebagian besar jalur automation |
+| Master | 4.400 | Menyelesaikan hampir seluruh konten dan challenge |
 
-Batas ini dihitung dari perkiraan total XP konten yang direncanakan (sekitar 6.600 XP) dan wajib ditinjau ulang setiap kali jumlah konten atau pembagian course gratis dan premium berubah, agar rank Master tetap dapat dicapai hanya dari konten gratis.
+Batas ini dihitung dari perkiraan total XP konten yang direncanakan (sekitar 5.300 XP dengan XP materi per modul: sekitar 77 modul, 25 bonus course, serta kuis dan challenge) dan wajib ditinjau ulang setiap kali jumlah konten atau pembagian course gratis dan premium berubah, agar rank Master tetap dapat dicapai hanya dari konten gratis. Master membutuhkan sekitar 84% dari total XP konten.
+
+Perubahan aturan XP untuk akun yang sudah ada:
+- Saat aturan XP berubah dari per lesson ke per modul (v2.47), XP akun lama disesuaikan lewat transaksi koreksi baru: koreksi negatif sebesar seluruh XP lesson lama, ditambah XP untuk setiap modul yang seluruh lesson-nya sudah selesai. Riwayat XP lama tidak diubah atau dihapus.
+- Penyesuaian dicatat di riwayat aktivitas sebagai "Penyesuaian aturan XP per modul" dan hanya terjadi sekali per akun.
+- Rank yang sudah dirayakan tidak dirayakan ulang. Bila total XP turun di bawah batas rank sebelumnya, rank mengikuti total XP yang baru.
 
 ### Halaman Rank & XP
 - Alamat `/rank`, dibuka dari kartu Rank & XP di dashboard dan dari tautan "Lihat tingkatan rank" di kartu posisi leaderboard.
@@ -925,6 +1008,9 @@ Menyediakan artikel edukasi seputar QA, testing, automation, dan programming, se
 - Status artikel: `draft` atau `published`. Artikel `draft` hanya tampil di lingkungan DEV dengan badge "Draf"; UAT dan Production hanya menampilkan artikel `published`.
 - Ajakan hanya boleh menuju course atau latihan yang tersedia; pengecekan otomatis menggagalkan build jika tujuan tidak valid.
 - Menambah artikel baru cukup dengan menambah file konten, tanpa mengubah kode aplikasi.
+- Artikel yang ditulis Creator di editor dan diterbitkan Admin (FR-15) disimpan di database dan tampil bersama artikel file. Bila slug sama, artikel file yang dipakai.
+- Slug artikel Creator dibuat dari judul saat pertama kali terbit (huruf kecil, tanpa aksen, dipisah tanda hubung) dan ditambah `-2`, `-3`, dan seterusnya bila sudah dipakai. Slug tidak pernah berubah, termasuk untuk revisi dan artikel yang pernah ditarik.
+- Artikel yang ditarik Admin langsung hilang dari blog dan sitemap.
 - Artikel boleh menyertakan referensi video YouTube dengan aturan yang sama seperti lesson (FR-02 bagian G).
 
 ### SEO
@@ -1069,8 +1155,13 @@ Artinya:
 - Ketentuan ini wajib dijelaskan secara transparan sebelum transaksi, termasuk daftar course premium yang termasuk dalam pembelian.
 
 ### Upgrade
-- Pengguna Pro dapat meningkatkan ke Premium. Kebijakan harga upgrade masih perlu ditentukan.
+- Pengguna Pro dapat meningkatkan ke Premium. Kebijakan harga upgrade masih perlu ditentukan; sementara tombol "Upgrade ke Premium" memakai harga Premium penuh (harga simulasi).
 - Saat upgrade, kredit yang belum dipakai dan hak akses yang sudah dimiliki tetap berlaku.
+
+### Halaman Membership sesuai paket aktif
+- Di atas pilihan paket tampil "Paket aktif" beserta masa berlakunya: tanggal berakhir (WIB) untuk membership berbatas waktu, misalnya pemberian Admin, atau "Lifetime".
+- Kartu paket aktif bertuliskan "Paket kamu saat ini"; paket di bawahnya bertuliskan "Sudah termasuk di paketmu" tanpa tombol beli.
+- Membership dibaca ulang dari database setiap halaman dibuka, sehingga perubahan dari Admin langsung terlihat.
 
 Benefit yang sebenarnya harus ditampilkan dengan jelas pada detail paket sebelum pembayaran.
 
@@ -1183,8 +1274,9 @@ Fitur ini tidak menjadi prioritas implementasi awal sebelum fondasi pembelajaran
 Memberikan identitas brand yang mudah dikenali dan sarana ekspresi diri pengguna tanpa memengaruhi keadilan sistem belajar.
 
 ### Maskot resmi
-- Maskot resmi BelajarAutomation adalah **kucing putih**.
-- Desain mengikuti desain asli yang sudah digunakan di Instagram pembuat. Bentuk dasar dan ciri khasnya tidak diubah, dan tidak diubah menjadi karakter 3D atau fotorealistis.
+- Maskot resmi BelajarAutomation adalah **kucing putih** bernama **Kimi Cat**.
+- Nama Kimi Cat khusus untuk maskot. Avatar Kucing Putih yang dipilih pengguna tetap bernama Mochi, karena avatar adalah identitas pengguna, bukan maskot.
+- Desain mengikuti desain asli yang sudah digunakan di Instagram pembuat. Bentuk dasar dan ciri khasnya tidak diubah, dan tidak diubah menjadi karakter fotorealistis.
 - Filosofi: kucing putih melambangkan ilmu yang dimiliki, dipelajari, dan dibagikan kepada orang lain.
 - Maskot resmi dipakai sebagai identitas brand: empty state, halaman 404, hasil latihan di Playground, halaman Tentang, dan materi pemasaran.
 - Logo dan warna brand tetap menjadi identitas utama platform; maskot berperan sebagai karakter pendamping.
@@ -1204,20 +1296,22 @@ Memberikan identitas brand yang mudah dikenali dan sarana ekspresi diri pengguna
 | Bentuk | Tameng berwarna identitas rank (FR-05) | Ilustrasi kucing dari beberapa jenis dan gaya | Ilustrasi latar banner |
 | Cara memperoleh | Naik rank melalui XP yang valid | Gratis atau melalui Pro/Premium | Gratis atau melalui Pro/Premium |
 | Dipilih pengguna | Tidak; mengikuti rank | Ya, satu avatar aktif | Ya, satu tema aktif |
-| Tampil di | Kartu Rank & XP, profil, leaderboard | Foto profil, header, leaderboard, Welcome Banner, profil | Welcome Banner dan banner profil |
+| Tampil di | Kartu Rank & XP, profil, leaderboard | Foto profil, header, leaderboard, profil | Welcome Banner, banner sampul halaman fitur, dan banner profil |
 | Memengaruhi XP, rank, leaderboard | Tidak | Tidak | Tidak |
 
 ### Avatar kucing
 - Avatar adalah foto profil pengguna berupa ilustrasi kucing.
 - Tersedia beberapa **jenis kucing** agar pilihan tidak monoton (daftarnya di Rilis awal). Setiap jenis dapat memiliki beberapa **gaya**.
-- Avatar = satu jenis kucing dengan satu gaya, mis. "Kucing Tuxedo Ninja".
+- Avatar = satu jenis kucing dengan satu gaya, mis. "Domino Astronot".
+- Setiap jenis kucing punya **nama panggilan**. Nama avatar adalah nama panggilan untuk gaya Basic (mis. "Oyen") dan nama panggilan diikuti gaya untuk kostum (mis. "Oyen Wizard"). Di koleksi, jenis kucingnya (mis. "Kucing Oren") tampil sebagai keterangan di bawah nama.
+- Nama panggilan hanya untuk avatar. Maskot resmi bernama Kimi Cat (lihat Maskot resmi).
 - Kucing putih Basic menjadi avatar bawaan setiap pengguna baru.
 - Semua avatar memakai gaya ilustrasi yang sama dengan maskot resmi agar terasa satu keluarga.
-- Avatar tampil di header, halaman profil, leaderboard, dan Welcome Banner.
+- Avatar tampil di header, halaman profil, dan leaderboard. Welcome Banner tidak menampilkan avatar.
 - Avatar tidak menggantikan emblem rank.
 
 ### Gaya avatar
-Sembilan gaya berikut berlaku untuk semua jenis kucing:
+Tujuh gaya berikut berlaku untuk semua jenis kucing:
 
 | Gaya | Ciri kostum | Akses |
 |---|---|---|
@@ -1225,10 +1319,8 @@ Sembilan gaya berikut berlaku untuk semua jenis kucing:
 | Bug Hunter | Topi detektif, kaca pembesar, dan jaring serangga | Pro dan Premium |
 | Cyberpunk | Visor dan hoodie bercahaya neon | Pro dan Premium |
 | Wizard | Topi dan jubah penyihir berbintang | Pro dan Premium |
-| Driver Formula | Helm balap | Pro dan Premium |
-| Space Explorer | Helm dan baju astronot | Pro dan Premium |
-| Ninja | Ikat kepala, pakaian ninja, dan katana | Pro dan Premium |
-| Knight | Helm dan zirah ksatria | Pro dan Premium |
+| Driver Racing | Helm dan baju balap | Pro dan Premium |
+| Astronot | Helm dan baju astronot | Pro dan Premium |
 | Master Chef | Topi dan seragam koki | Pro dan Premium |
 
 Ketentuan:
@@ -1239,11 +1331,13 @@ Ketentuan:
 
 Setiap avatar memiliki:
 - ID unik, nama, jenis kucing, dan gaya.
-- Aset ukuran kecil (32–48px, untuk header dan leaderboard) dan ukuran besar (untuk profil dan Welcome Banner).
+- Aset ukuran kecil (32–48px, untuk header dan leaderboard) dan ukuran besar (untuk profil).
 - Tingkat akses: gratis atau berbayar (Pro/Premium).
 
 ### Tema banner
-- Tema adalah ilustrasi latar untuk **Welcome Banner dashboard** dan **banner halaman profil**.
+- Tema adalah ilustrasi latar untuk **Welcome Banner dashboard**, **banner sampul halaman fitur**, dan **banner halaman profil**.
+- Banner sampul halaman fitur tampil di bagian atas halaman Belajar, Roadmap, Playground, Leaderboard, eBook, dan Project. Isinya ikon fitur, judul halaman (heading utama), dan tombol ikon (i) dengan nama aksesibel "Tentang [judul]" di samping judul, di atas latar tema aktif, tanpa avatar. Deskripsi singkat fitur tidak tampil langsung; menekan tombol (i) membuka popup berisi judul dan deskripsi tersebut, yang ditutup dengan klik di luar popup atau tombol Escape. Semua keterangan fitur di halaman tersebut (mis. aturan XP latihan di Playground, cara peringkat dihitung di Leaderboard, dan ketersediaan project) berada di popup ini; halaman tidak menampilkan kotak atau paragraf keterangan terpisah. Struktur dan posisi teksnya sama di semua tema, dan teks tetap terbaca di mode terang maupun gelap.
+- Blog tidak memakai banner sampul karena dapat dibuka publik tanpa login (FR-07); halaman Blog tetap mengikuti brand guideline.
 - Tema tidak mengubah warna website. Warna website tetap mengikuti brand guideline (Bagian 15), dengan pilihan mode terang atau gelap.
 - Setiap tema memiliki versi mode terang dan gelap, atau satu versi yang tetap terbaca di keduanya.
 - Area teks pada banner harus tetap terbaca dengan kontras memadai di setiap tema.
@@ -1261,24 +1355,44 @@ Setiap tema memiliki:
 - Gerakan pelan dan halus, tanpa kedip atau goyangan kamera, agar tidak mengganggu belajar.
 - Video tidak memuat teks dan tidak menutupi area teks banner.
 - Ukuran video sebaiknya di bawah 1 MB, dengan resolusi yang cukup untuk banner lebar (minimal sekitar 1.600 piksel).
-- Tema yang ilustrasinya sudah memuat karakter kucing tidak menampilkan avatar pengguna di atasnya, agar tidak ada dua kucing.
+- Avatar tidak ditampilkan di atas ilustrasi tema pada banner mana pun (Welcome Banner, banner sampul halaman fitur). Pada banner profil, avatar berada di bingkai bulat terpisah, sehingga tema yang ilustrasinya sudah memuat karakter kucing tetap dapat dipakai.
+
+### Model 3D kucing
+- Belum dipakai. Kucing 3D di banner profil dihapus pada v2.45 dan konsep visualnya sedang dirancang ulang. Sampai konsep baru disetujui, banner profil hanya menampilkan avatar aktif pengguna, dan tidak ada model 3D yang dimuat.
 
 ### Rilis awal
-- **8 avatar** dan 2 tema banner:
+- **40 avatar** dan 3 tema banner:
 
 | Tema | Akses | Catatan |
 |---|---|---|
-| Penerbangan Fuji (bawaan) | Gratis | Bergerak; kabin pesawat dengan jendela menghadap Gunung Fuji |
+| Padang Rumput (bawaan) | Gratis | Diam; padang rumput hijau di bawah langit biru, tanpa karakter kucing |
+| Penerbangan Fuji | Gratis | Bergerak; kabin pesawat dengan jendela menghadap Gunung Fuji |
 | Neon Night | Gratis | Bergerak; kota cyberpunk malam |
 
-- Target rilis awal tetap 5 tema; tema lain menyusul.
-- Avatar, semuanya gaya Basic:
+- Pengguna yang sudah menyimpan tema lain tetap memakai tema pilihannya. Tema bawaan hanya berlaku untuk pengguna yang belum pernah memilih tema.
 
-| Avatar | Akses |
+- Target rilis awal tetap 5 tema; tema lain menyusul.
+- Avatar:
+
+| Jenis kucing | Nama panggilan | Akses gaya Basic |
+|---|---|---|
+| Kucing Putih (bawaan) | Mochi | Gratis |
+| Kucing Oren | Oyen | Gratis |
+| Kucing Hitam | Kopi | Pro dan Premium |
+| Kucing Tuxedo | Domino | Pro dan Premium |
+| Kucing Abu-abu | Mendung | Pro dan Premium |
+| Kucing Coklat | Karamel | Pro dan Premium |
+| Kucing Corak Tiga | Belang | Pro dan Premium |
+| Kucing Siam | Latte | Pro dan Premium |
+
+| Kostum | Akses |
 |---|---|
-| Kucing Putih (bawaan) | Gratis |
-| Kucing Oren | Gratis |
-| Kucing Hitam, Kucing Tuxedo, Kucing Abu-abu, Kucing Coklat, Kucing Corak Tiga, Kucing Siam | Pro dan Premium |
+| Bug Hunter untuk kedelapan jenis kucing, mis. "Oyen Bug Hunter" | Pro dan Premium |
+| Cyberpunk untuk kedelapan jenis kucing, mis. "Latte Cyberpunk" | Pro dan Premium |
+| Wizard untuk kedelapan jenis kucing, mis. "Kopi Wizard" | Pro dan Premium |
+| Driver Racing untuk kedelapan jenis kucing, mis. "Domino Driver Racing" | Pro dan Premium |
+
+- Gaya kostum lain (Astronot dan Master Chef) tampil "Segera hadir" sampai gambarnya tersedia.
 
 - Komposisi gratis dan berbayar untuk tema ditetapkan di Bagian 12. Minimal 1 avatar dan 1 tema tersedia gratis.
 - Jumlah ini adalah rilis awal, bukan batas permanen.
@@ -1309,44 +1423,72 @@ Setiap tema memiliki:
 ### Tujuan
 Menampilkan identitas, perkembangan belajar, dan pencapaian pengguna, serta tempat mengatur tampilan diri.
 
+Acuan visual: `docs/desain/profil.webp` (Bagian 13.2).
+
 ### Header profil
-Tampil di semua tab:
-- Banner sesuai tema aktif pengguna.
-- Avatar kucing aktif.
-- Nama tampilan dan username.
-- Bio singkat.
-- Emblem tameng dan nama rank.
-- Total XP dan progress menuju rank berikutnya (atau keterangan rank tertinggi untuk Master).
+Banner tampil di atas semua tab dan berisi:
+- Latar sesuai tema aktif pengguna (FR-12).
+- Avatar kucing aktif dalam bingkai bulat. Pada profil sendiri, avatar diberi ikon pensil kecil yang membuka Kustomisasi.
+- Nama tampilan, username (`@username`), dan bio singkat.
+- Emblem tameng dan nama rank (FR-05).
+- Total XP, bar progres, dan keterangan menuju rank berikutnya, mis. "580 XP lagi ke Practitioner (17%)". Pengguna Master melihat keterangan rank tertinggi telah tercapai.
+- Tombol aksi bulat yang tersusun vertikal di kanan banner, **hanya pada profil sendiri**:
+
+| Ikon | Nama aksesibel | Aksi |
+|---|---|---|
+| Pensil | Edit profil | Membuka Pengaturan bagian Informasi Profil |
+| Bagikan | Bagikan profil | Membuka dialog Bagikan profil |
+| Roda gigi | Pengaturan | Membuka halaman Pengaturan |
+| Mata | Lihat sebagai publik | Membuka profil publik `/u/username` milik sendiri; tidak tampil bila username belum ada |
 
 Ketentuan:
 - Tidak ada sistem level. Perkembangan hanya ditunjukkan oleh rank dan XP (FR-05).
 - Rank tidak memiliki sub-tingkat (mis. tidak ada "Apprentice II").
 - Tidak ada lencana verifikasi atau penanda status membership di samping nama.
+- Profil publik (`/u/username`) memakai banner yang sama tanpa ikon pensil pada avatar dan tanpa tombol aksi.
+- Teks banner tetap terbaca dengan kontras memadai di semua tema, di mode terang maupun gelap.
+- Di layar kecil, isi banner tersusun ke bawah dan keempat tombol aksi diringkas ke dalam satu tombol menu (ikon garis tiga, nama aksesibel "Aksi profil") di kanan atas banner. Menekan tombol menu menampilkan keempat tombol aksi dalam satu baris di bawah isi banner, tanpa menutupi teks; menekannya lagi, menekan Escape, atau mengklik di luar menu menutupnya.
+- Setiap tombol ikon memiliki nama aksesibel dan tooltip.
 
 ### Tab profil
 
 | Tab | Isi |
 |---|---|
-| **Ringkasan** | Statistik utama (total XP, materi selesai, challenge selesai, jumlah achievement), progress per kategori materi, progress roadmap yang sedang diikuti, achievement unggulan, dan aktivitas terbaru |
+| **Ringkasan** | Lihat bagian Ringkasan di bawah |
 | **Aktivitas** | Riwayat aktivitas yang dikelompokkan per tanggal beserta XP yang diperoleh; filter jenis aktivitas (materi, challenge, kuis, achievement, rank) dan periode; ringkasan periode; grafik XP harian dan heatmap konsistensi belajar |
 | **Pencapaian** | Achievement yang sudah diperoleh dan yang sedang dalam progres, dikelompokkan per kategori (FR-14) |
-| **Kustomisasi** | Koleksi avatar dan tema banner, preview profil, serta pilihan yang sedang digunakan. Hanya terlihat oleh pemilik profil |
 
 Ketentuan:
+- Profil memiliki 3 tab, ditampilkan sebagai satu baris tombol tab selebar konten dengan ikon dan label.
 - Nama tab dan seluruh label dalam Bahasa Indonesia.
-- Progress roadmap mengikuti 6 roadmap dan cabangnya (FR-03); roadmap tidak ditampilkan sebagai jalur yang mengunci materi.
 - Nilai XP pada riwayat mengikuti konfigurasi XP di FR-05.
-- Informasi yang sama tidak perlu diulang di beberapa tab.
+- Progress per kategori materi dan progress roadmap tidak ditampilkan di profil; progres tersebut ada di halaman Belajar (FR-02) dan Roadmap (FR-03).
+
+### Ringkasan
+Empat kartu berukuran sama: dua kolom × dua baris di layar lebar, bertumpuk satu kolom di layar kecil. Urutannya:
+
+1. **Progres XP** — grafik garis total XP kumulatif per hari dengan pilihan periode 7 Hari, 30 Hari (bawaan), dan 90 Hari. Titik terakhir diberi label total XP saat ini. Grafik memiliki ringkasan teks untuk pembaca layar. Jika belum ada aktivitas di periode tersebut, tampil empty state. Tinggi grafik tetap sama di semua ukuran layar dan lebarnya mengikuti kartu, sehingga grafik tidak membesar di desktop atau mengecil di mobile.
+2. **Achievement** — diagram cincin persentase achievement yang tercapai dari seluruh achievement, jumlah "Tercapai" dan "Belum Tercapai", serta "Achievement Terbaru": paling banyak 3 badge terbaru dan penanda sisa (mis. "+4"). Kartu dapat diklik menuju tab Pencapaian.
+3. **Progress Rank** — emblem rank saat ini (Saat ini) dan rank berikutnya (Berikutnya), bar progres, XP saat ini terhadap batas rank berikutnya (mis. "320 / 900 XP"), dan sisa XP. Pengguna Master melihat emblem Master dengan keterangan rank tertinggi. Kartu memiliki tautan ke halaman Rank & XP (FR-05).
+4. **Aktivitas Terbaru** — tiga aktivitas terakhir: ikon jenis aktivitas, judul, keterangan (course atau jenis challenge), XP yang diperoleh, dan waktu relatif. Tautan "Lihat semua" membuka tab Aktivitas.
+
+Ketentuan:
+- Ringkasan profil sendiri tidak memuat kartu statistik; angka Materi Selesai, Challenge Selesai, dan Total XP ada di dashboard (FR-01).
+- Emblem pada Progress Rank memakai emblem tameng dengan warna identitas rank masing-masing (FR-05), bukan warna seragam.
+- Profil publik menampilkan kartu statistik (Materi Selesai, Challenge Selesai, Achievement, dan Total XP; arti angka mengikuti FR-05), Achievement, dan Progress Rank. Grafik Progres XP dan Aktivitas Terbaru tidak ditampilkan karena riwayat aktivitas detail hanya terlihat oleh pemilik profil.
 
 ### Kustomisasi
+- Dibuka dari ikon pensil pada avatar di banner profil sendiri. Kustomisasi bukan tab, memiliki alamat sendiri sehingga dapat dibuka langsung, dan menyediakan tombol "Kembali ke profil".
+- Hanya dapat dibuka oleh pemilik profil.
 - Dua bagian: **Avatar** dan **Tema Banner**.
 - Filter koleksi (Semua, Dimiliki, Terkunci) berupa tombol ikon filter di kanan judul koleksi, yang membuka dropdown. Tombol diberi penanda titik saat filter selain Semua aktif.
-- Avatar dikelompokkan per **gaya** (FR-12) dengan chip yang dapat digeser: Basic, Bug Hunter, Cyberpunk, Wizard, Driver Formula, Space Explorer, Ninja, Knight, dan Master Chef. Chip awal adalah gaya avatar yang sedang dipakai.
+- Avatar dikelompokkan per **gaya** (FR-12) dengan chip yang dapat digeser: Basic, Bug Hunter, Cyberpunk, Wizard, Driver Racing, Astronot, dan Master Chef. Chip awal adalah gaya avatar yang sedang dipakai.
 - Setiap gaya menampilkan grid jenis kucing yang gambarnya sudah tersedia. Gaya yang belum punya gambar tetap tampil dengan keterangan "Segera hadir".
 - Filter Semua, Dimiliki, dan Terkunci berlaku di dalam gaya yang dipilih.
-- Preview profil memperlihatkan hasil pilihan sebelum disimpan.
-- "Simpan Pilihan" menyimpan avatar dan tema ke akun. Setelah disimpan, pilihan tampil di header profil, menu profil, Welcome Banner, Playground, dan kartu "Posisi kamu" di leaderboard. Akun demo di DEV hanya melihat pratinjau.
+- Preview profil memperlihatkan hasil pilihan sebelum disimpan: banner tema, avatar, dan nama tampilan saja, tanpa rank dan XP.
+- "Simpan Pilihan" menyimpan avatar dan tema ke akun. Setelah disimpan, avatar tampil di header profil, menu profil, dan kartu "Posisi kamu" di leaderboard, sedangkan tema tampil di Welcome Banner, banner Playground, dan banner profil. Akun demo di DEV hanya melihat pratinjau.
 - Avatar dan tema yang sedang dipakai ditandai "Digunakan" pada kartu koleksi. Tombol "Simpan Pilihan" berada di bawah pratinjau profil.
+- Pratinjau profil beserta tombol "Simpan Pilihan" tampil di atas koleksi pada layar kecil, agar hasil pilihan langsung terlihat; di layar lebar berada di kolom kiri yang tetap terlihat saat koleksi digulir.
 - Item terkunci menampilkan cara memperolehnya (mis. "Tersedia di Pro dan Premium").
 
 ### Username
@@ -1366,7 +1508,7 @@ Ketentuan:
 | Email | Tautan konfirmasi dikirim ke email lama dan email baru. Email baru berlaku setelah keduanya dikonfirmasi; selama itu tampil keterangan "Menunggu konfirmasi" |
 
 Ketentuan:
-- Foto profil adalah avatar kucing dan diganti di tab Kustomisasi (FR-12); tidak ada unggah foto.
+- Foto profil adalah avatar kucing dan diganti di Kustomisasi (FR-12); tidak ada unggah foto.
 - Perubahan langsung tampil di header profil, menu profil, dan bagian lain yang memakai nama atau username.
 - Akun demo di DEV dapat melihat isian tetapi tidak dapat menyimpan.
 - Aturan panjang, jeda username, dan status akun ditegakkan di database.
@@ -1375,7 +1517,7 @@ Ketentuan:
 - Profil dapat dilihat oleh pengguna lain yang sudah login, di alamat `/u/username`.
 - Username yang tidak ada atau milik akun nonaktif menampilkan "Profil tidak ditemukan".
 - Yang terlihat publik: banner, avatar, nama tampilan, username, bio, rank, total XP, ringkasan statistik, dan achievement.
-- Yang tidak terlihat publik: tab Kustomisasi, email, data pembelian, dan membership.
+- Yang tidak terlihat publik: Kustomisasi, tombol aksi banner, email, data pembelian, dan membership.
 - Riwayat aktivitas detail hanya terlihat oleh pemilik profil, kecuali pengguna memilih membukanya.
 - Pengguna yang memilih tidak tampil di leaderboard tetap dapat memilih apakah profilnya dapat dilihat publik.
 - Fitur melihat profil pengguna lain dari leaderboard dan ruang chat komunitas direncanakan untuk tahap berikutnya (Phase 7).
@@ -1388,7 +1530,7 @@ Ketentuan:
 Memberikan pengakuan atas pencapaian belajar sebagai motivasi tambahan.
 
 ### Ketentuan
-- Achievement **hanya ditampilkan di halaman profil** (tab Ringkasan sebagai achievement unggulan, dan tab Pencapaian). Achievement tidak ditampilkan di dashboard.
+- Achievement **hanya ditampilkan di halaman profil** (kartu Achievement di tab Ringkasan, dan tab Pencapaian). Achievement tidak ditampilkan di dashboard.
 - Achievement **tidak memberikan XP** agar XP tetap murni berasal dari aktivitas belajar.
 - Achievement diperoleh dari aktivitas belajar yang valid dan tidak dapat dibeli.
 - Kategori awal: Belajar, Testing, Automation, Challenge, Konsistensi, dan Milestone.
@@ -1457,11 +1599,36 @@ Perilaku mode peran:
 
 | Peran | Isi profil |
 |---|---|
-| Creator | Jumlah konten per status dan daftar konten yang sudah terbit |
-| Reviewer | Jumlah konten yang direview, disetujui, dan diminta revisi |
-| Admin | Peran dan tugas, tanpa statistik |
+| Creator | Profil Creator di `/creator/profil` tanpa foto: info akun, jumlah konten per status, dan daftar konten yang sudah terbit |
+| Reviewer | Profil Reviewer di `/reviewer/profil` tanpa foto: info akun, jumlah konten yang direview, disetujui, diminta revisi, dan sedang ditugaskan, serta keputusan terakhir (lihat Profil dan Pengaturan Reviewer) |
+| Admin | Profil Admin di `/admin/profil`: info akun, status verifikasi dua langkah, dan ringkasan kerja, tanpa foto (FR-16 L) |
 
 - Profil publik (FR-13) tetap menampilkan profil pelajar.
+
+### Dashboard Creator
+- Header berisi sapaan dan tombol "Buat Konten Baru" (selebar layar di layar kecil).
+- Empat angka utama yang membuka Konten Saya dengan filter status: Total Konten, Perlu Revisi, Menunggu Review, dan Terbit.
+- **Alur Konten:** batang tersegmen yang menunjukkan porsi konten di setiap tahap (Draf, Menunggu Review, Perlu Revisi, Disetujui, Terbit), dengan legenda berikon dan berangka; setiap tahap membuka Konten Saya dengan filter tahap tersebut. Warna setiap tahap divalidasi agar dapat dibedakan pengguna buta warna, dengan tingkat warna sendiri untuk mode gelap.
+- **Konten Dibuat per Minggu:** grafik batang 8 minggu terakhir, dengan tooltip dan tabel data untuk pembaca layar.
+- **Perlu Dikerjakan:** konten Perlu Revisi beserta jumlah catatan yang sudah ditandai, lalu draf yang belum dikirim; setiap baris membuka Catatan Revisi atau editor.
+- **Konten Terbaru:** lima konten yang terakhir diperbarui, dengan ikon jenis konten, status, dan tanggal; setiap baris membuka detail konten.
+- Ikon jenis konten dipakai konsisten di Dashboard, Konten Saya, dan Buat Konten: Artikel (koran), Lesson (topi wisuda), dan Soal (papan klip). Halaman Konten Saya, Buat Konten, dan Catatan Revisi memakai judul berikon yang sama dengan menu sidebar.
+- Filter status Konten Saya tersimpan di alamat halaman (`?status=`).
+- Di layar kecil, aksi pada kartu Konten Saya ditampilkan dengan ikon dan teks; di layar lebar berupa ikon dengan tooltip.
+
+### Dashboard Reviewer
+- Header berisi sapaan dan tombol "Buka Antrean".
+- Empat angka utama yang dapat diklik: Ditugaskan ke Saya, Belum Ditugaskan (membuka Antrean Review tab Belum ditugaskan, `?tab=belum`), Disetujui, dan Diminta Revisi (membuka Riwayat Review).
+- **Antrean Review** dengan saringan Semua, Ditugaskan ke saya, dan Belum ditugaskan. Setiap baris memuat ikon jenis konten, judul, Creator, dan lama menunggu; konten yang menunggu lebih dari 3 hari ditandai. Konten yang ditugaskan dibuka dengan tombol "Review"; konten yang belum ditugaskan dapat langsung diambil dengan tombol "Ambil", kecuali konten tulisannya sendiri.
+- **Hasil Review:** batang perbandingan Disetujui dan Diminta Revisi beserta jumlah dan persentasenya. Warnanya sama dengan tahap Disetujui dan Perlu Revisi di Dashboard Creator dan dapat dibedakan pengguna buta warna.
+- **Keputusan per Minggu:** grafik batang 8 minggu terakhir, dengan rincian disetujui dan diminta revisi di tooltip serta tabel data untuk pembaca layar.
+- **Aktivitas Review Terakhir** dan **Checklist Panduan Review** yang dapat dibuka-tutup, dengan tautan ke Riwayat Review dan Panduan Review.
+
+### Profil dan Pengaturan Creator dan Reviewer
+- Di semua mode peran (Creator, Reviewer, Admin), header dan menu profil menampilkan inisial nama, bukan avatar kucing (FR-16 L). Avatar kucing hanya dipakai di Mode Belajar.
+- Menu profil membuka Profil dan Pengaturan perannya: `/creator/profil` dan `/creator/pengaturan`, `/reviewer/profil` dan `/reviewer/pengaturan`. Membuka `/profile` di mode peran juga menampilkan profil perannya. Halaman `/settings` tetap ada untuk pengaturan grup notifikasi dan data dummy DEV.
+- Pengaturan Reviewer memuat Informasi Akun (nama dapat diubah, email hanya dibaca), Keamanan (ganti password dan keluar dari semua perangkat; tanpa verifikasi dua langkah wajib), Notifikasi Reviewer (konten baru ditugaskan, kiriman ulang dari Creator, dan antrean belum ditugaskan), serta Tampilan. Bagian khusus pelajar tidak ditampilkan.
+- Pengaturan Creator memuat Informasi Akun, Keamanan, Notifikasi Creator (konten diminta revisi, disetujui, diterbitkan, dan ditarik), serta Tampilan.
 
 ### Jenis konten yang dapat dibuat Creator (bertahap)
 1. **Artikel blog** — tahap pertama.
@@ -1566,12 +1733,13 @@ Backend diprioritaskan agar Creator dapat menulis langsung di aplikasi tanpa ala
 - Reviewer tidak mengedit isi konten secara langsung.
 
 **Tugas Admin**
-Ringkasan, Semua Konten (tugaskan reviewer, terbitkan, tarik), dan Kelola Peran diatur di FR-16.
+Dashboard, Semua Konten (tugaskan reviewer, terbitkan, tarik), dan Kelola Peran diatur di FR-16.
 
 **Notifikasi peran (grup Khusus role, Bagian 4.4)**
 - Creator: konten diminta revisi, disetujui, diterbitkan, atau ditarik.
-- Reviewer: konten baru ditugaskan kepadanya, dan kiriman ulang dari konten yang pernah ia review.
-- Admin: konten baru Disetujui dan siap diterbitkan.
+- Reviewer: konten baru ditugaskan kepadanya, kiriman ulang dari konten yang pernah ia review, dan konten baru di antrean yang belum ditugaskan.
+- Admin: konten baru menunggu review yang belum ditugaskan, konten baru Disetujui dan siap diterbitkan, serta review yang menunggu lebih dari 3 hari. Notifikasi Admin hanya tampil selama kontennya masih perlu ditindaklanjuti.
+- Setiap jenis dapat dimatikan di Pengaturan peran masing-masing. Notifikasi peran tampil di lingkungan yang menyediakan halaman kerja peran (saat ini DEV).
 
 **Fase berikutnya**
 - Riwayat versi dan perbandingan antarversi.
@@ -1596,20 +1764,26 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 - Aturan ditegakkan di backend, bukan hanya dengan menyembunyikan tombol.
 - Admin tidak pernah melihat kata sandi pengguna dan tidak dapat mengubah status pembayaran yang berasal dari payment gateway.
 - Data historis (transaksi, XP, riwayat status) tidak dihapus; perubahan dilakukan dengan catatan koreksi.
+- Seluruh tanggal dan jam di Panel Admin, termasuk filter rentang tanggal, "hari ini", dan pengelompokan di Laporan, memakai zona waktu WIB (Asia/Jakarta).
 - Seluruh Panel Admin dibangun sekarang dengan data dummy dan hanya tampil di DEV (FR-15 "Tahap antarmuka dengan data dummy"). Aksi yang membutuhkan backend atau payment gateway diberi keterangan "Simulasi".
 
 ### Navigasi
 | Kelompok | Menu |
 |---|---|
-| Konten | Ringkasan, Semua Konten |
+| Konten | Dashboard, Semua Konten |
 | Pengguna | Pengguna dan Peran, Moderasi |
 | Bisnis | Transaksi, Produk Digital |
 | Platform | Katalog Belajar, Pengumuman, Mode Maintenance |
 | Laporan | Laporan, Log Aktivitas Admin |
 
-### A. Ringkasan
+- Di sidebar, setiap kelompok menu (Konten, Pengguna, Bisnis, Platform, Laporan) berupa tombol dropdown yang membuka dan menutup daftar menunya. Kelompok yang memuat halaman yang sedang dibuka selalu terbuka, dan pilihan buka atau tutup diingat per browser.
+- Di layar lebar, sidebar Panel Admin selalu tampil penuh tanpa tombol sembunyikan sidebar. Di layar kecil, sidebar tetap dibuka dari tombol menu di header.
+
+### A. Dashboard
 - Konten: jumlah per status, Menunggu Review yang belum ditugaskan, review yang menunggu lebih dari 3 hari, dan konten Disetujui yang siap diterbitkan.
-- Pengguna: pengguna baru 7 hari terakhir dan akun yang ditandai Moderasi.
+- Pengguna: total pengguna dan akun aktif, pengguna baru 7 hari terakhir, membership aktif (Pro dan Premium), total XP terkumpul, sebaran pengguna per rank, dan akun yang ditandai Moderasi.
+- Aksi Admin terbaru: lima aksi terakhir dari Log Aktivitas Admin.
+- Bagian yang belum punya data asli di backend memakai angka contoh dengan label "Data contoh" yang jelas, tidak dapat diklik, dan hanya tampil di DEV dan UAT. Di Production, label dan angka contoh tidak boleh ada.
 - Transaksi: transaksi hari ini, transaksi menunggu pembayaran, dan permintaan refund.
 - Setiap angka dapat diklik menuju daftar yang sudah terfilter.
 
@@ -1717,15 +1891,65 @@ Menutup situs sementara untuk perbaikan tanpa membuat pengguna kehilangan pekerj
 - Perlindungan kuis diterapkan saat format kuis dibangun; sebelum itu berlaku untuk latihan Playground dan draf Creator.
 - Pemeriksaan status di server, kode 503, dan antrean kiriman ke server menunggu backend.
 
+### L. Profil dan Pengaturan Admin
+Di mode Admin, akun bekerja sebagai petugas, bukan pelajar, sehingga profil dan pengaturannya dipisah dari profil pelajar (FR-13). Profil pelajar, avatar, XP, dan rank tetap ada di Mode Belajar.
+
+**Identitas**
+- Di mode Admin, header dan menu profil menampilkan inisial nama dalam lingkaran, bukan avatar kucing. Avatar kucing kembali saat beralih ke Mode Belajar.
+- Menu profil di mode Admin membuka Profil Admin (`/admin/profil`) dan Pengaturan Admin (`/admin/pengaturan`).
+
+**Profil Admin**
+- Nama, email, tanggal bergabung, dan seluruh peran yang dimiliki.
+- Status verifikasi dua langkah (aktif atau belum, beserta tanggal aktif bila tersedia).
+- Ringkasan kerja: jumlah aksi Admin 30 hari terakhir dan tautan ke Log Aktivitas Admin yang tersaring ke Admin tersebut.
+- Tanpa XP, rank, banner, kustomisasi, maupun profil publik.
+
+**Pengaturan Admin**
+
+| Bagian | Isi |
+|---|---|
+| Informasi Akun | Nama tampilan dapat diubah; email hanya dibaca |
+| Keamanan | Ganti password (minimal 8 karakter, dengan konfirmasi); status verifikasi dua langkah dan tombol atur ulang authenticator (dengan konfirmasi; Admin langsung keluar dan wajib memindai kode QR baru saat masuk lagi ke halaman Admin); keluar dari semua perangkat |
+| Notifikasi Admin | Konten baru menunggu review, konten siap diterbitkan, review menunggu lebih dari 3 hari, akun ditandai Moderasi, dan transaksi menunggu pembayaran |
+| Tampilan | Mode terang, gelap, atau mengikuti sistem |
+
+- Pengaturan khusus pelajar tidak ditampilkan: privasi profil publik, preferensi belajar, kustomisasi avatar, dan hapus akun. Akun Admin tidak dapat menghapus dirinya sendiri.
+- Akun demo DEV melihat seluruh bagian, tetapi aksi yang membutuhkan backend (nama, password, verifikasi dua langkah, keluar dari semua perangkat) tidak dapat dijalankan dan diberi keterangan. Pilihan notifikasi tersimpan per browser sampai backend tersedia.
+
 ---
 
+## FR-17 — MeowBank (Demo)
+
+### Tujuan
+Memperkenalkan MeowBank, bank digital tiruan untuk latihan test manual, automation UI, dan API testing. MeowBank berjalan di situs terpisah (`https://meowbank.vercel.app`, nanti `meowbank.belajarautomation.com`) dengan repo, deploy, dan data sendiri. Tidak ada login atau data bersama dengan belajarautomation.
+
+### Menu
+- Menu utama **MeowBank (demo)** tepat di bawah Playground.
+- Ikon menu memakai logo MeowBank, bukan ikon garis seperti menu lain.
+
+### Halaman informasi (`/meowbank`)
+- Penjelasan singkat MeowBank dan logo MeowBank.
+- Peringatan bahwa MeowBank bukan bank sungguhan dan pengguna tidak boleh memasukkan password atau data pribadi asli.
+- Hal yang bisa dilatih: test manual dan bug report, automation UI, API testing, dan Mode Latihan (mode bug, jaringan lambat, error acak).
+- Daftar akun demo beserta perilakunya, password demo, dan kode OTP demo.
+- Ringkasan fitur MeowBank dan langkah mulai berlatih.
+- Tautan **Buka MeowBank**, **Dokumentasi API**, dan **Lihat skenario latihan**, dibuka di tab baru.
+
+### Tampilan
+- Aksen oranye tua di mode terang dan oranye cerah di mode gelap, dengan kontras teks yang memenuhi aksesibilitas.
+- Logo MeowBank berlatar gelap, sehingga tampil di panel gelap pada kedua mode.
+
+### Batasan
+- Halaman hanya berisi informasi dan tautan. Kunci jawaban mode bug MeowBank menjadi materi belajarautomation tersendiri.
+
+---
 # 4. Profil, Preferensi, dan Pengaturan
 
 ## 4.1 Profil
 Ketentuan profil pengguna diatur di FR-13. Informasi sensitif tidak boleh ditampilkan secara publik tanpa alasan dan persetujuan yang sesuai.
 
 ## 4.2 Preferensi Tampilan
-Warna website mengikuti brand guideline untuk semua pengguna. Tema banner hanya berlaku untuk Welcome Banner dan banner profil.
+Warna website mengikuti brand guideline untuk semua pengguna. Tema banner hanya berlaku untuk Welcome Banner, banner sampul halaman fitur, dan banner profil.
 
 Pengguna dapat mengatur:
 - Mode terang atau gelap.
@@ -1754,6 +1978,32 @@ Perubahan mode tampilan, avatar, dan tema harus:
 | Khusus role | Creator: konten disetujui atau perlu revisi. Reviewer: konten baru di antrean. Admin: transaksi tertunda | Ya |
 
 Tidak dibuat notifikasi untuk: setiap perolehan XP, setiap lesson selesai, perubahan posisi leaderboard, dan pengingat streak harian (dapat dipertimbangkan setelah ada penjadwal di server).
+
+### Aksi dan notifikasi
+Notifikasi akun sungguhan dibuat dari aktivitasnya di database, sehingga sama di setiap perangkat. Notifikasi contoh hanya untuk akun demo DEV.
+
+| Aksi | Penerima | Notifikasi | Kelompok | Tujuan klik | Status |
+|---|---|---|---|---|---|
+| Akun dibuat | Pengguna | Selamat datang | Akun dan sistem | Belajar | Tersedia |
+| Course selesai | Pengguna | Course selesai | Progres belajar | Detail course | Tersedia |
+| Lulus latihan untuk pertama kali | Pengguna | Lulus latihan | Progres belajar | Halaman latihan | Tersedia |
+| Total XP melewati batas rank | Pengguna | Naik rank ke {Rank} | Progres belajar | Halaman Rank | Tersedia |
+| Admin mengoreksi XP | Pengguna | XP dikoreksi Admin (jumlahnya, tanpa alasan internal) | Akun dan sistem | Profil | Tersedia |
+| Admin memberi membership, atau pembayaran membership berhasil | Pengguna | Membership {Paket} aktif, beserta masa berlaku bila ada | Transaksi | Membership | Tersedia |
+| Admin mencabut membership | Pengguna | Membership {Paket} dicabut. Tidak dikirim bila diganti pemberian baru | Transaksi | Membership | Tersedia |
+| Masa berlaku membership habis | Pengguna | Membership {Paket} berakhir | Transaksi | Membership | Tersedia |
+| Admin menambah peran Creator, Reviewer, atau Admin | Pengguna | Peran baru: {Peran} | Akun dan sistem | Dashboard peran | Tersedia |
+| Admin mencabut peran | Pengguna | — | — | — | Belum: riwayat peran hanya terbaca Admin; menyusul bersama tabel notifikasi |
+| Course "Segera hadir" dibuka, atau latihan baru | Semua | Course baru tersedia, Latihan baru tersedia (dari tanggal rilis di data katalog) | Konten baru | Detail course atau latihan | Tersedia |
+| eBook atau project baru | Semua | eBook atau project baru | Konten baru | Detail produk | Fase 5 |
+| Pembayaran berhasil, gagal, atau tertunda; kredit terpakai | Pembeli | Sesuai status | Transaksi | Detail transaksi | Fase 5 (Midtrans) |
+| Achievement diperoleh | Pengguna | Achievement diperoleh | Progres belajar | Profil, tab Pencapaian | Menyusul: achievement belum dihitung dari database |
+| Admin mengirim pengumuman | Sesuai target | Judul pengumuman | Sesuai pilihan Admin | Modal atau tautan | Fase 7; sebelumnya simulasi di browser Admin |
+| Admin menjadwalkan, mengubah, atau membatalkan maintenance | Semua | Jadwal maintenance, Maintenance dibatalkan | Akun dan sistem | Modal | Fase 7; sebelumnya simulasi di browser Admin |
+| Notifikasi peran (Creator, Reviewer, Admin) | Sesuai peran | Lihat FR-15 | Khusus role | Halaman kerja peran | Tersedia di DEV |
+
+- Notifikasi akun sungguhan dibuat ulang dari tabel yang sudah ada (riwayat XP, membership, peran, profil, dan riwayat status konten), tanpa tabel notifikasi. Status dibaca dan preferensi masih per browser sampai tabel `notifications` tersedia di Fase 7.
+- Tanggal rilis course dan latihan diisi di data katalog saat konten dibuka (`releasedAt`, format YYYY-MM-DD). Konten awal tidak perlu diisi.
 
 Notifikasi mengikuti mode aktif (FR-15): di mode peran hanya tampil notifikasi Khusus role serta Akun dan sistem; kelompok lain tampil di Mode Belajar.
 
@@ -1812,14 +2062,14 @@ Klik notifikasi menandainya sebagai dibaca dan langsung membuka halaman terkait:
 - Kelompok Transaksi dan Akun ditampilkan sebagai "Selalu aktif".
 
 ### Penyimpanan
-- Notifikasi berusia lebih dari 90 hari dihapus otomatis.
-- Status dibaca tersimpan per pengguna di backend.
+- Notifikasi berusia lebih dari 90 hari dihapus otomatis. Sebelum tabel notifikasi tersedia, notifikasi akun sungguhan yang lebih dari 90 hari tidak ditampilkan.
+- Status dibaca tersimpan per pengguna di backend (Fase 7). Sampai saat itu disimpan per browser.
 
 ## 4.5 Masuk dan Daftar
 
 ### Metode
 - Email dan password.
-- Akun Google: tombol "Masuk dengan Google" di halaman masuk dan "Daftar dengan Google" di halaman daftar, di atas form email.
+- Akun Google: tombol "Masuk dengan Google" di halaman masuk dan "Daftar dengan Google" di halaman daftar, di bawah tombol utama form email (Masuk atau Buat Akun), dipisah garis "atau".
 
 ### Daftar dengan email
 - Isian: nama lengkap, username (FR-13), email, password (minimal 8 karakter), konfirmasi password, dan persetujuan syarat dan ketentuan.
@@ -2284,7 +2534,7 @@ Pengembangan harus dilakukan secara bertahap agar perubahan tidak merusak fitur 
 - Detail benefit.
 - Pembelian paket.
 - Aktivasi entitlement.
-- Katalog avatar dan tema banner, koleksi di tab Kustomisasi profil, dan pemilihan item aktif.
+- Katalog avatar dan tema banner, koleksi di Kustomisasi profil, dan pemilihan item aktif.
 - Kredit produk.
 - Alur klaim eBook.
 - Alur klaim project.
@@ -2372,7 +2622,7 @@ Pengembangan harus dilakukan secara bertahap agar perubahan tidak merusak fitur 
 - Pengaturan tampilan tidak mengubah progress, XP, atau entitlement.
 
 ## Avatar, Tema, Profil, dan Achievement
-- Welcome Banner dan banner profil menampilkan avatar dan tema aktif pengguna.
+- Welcome Banner menampilkan tema aktif tanpa avatar; banner profil menampilkan avatar dan tema aktif pengguna.
 - Teks banner tetap terbaca pada semua tema, di mode terang maupun gelap.
 - Bagian website di luar banner tetap mengikuti brand guideline apa pun temanya.
 - Pengguna Basic hanya dapat memilih avatar dan tema gratis.
@@ -2380,8 +2630,9 @@ Pengembangan harus dilakukan secara bertahap agar perubahan tidak merusak fitur 
 - Emblem tameng rank tidak berubah karena avatar atau tema.
 - Avatar pengguna di header, profil, dan leaderboard menampilkan avatar aktif.
 - Jika avatar atau tema aktif tidak valid, tampilan kembali ke bawaan gratis.
-- Profil memiliki 4 tab: Ringkasan, Aktivitas, Pencapaian, dan Kustomisasi.
-- Tab Kustomisasi hanya terlihat oleh pemilik profil.
+- Profil memiliki 3 tab: Ringkasan, Aktivitas, dan Pencapaian.
+- Kustomisasi dibuka dari ikon pensil pada avatar dan hanya dapat dibuka oleh pemilik profil.
+- Tombol aksi banner (Edit profil, Bagikan profil, Pengaturan, Lihat sebagai publik) hanya tampil pada profil sendiri.
 - Achievement hanya muncul di profil dan tidak menambah XP.
 
 ---

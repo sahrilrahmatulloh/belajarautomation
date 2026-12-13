@@ -6,9 +6,11 @@ import { Dialog } from "@base-ui/react/dialog";
 import { CircleAlert, Clock3, LoaderCircle, TriangleAlert, UploadCloud, X } from "lucide-react";
 
 import type { YoutubeLookup } from "@/app/api/youtube-oembed/route";
-import { prepareImage, validateImage } from "@/lib/content/imageUpload";
+import { validateImage } from "@/lib/content/imageUpload";
 import { MAX_VIDEOS, parseYoutubeId } from "@/lib/content/rules";
 import { ContentVideo } from "@/types/ContentWorkflow";
+
+import { useImageUpload } from "./ImageUploadContext";
 
 const inputClass = "mt-1.5 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm dark:bg-card";
 const DURATION = /^\d{1,2}:\d{2}(:\d{2})?$/;
@@ -209,6 +211,7 @@ export function ImageDialog({ onSave, onClose }: { onSave: (image: { src: string
   const [isDragging, setIsDragging] = useState(false);
   const [alt, setAlt] = useState("");
   const [keterangan, setKeterangan] = useState("");
+  const { upload, isSimulation } = useImageUpload();
 
   const pickFile = async (file: File | undefined) => {
     if (!file) return;
@@ -219,7 +222,7 @@ export function ImageDialog({ onSave, onClose }: { onSave: (image: { src: string
     if (problem) return;
     setIsUploading(true);
     try {
-      setSrc(await prepareImage(file));
+      setSrc(await upload(file));
       setFileName(file.name);
     } catch (reason) {
       setError((reason as Error).message);
@@ -229,7 +232,7 @@ export function ImageDialog({ onSave, onClose }: { onSave: (image: { src: string
 
   return (
     <EditorDialog title="Upload Gambar" onClose={onClose}>
-      <p className="mt-1 text-sm text-muted-foreground">Simulasi: gambar hanya tersimpan di browser ini sampai backend tersedia.</p>
+      {isSimulation && <p className="mt-1 text-sm text-muted-foreground">Simulasi: gambar hanya tersimpan di browser ini sampai backend tersedia.</p>}
       <label
         data-testid="area-upload"
         onDragOver={(event) => {

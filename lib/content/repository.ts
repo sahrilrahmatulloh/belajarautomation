@@ -17,6 +17,12 @@ import { CatalogItemKind, CatalogItemStatus, CourseCatalogState, ModerationActio
 import { MaintenanceInput, MaintenanceSimulation, MaintenanceWindow } from "@/types/Maintenance";
 import { UserRole } from "@/types/Role";
 
+export interface ContentPerson {
+  id: string;
+  name: string;
+  joinedAt?: string;
+}
+
 // Pelanggaran aturan alur konten atau peran. Pesannya aman ditampilkan ke pengguna.
 export class ContentRuleError extends Error {
   constructor(message: string) {
@@ -34,6 +40,11 @@ export interface ContentRepository {
   subscribe(listener: () => void): () => void;
 
   listUsers(): Promise<ContentUser[]>;
+  // Nama Creator dan Reviewer pada konten yang boleh dibaca pengguna ini. Akun sungguhan tidak
+  // dapat membaca profil orang lain, jadi nama di halaman konten diambil dari sini.
+  listContentPeople(): Promise<ContentPerson[]>;
+  // Pengguna berperan Reviewer, untuk Admin menugaskan review.
+  listReviewers(): Promise<ContentPerson[]>;
   listContents(): Promise<ContentItem[]>;
   getContent(contentId: string): Promise<ContentItem | null>;
   listNotes(contentId: string): Promise<ReviewNote[]>;
@@ -64,6 +75,8 @@ export interface ContentRepository {
   replyToNote(actorId: string, noteId: string, reply: string): Promise<ReviewNote>;
   setNoteFixed(actorId: string, noteId: string, fixed: boolean): Promise<ReviewNote>;
   createRevision(actorId: string, contentId: string): Promise<ContentItem>;
+  // Mengunggah gambar sampul atau isi untuk konten milik Creator, lalu mengembalikan alamatnya.
+  uploadImage(actorId: string, contentId: string, file: File): Promise<string>;
 
   // Reviewer
   claimReview(actorId: string, contentId: string): Promise<ContentItem>;
@@ -87,7 +100,8 @@ export interface ContentRepository {
   // Transaksi dan hak akses. Tidak ada operasi Admin untuk mengubah status pembayaran: refund
   // adalah satu-satunya aksi Admin, dan hanya dari status Berhasil (PRD FR-16 E).
   refundTransaction(actorId: string, transactionId: string, alasan: string): Promise<Transaction>;
-  grantEntitlement(actorId: string, userId: string, item: { kind: EntitlementKind; itemId: string }, alasan: string): Promise<Entitlement>;
+  // durationDays hanya untuk membership: 30, 90, 365, atau null (tanpa batas).
+  grantEntitlement(actorId: string, userId: string, item: { kind: EntitlementKind; itemId: string; durationDays?: number | null }, alasan: string): Promise<Entitlement>;
   revokeEntitlement(actorId: string, entitlementId: string, alasan: string): Promise<Entitlement>;
   saveProduct(actorId: string, productId: string | null, input: ProductInput, alasan: string): Promise<Product>;
   // Meniru kabar dari payment gateway. Hanya untuk tahap dummy; bukan aksi Admin.
@@ -114,6 +128,10 @@ export interface ContentRepository {
   endMaintenance(actorId: string, windowId: string, alasan: string): Promise<MaintenanceWindow>;
   // Meniru waktu yang berjalan. Hanya untuk tahap dummy; bukan aksi Admin.
   simulateMaintenance(windowId: string, target: MaintenanceSimulation): Promise<MaintenanceWindow>;
+
+  // Mengenalkan akun sungguhan yang sedang masuk ke bagian yang masih dummy (Panduan B9), agar
+  // aksinya (mis. Admin menjadwalkan maintenance) tidak ditolak. Hanya untuk tahap dummy.
+  registerSessionAccount(account: ContentUser): void;
 
   // Mengembalikan data ke kondisi awal. Hanya untuk tahap dummy.
   reset(): Promise<void>;

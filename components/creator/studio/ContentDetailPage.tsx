@@ -7,7 +7,7 @@ import ContentArticleView from "@/components/content/ContentArticleView";
 import ContentStatusBadge from "@/components/roles/ContentStatusBadge";
 import { useSession } from "@/lib/session";
 
-import PrototypeNotice from "./PrototypeNotice";
+import CreatorDataNotice from "./CreatorDataNotice";
 import { useCreatorData } from "./useCreatorData";
 
 // Tampilan baca konten yang sedang direview, menunggu terbit, atau terbit (simulasi).
@@ -20,7 +20,7 @@ export default function ContentDetailPage({ contentId }: { contentId: string }) 
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5">
-      <PrototypeNotice />
+      <CreatorDataNotice />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/creator/konten" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-accent hover:underline">

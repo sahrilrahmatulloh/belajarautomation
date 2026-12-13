@@ -25,19 +25,22 @@ export const ACTIVE_PROMO_TITLE = "Tema bergerak Neon Night";
 
 export const USER_RANK = "Apprentice";
 
-export const ACTIVE_AVATAR_NAME = "Kucing Oren";
+// Avatar dan tema akun demo (data/dummy/appearance.ts), sama dengan mockup profil.
+export const ACTIVE_AVATAR_NAME = "Mochi";
 
 // Koleksi avatar rilis awal (PRD FR-12).
-export const FREE_AVATAR_NAMES = ["Kucing Putih", "Kucing Oren"];
+export const FREE_AVATAR_NAMES = ["Mochi", "Oyen"];
 export const PAID_AVATAR_NAMES = [
-  "Kucing Hitam",
-  "Kucing Tuxedo",
-  "Kucing Abu-abu",
-  "Kucing Coklat",
-  "Kucing Corak Tiga",
-  "Kucing Siam",
+  "Kopi",
+  "Domino",
+  "Mendung",
+  "Karamel",
+  "Belang",
+  "Latte",
 ];
-export const ACTIVE_THEME_NAME = "Penerbangan Fuji";
+// Kostum berbayar yang gambarnya sudah ada untuk kedelapan jenis kucing (PRD FR-12, v2.42 dan v2.50).
+export const COSTUME_STYLES = ["Bug Hunter", "Cyberpunk", "Wizard", "Driver Racing"];
+export const ACTIVE_THEME_NAME = "Padang Rumput";
 
 export const OWN_USERNAME = "sobatqa";
 export const PUBLIC_USER = { username: "rina-kartika-1", displayName: "Rina Kartika" };
@@ -157,10 +160,12 @@ export const NOTIFICATIONS = {
     { title: "Selamat datang", time: "19 Okt, 19.00" },
   ],
   dayHeadings: ["Hari ini", "Kemarin", /13 November 2026/, /10 November 2026/, /9 November 2026/, /19 Oktober 2026/],
+  // notice: jenis notifikasi yang hanya diterima peran itu. Judul konten bisa muncul di notifikasi
+  // peran lain, mis. Admin menerima "Konten baru menunggu review" untuk tulisan Creator.
   roles: [
-    { role: "creator", title: "Cara Menulis Bug Report", href: "/creator/revisi/konten-bug-report", count: 7 },
-    { role: "reviewer", title: "Manual Testing vs Automation Testing", href: "/reviewer/review/konten-manual", count: 4 },
-    { role: "admin", title: "Konten siap diterbitkan", href: "/admin/konten?status=disetujui", count: 1 },
+    { role: "creator", notice: "Konten perlu revisi", title: "Cara Menulis Bug Report", href: "/creator/revisi/konten-bug-report", count: 7 },
+    { role: "reviewer", notice: "Konten ditugaskan kepadamu", title: "Manual Testing vs Automation Testing", href: "/reviewer/review/konten-manual", count: 6 },
+    { role: "admin", notice: "Konten siap diterbitkan", title: "Konten siap diterbitkan", href: "/admin/konten?status=disetujui", count: 5 },
   ],
 } as const;
 
@@ -204,7 +209,9 @@ export const BLOG = {
 
 // Konten dummy akun Creator (data/dummy/contents.ts).
 export const CREATOR_DASHBOARD = {
-  statLabels: ["Draf", "Menunggu Review", "Perlu Revisi", "Disetujui", "Terbit"],
+  statLabels: ["Total Konten", "Perlu Revisi", "Menunggu Review", "Terbit"],
+  stageLabels: ["Draf", "Menunggu Review", "Perlu Revisi", "Disetujui", "Terbit"],
+  total: 7,
   needsRevisionTitle: "Cara Menulis Bug Report",
   draftTitle: "Apa Itu Quality Assurance?",
   openRevisionCount: 2,
@@ -226,7 +233,6 @@ export const ROLE_MODE = {
     { label: "Disetujui", value: "2" },
     { label: "Diminta Revisi", value: "2" },
   ],
-  adminTasks: ["Menerbitkan konten yang sudah disetujui", "Mengelola peran pengguna"],
   publicUsername: "sobatqa",
   notifications: {
     revision: { title: "Konten perlu revisi", href: "/creator/revisi/konten-bug-report", contentTitle: "Cara Menulis Bug Report" },
@@ -361,13 +367,13 @@ export const ADMIN_WORKSPACE = {
   // Peserta leaderboard pertama (data/dummy/leaderboard.ts).
   leaderboardUserId: "user-1",
   leaderboardUserName: "Rina Kartika",
-  axePaths: ["/admin", "/admin/konten", "/admin/pengguna", "/admin/pengguna/user-rahma", "/admin/log", "/admin/transaksi", "/admin/transaksi/trx-sobat-ebook", "/admin/transaksi/trx-sobat-pro", "/admin/produk", "/admin/katalog", "/admin/moderasi", "/admin/pengumuman", "/admin/laporan"],
+  axePaths: ["/admin", "/admin/profil", "/admin/pengaturan", "/admin/konten", "/admin/pengguna", "/admin/pengguna/user-rahma", "/admin/log", "/admin/transaksi", "/admin/transaksi/trx-sobat-ebook", "/admin/transaksi/trx-sobat-pro", "/admin/produk", "/admin/katalog", "/admin/moderasi", "/admin/pengumuman", "/admin/laporan"],
 } as const;
 
 // Katalog dan Moderasi (data/catalogRules.json dan data/dummy/moderation.ts).
 export const ADMIN_PLATFORM = {
-  freeXp: "3.880",
-  masterXp: "5.500",
+  freeXp: "2.560",
+  masterXp: "4.400",
   foundationCourse: "QA Fundamental",
   studiedFreeCourse: "JavaScript",
   unstudiedFreeCourse: "Cypress",
@@ -375,8 +381,8 @@ export const ADMIN_PLATFORM = {
   readyTargetCourse: "Selenium",
   flaggedUser: "Rina Kartika",
   flaggedUserId: "user-1",
-  flaggedUserXp: "6.400",
-  correctedXp: "4.400",
+  flaggedUserXp: "5.600",
+  correctedXp: "3.600",
   rankBefore: "Master",
   rankAfter: "Expert",
   otherFlaggedUser: "Dimas Permana",
@@ -411,7 +417,7 @@ export const REVIEWER_WORKSPACE = {
   approvedId: "konten-login",
   approvedTitle: "Contoh Test Case Login yang Lengkap",
   draftId: "konten-qa",
-  axePaths: ["/reviewer", "/reviewer/antrean", "/reviewer/riwayat", "/reviewer/review/konten-pemula", "/reviewer/review/konten-login"],
+  axePaths: ["/reviewer", "/reviewer/profil", "/reviewer/pengaturan", "/reviewer/antrean", "/reviewer/riwayat", "/reviewer/review/konten-pemula", "/reviewer/review/konten-login"],
 } as const;
 
 // Ruang kerja Creator (data/dummy/contents.ts, akun creator@).
@@ -439,5 +445,5 @@ export const CREATOR_STUDIO = {
   // Gambar PNG 1x1 yang valid.
   pngBase64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
   videoIds: ["abcdefghij1", "abcdefghij2", "abcdefghij3"],
-  axePaths: ["/creator/konten", "/creator/buat", "/creator/buat/artikel", "/creator/buat/artikel?konten=konten-qa", "/creator/revisi", "/creator/revisi/konten-bug-report", "/creator/konten/konten-pemula"],
+  axePaths: ["/creator/profil", "/creator/pengaturan", "/creator/konten", "/creator/buat", "/creator/buat/artikel", "/creator/buat/artikel?konten=konten-qa", "/creator/revisi", "/creator/revisi/konten-bug-report", "/creator/konten/konten-pemula"],
 } as const;

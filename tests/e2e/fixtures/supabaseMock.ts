@@ -1,5 +1,7 @@
 import { Page, Request } from "@playwright/test";
 
+import { createContentMock, MockContentSeed, MockNoteSeed, MockPerson } from "./contentMock";
+
 // Supabase tiruan untuk test. Build test diarahkan ke alamat ini lewat playwright.config.ts,
 // jadi test tidak menyentuh project Supabase sungguhan dan tidak mengirim email.
 // - Panggilan dari browser dijawab mockSupabase(page) di bawah.
@@ -39,6 +41,12 @@ export interface MockAccount {
   factors?: MockFactor[];
   // Membership yang berlaku dari database (PRD FR-16 E); bawaannya basic.
   membership?: "basic" | "pro" | "premium";
+  // Tanggal akhir membership di atas; null atau kosong berarti Lifetime.
+  membershipEndsAt?: string | null;
+  // Waktu akun dibuat dan peran diberikan (profiles.created_at, user_roles.created_at). Bawaannya
+  // lebih dari 90 hari lalu, jadi notifikasi selamat datang dan peran baru tidak tampil.
+  joinedAt?: string;
+  roleSince?: Record<string, string>;
 }
 
 // Pemberian membership yang disimpan Supabase tiruan untuk fungsi Admin.
@@ -76,6 +84,13 @@ interface MockOptions {
   usernames?: Record<string, "tersedia" | "format" | "cadangan" | "dipakai">;
   // Pengguna lain di leaderboard dan profil publik (selain akun yang login).
   others?: MockPublicUser[];
+  // Konten dan catatan review awal di database tiruan.
+  contents?: MockContentSeed[];
+  notes?: MockNoteSeed[];
+  // Nama tampilan dan peran pengguna lain di alur konten, mis. Reviewer pada catatan.
+  people?: MockPerson[];
+  // Creator yang sudah punya kesepakatan tercatat (syarat terbit).
+  agreements?: string[];
 }
 
 export interface MockPublicUser {
@@ -152,8 +167,25 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
   let aal: "aal1" | "aal2" = "aal1";
   // Data fungsi Admin: total XP, riwayat koreksi, dan pemberian membership per pengguna.
   const xpTotals = new Map<string, number>((options.others ?? []).map((user) => [user.id, user.totalXp ?? 0]));
+  // Alur konten (Panduan Backend Konten B): tabel, fungsi Creator, dan Storage gambar.
+  const content = createContentMock(
+    options.contents ?? [],
+    options.notes ?? [],
+    [
+      ...accounts.map((account) => ({ id: account.id, name: account.name, roles: account.roles ?? ["student"], roleSince: account.roleSince, joinedAt: account.joinedAt })),
+      ...(options.others ?? []).map((user) => ({ id: user.id, name: user.name, roles: ["student"] })),
+      ...(options.people ?? []),
+    ],
+    options.agreements
+  );
+  // Authenticator per akun selama satu mock (PRD 8.3).
+  const factorsById = new Map<string, MockFactor[] | undefined>();
   const corrections = new Map<string, { amount: number; reason: string; created_at: string }[]>();
   const grants = new Map<string, MockGrant[]>();
+  // Peran per pengguna yang diubah Admin, beserta riwayat dan kesepakatan Creator (PRD FR-16 C).
+  const rolesById = new Map<string, string[]>();
+  const roleHistory = new Map<string, { action: string; role: string; reason: string; admin_name: string; created_at: string }[]>();
+  const agreements = new Map<string, { id: number; signed_on: string; document: string; recorded_by_name: string; created_at: string }[]>();
   const activeGrants = (userId: string) =>
     (grants.get(userId) ?? []).filter((grant) => !grant.revoked_at && (!grant.ends_at || new Date(grant.ends_at) > new Date()));
   const tierOf = (userId: string, fallback: MockAccount["membership"] = "basic") => {
@@ -168,10 +200,21 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
     requests.push(request);
     const url = new URL(request.url());
     const path = url.pathname;
-    const body = request.postDataJSON() as Record<string, unknown> | null;
+    // Upload Storage berisi data biner, bukan JSON.
+    let body: Record<string, unknown> | null = null;
+    try {
+      body = request.postDataJSON() as Record<string, unknown> | null;
+    } catch {
+      body = null;
+    }
+
+    if (await content.handle(route, request, path, body, signedIn, aal)) return;
 
     if (path === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
-      const account = accounts.find((item) => item.email === body?.email);
+      // Akun dicocokkan dengan email dan password, agar beberapa akun uji boleh memakai email yang
+      // sama (popup promosi tetap dimatikan fixture) dan dibedakan lewat password.
+      const account =
+        accounts.find((item) => item.email === body?.email && item.password === body?.password) ?? accounts.find((item) => item.email === body?.email);
       if (!account || account.password !== body?.password) {
         return route.fulfill(authError(400, "invalid_credentials", "Invalid login credentials"));
       }
@@ -179,7 +222,8 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
         return route.fulfill(authError(400, "email_not_confirmed", "Email not confirmed"));
       }
       // Salinan, agar perubahan profil di satu test tidak bocor ke test lain.
-      signedIn = { ...account };
+      // Authenticator yang didaftarkan atau dihapus tetap berlaku saat login ulang dalam test yang sama.
+      signedIn = { ...account, factors: factorsById.get(account.id) ?? account.factors };
       aal = "aal1";
       return route.fulfill(json(sessionJson(account)));
     }
@@ -208,8 +252,14 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
       }
       const me = signedIn;
       const people = [
-        { user_id: me.id, display_name: me.name, username: me.username, email: me.email, roles: me.roles ?? ["student"] },
-        ...(options.others ?? []).map((user) => ({ user_id: user.id, display_name: user.name, username: user.username, email: `${user.username}@contoh.id`, roles: ["student"] })),
+        { user_id: me.id, display_name: me.name, username: me.username, email: me.email, roles: rolesById.get(me.id) ?? me.roles ?? ["student"] },
+        ...(options.others ?? []).map((user) => ({
+          user_id: user.id,
+          display_name: user.name,
+          username: user.username,
+          email: `${user.username}@contoh.id`,
+          roles: rolesById.get(user.id) ?? ["student"],
+        })),
       ];
       const rowOf = (person: (typeof people)[number]) => ({
         ...person,
@@ -220,6 +270,29 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
       });
       const find = (userId: unknown) => people.find((person) => person.user_id === userId);
       const reason = String(body?.p_reason ?? "").trim();
+
+      if (path === "/rest/v1/rpc/admin_dashboard_stats") {
+        const thresholds = (body?.p_rank_thresholds as number[] | undefined) ?? [0];
+        const totals = people.map((person) => xpTotals.get(person.user_id) ?? 0);
+        const rankCounts = thresholds.map((min, index) => {
+          const next = thresholds[index + 1];
+          return totals.filter((xp) => xp >= min && (next === undefined || xp < next)).length;
+        });
+        const tiers = people.map((person) => tierOf(person.user_id));
+        return route.fulfill(
+          json({
+            total_users: people.length,
+            new_users_7d: people.length,
+            active_users: people.length,
+            memberships: { pro: tiers.filter((tier) => tier === "pro").length, premium: tiers.filter((tier) => tier === "premium").length },
+            total_xp: totals.reduce((sum, xp) => sum + xp, 0),
+            rank_counts: rankCounts,
+            recent_actions: [...corrections.entries()].flatMap(([userId, items]) =>
+              items.map((item) => ({ action: "xp_correction", reason: item.reason, created_at: item.created_at, target_name: find(userId)?.display_name ?? null, admin_name: me.name }))
+            ),
+          })
+        );
+      }
 
       if (path === "/rest/v1/rpc/admin_search_users") {
         const query = String(body?.p_query ?? "").toLowerCase();
@@ -239,11 +312,44 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
             challenges_completed: 0,
             xp_corrections: [...(corrections.get(person.user_id) ?? [])].reverse(),
             memberships: [...(grants.get(person.user_id) ?? [])].reverse(),
+            role_history: [...(roleHistory.get(person.user_id) ?? [])].reverse(),
+            agreements: [...(agreements.get(person.user_id) ?? [])].reverse(),
           })
         );
       }
 
+      if (path === "/rest/v1/rpc/admin_record_agreement") {
+        if (!person.roles.includes("creator")) return route.fulfill(dbError("bukan_creator_target"));
+        const signedOn = String(body?.p_signed_on ?? "");
+        if (!signedOn || signedOn > new Date().toISOString().slice(0, 10)) return route.fulfill(dbError("tanggal_tidak_valid"));
+        const document = String(body?.p_document ?? "").trim();
+        if (!document) return route.fulfill(dbError("dokumen_wajib"));
+        const list = agreements.get(person.user_id) ?? [];
+        const entry = { id: list.length + 1, signed_on: signedOn, document, recorded_by_name: me.name, created_at: new Date().toISOString() };
+        agreements.set(person.user_id, [...list, entry]);
+        return route.fulfill(json(entry));
+      }
+
       if (reason.length < 5) return route.fulfill(dbError("alasan_wajib"));
+
+      if (path === "/rest/v1/rpc/admin_set_role") {
+        const role = String(body?.p_role ?? "");
+        const action = String(body?.p_action ?? "");
+        if (!["creator", "reviewer", "admin"].includes(role)) return route.fulfill(dbError("peran_tidak_valid"));
+        const owned = person.roles.includes(role);
+        if (action === "tambah" && owned) return route.fulfill(dbError("peran_sudah_ada"));
+        if (action === "cabut" && !owned) return route.fulfill(dbError("peran_tidak_ada"));
+        if (action === "cabut" && role === "admin" && people.filter((item) => item.roles.includes("admin")).length <= 1) {
+          return route.fulfill(dbError("admin_terakhir"));
+        }
+        const next = action === "tambah" ? [...person.roles, role] : person.roles.filter((item) => item !== role);
+        rolesById.set(person.user_id, next);
+        roleHistory.set(person.user_id, [
+          ...(roleHistory.get(person.user_id) ?? []),
+          { action, role, reason, admin_name: me.name, created_at: new Date().toISOString() },
+        ]);
+        return route.fulfill(json(next));
+      }
 
       if (path === "/rest/v1/rpc/admin_adjust_xp") {
         const amount = Number(body?.p_amount);
@@ -319,6 +425,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
 
     // Progres dan XP dicatat server Next.js di server tiruan; browser membacanya dari sana.
     if (path === "/rest/v1/rpc/get_my_progress") return route.continue();
+    if (path === "/rest/v1/xp_transactions") return route.continue();
 
     if (path === "/rest/v1/rpc/get_leaderboard") {
       if (!signedIn) return route.fulfill(dbError("tidak_login"));
@@ -368,6 +475,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
     if (path === "/auth/v1/factors" && request.method() === "POST") {
       if (!signedIn) return route.fulfill(authError(401, "session_not_found", "Session not found"));
       const id = `faktor-${(signedIn.factors?.length ?? 0) + 1}`;
+      factorsById.set(signedIn.id, signedIn.factors);
       signedIn.factors = [...(signedIn.factors ?? []), { id, status: "unverified" }];
       return route.fulfill(
         json({
@@ -389,6 +497,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
       const [, factorId, action] = factorPath;
       if (!action && request.method() === "DELETE") {
         signedIn.factors = (signedIn.factors ?? []).filter((factor) => factor.id !== factorId);
+        factorsById.set(signedIn.id, signedIn.factors);
         return route.fulfill(json({ id: factorId }));
       }
       if (action === "challenge") {
@@ -397,6 +506,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
       if (action === "verify") {
         if (body?.code !== MOCK_TOTP_CODE) return route.fulfill(authError(422, "mfa_verification_failed", "Invalid TOTP code entered"));
         signedIn.factors = (signedIn.factors ?? []).map((factor) => (factor.id === factorId ? { ...factor, status: "verified" } : factor));
+        factorsById.set(signedIn.id, signedIn.factors);
         aal = "aal2";
         return route.fulfill(json(sessionJson(signedIn, "aal2")));
       }
@@ -414,6 +524,16 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
       return route.fulfill({ status: 204, body: "" });
     }
 
+    // Pemberian membership milik pengguna sendiri (RLS). Membership bawaan akun dianggap satu
+    // pemberian yang berlaku, di samping pemberian yang ditambahkan selama test.
+    if (path === "/rest/v1/membership_grants" && request.method() === "GET") {
+      if (!signedIn) return route.fulfill(json([]));
+      const base = signedIn.membership && signedIn.membership !== "basic"
+        ? [{ tier: signedIn.membership, starts_at: "2026-01-01T00:00:00Z", ends_at: signedIn.membershipEndsAt ?? null, revoked_at: null }]
+        : [];
+      return route.fulfill(json([...base, ...(grants.get(signedIn.id) ?? [])]));
+    }
+
     if (path === "/auth/v1/user") {
       if (!signedIn) return route.fulfill(authError(401, "session_not_found", "Session not found"));
       if (request.method() === "PUT" && typeof body?.email === "string") signedIn.newEmail = body.email;
@@ -428,6 +548,21 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
     // Permintaan pertama ke path tertentu, mis. "/auth/v1/signup".
     find(path: string) {
       return requests.find((request) => new URL(request.url()).pathname === path);
+    },
+    // Isi database konten tiruan, untuk memeriksa hasil aksi.
+    content: content.state,
+    // Admin memberi membership saat pengguna sedang login; endsAt null berarti Lifetime.
+    grantMembership(userId: string, tier: "pro" | "premium", endsAt: string | null) {
+      const list = grants.get(userId) ?? [];
+      list.push({ id: list.length + 1, tier, source: "manual", reason: "Pemberian uji", starts_at: new Date(Date.now() - 60_000).toISOString(), ends_at: endsAt, revoked_at: null, revoke_reason: null });
+      grants.set(userId, list);
+    },
+    // Admin mencabut semua membership yang berlaku saat pengguna sedang login.
+    revokeMembership(userId: string) {
+      for (const grant of activeGrants(userId)) {
+        grant.revoked_at = new Date().toISOString();
+        grant.revoke_reason = "Pencabutan uji";
+      }
     },
   };
 }

@@ -13,8 +13,8 @@ export const metadata: Metadata = {
   openGraph: { title: "Blog | belajarautomation.com", description: DESCRIPTION, url: "/blog", type: "website" },
 };
 
-export default function Page() {
-  const articles = getArticles();
+export default async function Page() {
+  const articles = await getArticles();
 
   return (
     <Suspense fallback={<BlogPageFallback articles={articles} />}>

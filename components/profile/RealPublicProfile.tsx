@@ -47,7 +47,6 @@ function toPublicProfile(row: PublicProfileDbRow): PublicProfile {
     lessons: row.lessons_completed,
     challenges: row.challenges_completed,
     achievements,
-    featured: [],
   };
 }
 

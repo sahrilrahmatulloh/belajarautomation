@@ -97,6 +97,7 @@ const LEARNER_PATHS = [
   "/ebooks",
   "/leaderboard",
   "/learn",
+  "/meowbank",
   "/membership",
   "/playground",
   "/projects",

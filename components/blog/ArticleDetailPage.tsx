@@ -2,7 +2,9 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
 import { toFilterSlug } from "@/lib/filters";
+import ContentBody from "@/components/content/ContentBody";
 import { Article, ArticleHeading } from "@/types/Article";
+import { ContentNode } from "@/types/ContentWorkflow";
 
 import ArticleCard from "./ArticleCard";
 import ArticleDraftBadge from "./ArticleDraftBadge";
@@ -11,14 +13,14 @@ import { ArticleShareButton, ArticleShareSection } from "./ArticleShare";
 import { ArticleTocPanel, ArticleTocSidebar } from "./ArticleToc";
 import ArticleContent from "./mdx/ArticleContent";
 
-interface ArticleDetailPageProps {
+// Isi artikel file berupa MDX (content); isi artikel dari database berupa dokumen editor (body).
+type ArticleDetailPageProps = {
   article: Article;
-  content: string;
   headings: ArticleHeading[];
   related: Article[];
-}
+} & ({ content: string; body?: never } | { body: ContentNode; content?: never });
 
-export default function ArticleDetailPage({ article, content, headings, related }: ArticleDetailPageProps) {
+export default function ArticleDetailPage({ article, content, body, headings, related }: ArticleDetailPageProps) {
   return (
     <div className="mx-auto max-w-6xl">
       <article>
@@ -62,7 +64,7 @@ export default function ArticleDetailPage({ article, content, headings, related 
             <ArticleTocPanel headings={headings} />
 
             <div className="mt-8 min-w-0">
-              <ArticleContent content={content} />
+              {body ? <ContentBody body={body} /> : <ArticleContent content={content ?? ""} />}
             </div>
 
             <ArticleCtaSection cta={article.cta} />

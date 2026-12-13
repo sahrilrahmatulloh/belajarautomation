@@ -7,24 +7,58 @@ import { ProductKind } from "@/types/Commerce";
 import { ContentUser } from "@/types/ContentWorkflow";
 import { MembershipTier } from "@/types/Membership";
 
+import { getSessionSnapshot, useSession } from "@/lib/session";
+
 import { createDummyRepository } from "./dummyRepository";
 import { ContentRepository, ContentRuleError } from "./repository";
+import { createSupabaseRepository } from "./supabaseRepository";
 
-// Satu-satunya tempat yang memilih implementasi. Saat backend siap, cukup diganti di sini.
-let repository: ContentRepository | null = null;
+// Satu-satunya tempat yang memilih implementasi (Panduan Backend Konten B5): akun sungguhan
+// (sesi Supabase) memakai database untuk alur konten, akun demo DEV tetap memakai data dummy.
+let dummyRepository: ContentRepository | null = null;
+let supabaseRepository: ContentRepository | null = null;
+
+function getDummyRepository() {
+  if (!dummyRepository) {
+    dummyRepository = createDummyRepository();
+    // Pintu untuk test e2e menjalankan aksi peran lain tanpa berganti akun. Hanya di DEV.
+    if (isDev && typeof window !== "undefined") Object.assign(window, { __contentRepository: dummyRepository });
+  }
+  return dummyRepository;
+}
 
 export function getContentRepository() {
-  if (!repository) {
-    repository = createDummyRepository();
-    // Pintu untuk test e2e menjalankan aksi peran lain tanpa berganti akun. Hanya di DEV.
-    if (isDev && typeof window !== "undefined") Object.assign(window, { __contentRepository: repository });
+  const session = getSessionSnapshot();
+  if (session?.source !== "supabase") return getDummyRepository();
+  supabaseRepository ??= createSupabaseRepository(getDummyRepository());
+  // Bagian yang masih dummy memeriksa pelaku dari daftar pengguna dummy; akun sungguhan dikenalkan
+  // dengan nama dan peran dari sesi. Hak Admin tetap dijaga halaman Admin (aal2).
+  if (session.userId) {
+    const at = new Date().toISOString();
+    supabaseRepository.registerSessionAccount({
+      id: session.userId,
+      name: session.name,
+      username: session.username ?? "",
+      email: session.email,
+      roles: session.roles,
+      status: "aktif",
+      membership: session.membership ?? "basic",
+      joinedAt: at,
+      lastActiveAt: at,
+      xp: 0,
+      coursesStudied: 0,
+      hiddenFromLeaderboard: false,
+    });
   }
-  return repository;
+  return supabaseRepository;
 }
 
 // Membaca data dari repository dan memuat ulang saat data berubah. `key` menentukan kapan
-// kueri berganti, mis. saat id konten berubah.
-export function useContentData<T>(key: string, load: (repository: ContentRepository) => Promise<T>) {
+// kueri berganti, mis. saat id konten berubah. Sumber sesi ikut menjadi kunci, agar data
+// dimuat ulang saat berganti antara akun demo dan akun sungguhan.
+export function useContentData<T>(queryKey: string, load: (repository: ContentRepository) => Promise<T>) {
+  const source = useSession()?.source ?? "tamu";
+  const key = `${source}:${queryKey}`;
   const [result, setResult] = useState<{ key: string; data: T } | null>(null);
 
   const loadLatest = useEffectEvent(() => load(getContentRepository()));
