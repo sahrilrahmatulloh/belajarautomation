@@ -79,8 +79,12 @@ export function createDummyRepository(storage: KeyValueStorage | null = browserS
 
   const now = () => new Date().toISOString();
 
+  // Akun sungguhan yang sedang masuk (Panduan B9): dikenali sebagai pelaku aksi di bagian yang
+  // masih dummy, tanpa disimpan dan tanpa masuk daftar pengguna dummy.
+  const sessionAccounts = new Map<string, ContentUser>();
+
   const user = (userId: string): ContentUser => {
-    const found = state().users.find((item) => item.id === userId);
+    const found = state().users.find((item) => item.id === userId) ?? sessionAccounts.get(userId);
     if (!found) throw new ContentRuleError("Pengguna tidak ditemukan.");
     return found;
   };
@@ -1051,6 +1055,10 @@ export function createDummyRepository(storage: KeyValueStorage | null = browserS
       entry.estimatedEndAt = new Date(start + duration).toISOString();
       commit();
       return structuredClone(entry);
+    },
+
+    registerSessionAccount(account) {
+      sessionAccounts.set(account.id, account);
     },
 
     async reset() {

@@ -129,6 +129,10 @@ export interface ContentRepository {
   // Meniru waktu yang berjalan. Hanya untuk tahap dummy; bukan aksi Admin.
   simulateMaintenance(windowId: string, target: MaintenanceSimulation): Promise<MaintenanceWindow>;
 
+  // Mengenalkan akun sungguhan yang sedang masuk ke bagian yang masih dummy (Panduan B9), agar
+  // aksinya (mis. Admin menjadwalkan maintenance) tidak ditolak. Hanya untuk tahap dummy.
+  registerSessionAccount(account: ContentUser): void;
+
   // Mengembalikan data ke kondisi awal. Hanya untuk tahap dummy.
   reset(): Promise<void>;
 }

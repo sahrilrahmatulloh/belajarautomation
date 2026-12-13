@@ -28,8 +28,28 @@ function getDummyRepository() {
 }
 
 export function getContentRepository() {
-  if (getSessionSnapshot()?.source !== "supabase") return getDummyRepository();
+  const session = getSessionSnapshot();
+  if (session?.source !== "supabase") return getDummyRepository();
   supabaseRepository ??= createSupabaseRepository(getDummyRepository());
+  // Bagian yang masih dummy memeriksa pelaku dari daftar pengguna dummy; akun sungguhan dikenalkan
+  // dengan nama dan peran dari sesi. Hak Admin tetap dijaga halaman Admin (aal2).
+  if (session.userId) {
+    const at = new Date().toISOString();
+    supabaseRepository.registerSessionAccount({
+      id: session.userId,
+      name: session.name,
+      username: session.username ?? "",
+      email: session.email,
+      roles: session.roles,
+      status: "aktif",
+      membership: session.membership ?? "basic",
+      joinedAt: at,
+      lastActiveAt: at,
+      xp: 0,
+      coursesStudied: 0,
+      hiddenFromLeaderboard: false,
+    });
+  }
   return supabaseRepository;
 }
 
