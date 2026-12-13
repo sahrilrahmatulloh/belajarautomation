@@ -43,6 +43,10 @@ export interface MockAccount {
   membership?: "basic" | "pro" | "premium";
   // Tanggal akhir membership di atas; null atau kosong berarti Lifetime.
   membershipEndsAt?: string | null;
+  // Waktu akun dibuat dan peran diberikan (profiles.created_at, user_roles.created_at). Bawaannya
+  // lebih dari 90 hari lalu, jadi notifikasi selamat datang dan peran baru tidak tampil.
+  joinedAt?: string;
+  roleSince?: Record<string, string>;
 }
 
 // Pemberian membership yang disimpan Supabase tiruan untuk fungsi Admin.
@@ -168,7 +172,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
     options.contents ?? [],
     options.notes ?? [],
     [
-      ...accounts.map((account) => ({ id: account.id, name: account.name, roles: account.roles ?? ["student"] })),
+      ...accounts.map((account) => ({ id: account.id, name: account.name, roles: account.roles ?? ["student"], roleSince: account.roleSince, joinedAt: account.joinedAt })),
       ...(options.others ?? []).map((user) => ({ id: user.id, name: user.name, roles: ["student"] })),
       ...(options.people ?? []),
     ],
@@ -552,6 +556,13 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
       const list = grants.get(userId) ?? [];
       list.push({ id: list.length + 1, tier, source: "manual", reason: "Pemberian uji", starts_at: new Date(Date.now() - 60_000).toISOString(), ends_at: endsAt, revoked_at: null, revoke_reason: null });
       grants.set(userId, list);
+    },
+    // Admin mencabut semua membership yang berlaku saat pengguna sedang login.
+    revokeMembership(userId: string) {
+      for (const grant of activeGrants(userId)) {
+        grant.revoked_at = new Date().toISOString();
+        grant.revoke_reason = "Pencabutan uji";
+      }
     },
   };
 }

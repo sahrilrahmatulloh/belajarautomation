@@ -57,6 +57,9 @@ export type Course = CourseBase &
         availability: "available";
         lessons: number;
         estimatedDuration: string;
+        // Tanggal course mulai tersedia (YYYY-MM-DD), diisi saat course "Segera hadir" dibuka.
+        // Memunculkan notifikasi "Course baru tersedia" selama 90 hari (PRD 4.4).
+        releasedAt?: string;
       }
     | {
         availability: "coming-soon";

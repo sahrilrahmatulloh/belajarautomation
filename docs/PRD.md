@@ -1,9 +1,15 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.54  
+**Versi:** 2.55  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.55
+- Notifikasi akun sungguhan dibuat dari aktivitasnya di database; notifikasi contoh hanya untuk akun demo. Peta aksi dan notifikasinya ada di Bagian 4.4 "Aksi dan notifikasi" (4.4).
+- Notifikasi baru: membership dicabut atau berakhir, peran baru dari Admin, dan XP dikoreksi Admin (4.4).
+- Notifikasi peran baru: Admin menerima "Konten baru menunggu review" dan "Review menunggu lebih dari 3 hari", Reviewer menerima "Konten baru di antrean". Pilihan notifikasi di Pengaturan Creator, Reviewer, dan Admin kini benar-benar menyaring notifikasinya (FR-15, FR-16 L).
+- Course dan latihan punya tanggal rilis opsional di data katalog untuk notifikasi Konten baru (4.4).
 
 ### Perubahan di Versi 2.54
 - Halaman Membership menyesuaikan paket aktif: menampilkan masa berlaku, menandai paket di bawahnya "Sudah termasuk di paketmu", dan dari Pro menawarkan "Upgrade ke Premium" (FR-10).
@@ -1731,8 +1737,9 @@ Dashboard, Semua Konten (tugaskan reviewer, terbitkan, tarik), dan Kelola Peran 
 
 **Notifikasi peran (grup Khusus role, Bagian 4.4)**
 - Creator: konten diminta revisi, disetujui, diterbitkan, atau ditarik.
-- Reviewer: konten baru ditugaskan kepadanya, dan kiriman ulang dari konten yang pernah ia review.
-- Admin: konten baru Disetujui dan siap diterbitkan.
+- Reviewer: konten baru ditugaskan kepadanya, kiriman ulang dari konten yang pernah ia review, dan konten baru di antrean yang belum ditugaskan.
+- Admin: konten baru menunggu review yang belum ditugaskan, konten baru Disetujui dan siap diterbitkan, serta review yang menunggu lebih dari 3 hari. Notifikasi Admin hanya tampil selama kontennya masih perlu ditindaklanjuti.
+- Setiap jenis dapat dimatikan di Pengaturan peran masing-masing. Notifikasi peran tampil di lingkungan yang menyediakan halaman kerja peran (saat ini DEV).
 
 **Fase berikutnya**
 - Riwayat versi dan perbandingan antarversi.
@@ -1903,7 +1910,7 @@ Di mode Admin, akun bekerja sebagai petugas, bukan pelajar, sehingga profil dan 
 |---|---|
 | Informasi Akun | Nama tampilan dapat diubah; email hanya dibaca |
 | Keamanan | Ganti password (minimal 8 karakter, dengan konfirmasi); status verifikasi dua langkah dan tombol atur ulang authenticator (dengan konfirmasi; Admin langsung keluar dan wajib memindai kode QR baru saat masuk lagi ke halaman Admin); keluar dari semua perangkat |
-| Notifikasi Admin | Akun ditandai Moderasi, review menunggu lebih dari 3 hari, dan transaksi menunggu pembayaran |
+| Notifikasi Admin | Konten baru menunggu review, konten siap diterbitkan, review menunggu lebih dari 3 hari, akun ditandai Moderasi, dan transaksi menunggu pembayaran |
 | Tampilan | Mode terang, gelap, atau mengikuti sistem |
 
 - Pengaturan khusus pelajar tidak ditampilkan: privasi profil publik, preferensi belajar, kustomisasi avatar, dan hapus akun. Akun Admin tidak dapat menghapus dirinya sendiri.
@@ -1972,6 +1979,32 @@ Perubahan mode tampilan, avatar, dan tema harus:
 
 Tidak dibuat notifikasi untuk: setiap perolehan XP, setiap lesson selesai, perubahan posisi leaderboard, dan pengingat streak harian (dapat dipertimbangkan setelah ada penjadwal di server).
 
+### Aksi dan notifikasi
+Notifikasi akun sungguhan dibuat dari aktivitasnya di database, sehingga sama di setiap perangkat. Notifikasi contoh hanya untuk akun demo DEV.
+
+| Aksi | Penerima | Notifikasi | Kelompok | Tujuan klik | Status |
+|---|---|---|---|---|---|
+| Akun dibuat | Pengguna | Selamat datang | Akun dan sistem | Belajar | Tersedia |
+| Course selesai | Pengguna | Course selesai | Progres belajar | Detail course | Tersedia |
+| Lulus latihan untuk pertama kali | Pengguna | Lulus latihan | Progres belajar | Halaman latihan | Tersedia |
+| Total XP melewati batas rank | Pengguna | Naik rank ke {Rank} | Progres belajar | Halaman Rank | Tersedia |
+| Admin mengoreksi XP | Pengguna | XP dikoreksi Admin (jumlahnya, tanpa alasan internal) | Akun dan sistem | Profil | Tersedia |
+| Admin memberi membership, atau pembayaran membership berhasil | Pengguna | Membership {Paket} aktif, beserta masa berlaku bila ada | Transaksi | Membership | Tersedia |
+| Admin mencabut membership | Pengguna | Membership {Paket} dicabut. Tidak dikirim bila diganti pemberian baru | Transaksi | Membership | Tersedia |
+| Masa berlaku membership habis | Pengguna | Membership {Paket} berakhir | Transaksi | Membership | Tersedia |
+| Admin menambah peran Creator, Reviewer, atau Admin | Pengguna | Peran baru: {Peran} | Akun dan sistem | Dashboard peran | Tersedia |
+| Admin mencabut peran | Pengguna | — | — | — | Belum: riwayat peran hanya terbaca Admin; menyusul bersama tabel notifikasi |
+| Course "Segera hadir" dibuka, atau latihan baru | Semua | Course baru tersedia, Latihan baru tersedia (dari tanggal rilis di data katalog) | Konten baru | Detail course atau latihan | Tersedia |
+| eBook atau project baru | Semua | eBook atau project baru | Konten baru | Detail produk | Fase 5 |
+| Pembayaran berhasil, gagal, atau tertunda; kredit terpakai | Pembeli | Sesuai status | Transaksi | Detail transaksi | Fase 5 (Midtrans) |
+| Achievement diperoleh | Pengguna | Achievement diperoleh | Progres belajar | Profil, tab Pencapaian | Menyusul: achievement belum dihitung dari database |
+| Admin mengirim pengumuman | Sesuai target | Judul pengumuman | Sesuai pilihan Admin | Modal atau tautan | Fase 7; sebelumnya simulasi di browser Admin |
+| Admin menjadwalkan, mengubah, atau membatalkan maintenance | Semua | Jadwal maintenance, Maintenance dibatalkan | Akun dan sistem | Modal | Fase 7; sebelumnya simulasi di browser Admin |
+| Notifikasi peran (Creator, Reviewer, Admin) | Sesuai peran | Lihat FR-15 | Khusus role | Halaman kerja peran | Tersedia di DEV |
+
+- Notifikasi akun sungguhan dibuat ulang dari tabel yang sudah ada (riwayat XP, membership, peran, profil, dan riwayat status konten), tanpa tabel notifikasi. Status dibaca dan preferensi masih per browser sampai tabel `notifications` tersedia di Fase 7.
+- Tanggal rilis course dan latihan diisi di data katalog saat konten dibuka (`releasedAt`, format YYYY-MM-DD). Konten awal tidak perlu diisi.
+
 Notifikasi mengikuti mode aktif (FR-15): di mode peran hanya tampil notifikasi Khusus role serta Akun dan sistem; kelompok lain tampil di Mode Belajar.
 
 Notifikasi achievement hanya berfungsi sebagai penunjuk ke tab Pencapaian di profil; badge achievement tetap hanya ditampilkan di profil (FR-14).
@@ -2029,8 +2062,8 @@ Klik notifikasi menandainya sebagai dibaca dan langsung membuka halaman terkait:
 - Kelompok Transaksi dan Akun ditampilkan sebagai "Selalu aktif".
 
 ### Penyimpanan
-- Notifikasi berusia lebih dari 90 hari dihapus otomatis.
-- Status dibaca tersimpan per pengguna di backend.
+- Notifikasi berusia lebih dari 90 hari dihapus otomatis. Sebelum tabel notifikasi tersedia, notifikasi akun sungguhan yang lebih dari 90 hari tidak ditampilkan.
+- Status dibaca tersimpan per pengguna di backend (Fase 7). Sampai saat itu disimpan per browser.
 
 ## 4.5 Masuk dan Daftar
 

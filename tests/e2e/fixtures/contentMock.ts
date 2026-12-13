@@ -74,7 +74,13 @@ export interface MockPerson {
   id: string;
   name: string;
   roles?: string[];
+  // Waktu peran diberikan dan akun dibuat. Bawaannya jauh di masa lalu, sehingga notifikasi
+  // peran baru dan selamat datang (lebih dari 90 hari) tidak tampil kecuali diatur test.
+  roleSince?: Record<string, string>;
+  joinedAt?: string;
 }
+
+const LONG_AGO = "2025-01-01T00:00:00Z";
 
 export interface MockAgreementRow {
   id: number;
@@ -450,9 +456,11 @@ export function createContentMock(contentSeeds: MockContentSeed[], noteSeeds: Mo
       const admin = isAdmin(me);
       const rows: object[] =
         path === "/rest/v1/user_roles"
-          ? people.flatMap((person) => (person.roles ?? []).filter(() => admin || person.id === me.id).map((role) => ({ user_id: person.id, role })))
+          ? people.flatMap((person) =>
+              (person.roles ?? []).filter(() => admin || person.id === me.id).map((role) => ({ user_id: person.id, role, created_at: person.roleSince?.[role] ?? LONG_AGO }))
+            )
           : path === "/rest/v1/profiles"
-            ? people.filter((person) => admin || person.id === me.id).map((person) => ({ id: person.id, display_name: person.name }))
+            ? people.filter((person) => admin || person.id === me.id).map((person) => ({ id: person.id, display_name: person.name, created_at: person.joinedAt ?? LONG_AGO }))
             : state.agreements.filter((row) => admin || row.user_id === me.id);
       await respondRows(route, request, applyFilters(rows, url.searchParams));
       return true;
