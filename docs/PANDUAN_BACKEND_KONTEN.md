@@ -278,7 +278,7 @@ Pakai dua browser atau jendela penyamaran agar bisa login dua akun sekaligus.
 
 ### B9. Yang tetap memakai data dummy sesudah Bagian B
 
-Transaksi dan pembayaran (Fase 5 Midtrans), produk digital, pengumuman, mode maintenance, moderasi otomatis, dan notifikasi peran (Fase 7). Di DEV, akun demo tetap memakai data dummy untuk semua bagian.
+Transaksi dan pembayaran (Fase 5 Midtrans), produk digital, pengumuman, mode maintenance, moderasi otomatis, serta penyimpanan notifikasi dan status dibaca (Fase 7). Notifikasi peran untuk akun sungguhan sudah dibuat dari `content_status_events` dan `content_items` (`lib/content/roleNotifications.ts`). Di DEV, akun demo tetap memakai data dummy untuk semua bagian.
 
 Akun sungguhan yang sedang masuk dikenalkan ke repository dummy (`registerSessionAccount`, dengan nama dan peran dari sesi), sehingga aksinya di bagian ini tidak ditolak "Pengguna tidak ditemukan". Datanya tetap simulasi di browser pemakai: jadwal maintenance atau pengumuman dari Admin akun sungguhan belum sampai ke pengguna lain sampai fasenya punya backend.
 

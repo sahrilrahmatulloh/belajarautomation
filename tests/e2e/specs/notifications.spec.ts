@@ -347,8 +347,8 @@ test.describe("Notifikasi khusus role", () => {
     test("tidak melihat notifikasi role maupun filternya", async ({ page }) => {
       const notifications = await openNotifications(page);
 
-      for (const { title } of NOTIFICATIONS.roles) {
-        await expect(notifications.item(title)).toBeHidden();
+      for (const { notice } of NOTIFICATIONS.roles) {
+        await expect(notifications.list.getByText(notice, { exact: true })).toHaveCount(0);
       }
       await expect(notifications.groupFilter.getByRole("option", { name: "Khusus role" })).toHaveCount(0);
     });
@@ -363,7 +363,7 @@ test.describe("Notifikasi khusus role", () => {
         await expect(notifications.item(title)).toBeVisible();
 
         for (const other of NOTIFICATIONS.roles) {
-          if (other.role !== role) await expect(notifications.item(other.title)).toBeHidden();
+          if (other.role !== role) await expect(notifications.list.getByText(other.notice, { exact: true })).toHaveCount(0);
         }
 
         await notifications.groupFilter.selectOption({ label: "Khusus role" });

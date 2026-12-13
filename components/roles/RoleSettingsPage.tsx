@@ -8,6 +8,7 @@ import ConfirmDialog from "@/components/common/ConfirmDialog";
 import { saveProfile } from "@/lib/auth/profileActions";
 import { updatePassword } from "@/lib/auth/supabaseAuth";
 import { notify } from "@/lib/notify";
+import { ROLE_NOTIFICATION_OPTIONS, setRoleNotificationEnabled, SettingsRole, useRoleNotificationPreferences } from "@/lib/roleNotificationPreferences";
 import { sessionActions, useSession } from "@/lib/session";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useHydrated } from "@/lib/useHydrated";
@@ -24,31 +25,17 @@ const dangerButton = `${buttonClass} border border-destructive/40 text-destructi
 const MIN_PASSWORD = 8;
 const DEMO_NOTE = "Akun demo DEV tidak dapat mengubah bagian ini.";
 
-export type SettingsRole = "admin" | "reviewer" | "creator";
+export type { SettingsRole };
 
-interface NotificationOption {
-  id: string;
-  label: string;
-  detail: string;
-}
-
-// Isi khusus setiap peran (PRD FR-16 L untuk Admin, FR-15 untuk Reviewer). Pilihan notifikasi
-// disimpan per browser sampai backend tersedia.
-const ROLE_CONFIG: Record<
-  SettingsRole,
-  { title: string; description: string; nameHint: string; securityHint: string; notificationTitle: string; notifications: NotificationOption[] }
-> = {
+// Isi khusus setiap peran (PRD FR-16 L untuk Admin, FR-15 untuk Reviewer dan Creator). Pilihan
+// notifikasi ada di lib/roleNotificationPreferences.ts dan menyaring notifikasi peran.
+const ROLE_CONFIG: Record<SettingsRole, { title: string; description: string; nameHint: string; securityHint: string; notificationTitle: string }> = {
   admin: {
     title: "Pengaturan Admin",
     description: "Akun, keamanan, dan notifikasi untuk pekerjaan Admin.",
     nameHint: "Nama tampil di Log Aktivitas Admin dan riwayat tindakan.",
     securityHint: "Halaman Admin wajib memakai verifikasi dua langkah.",
     notificationTitle: "Notifikasi Admin",
-    notifications: [
-      { id: "moderasi", label: "Akun ditandai Moderasi", detail: "Pola XP tidak wajar yang perlu ditinjau." },
-      { id: "review-lama", label: "Review menunggu lebih dari 3 hari", detail: "Konten Menunggu Review yang belum diproses." },
-      { id: "menunggu-pembayaran", label: "Transaksi menunggu pembayaran", detail: "Transaksi yang belum ada kabar dari payment gateway." },
-    ],
   },
   reviewer: {
     title: "Pengaturan Reviewer",
@@ -56,39 +43,15 @@ const ROLE_CONFIG: Record<
     nameHint: "Nama tampil di catatan review dan riwayat keputusan.",
     securityHint: "Jaga keamanan akun yang dipakai untuk menyetujui konten.",
     notificationTitle: "Notifikasi Reviewer",
-    notifications: [
-      { id: "ditugaskan", label: "Konten baru ditugaskan kepadaku", detail: "Konten Menunggu Review yang ditugaskan Admin kepadamu." },
-      { id: "kiriman-ulang", label: "Kiriman ulang dari Creator", detail: "Konten yang pernah kamu review dikirim ulang setelah diperbaiki." },
-      { id: "belum-ditugaskan", label: "Antrean belum ditugaskan", detail: "Ada konten baru yang bisa diambil untuk review." },
-    ],
   },
-  // Notifikasi Creator mengikuti PRD FR-15 (grup Khusus role).
   creator: {
     title: "Pengaturan Creator",
     description: "Akun, keamanan, dan notifikasi untuk pekerjaan menulis.",
     nameHint: "Nama tampil sebagai penulis konten dan di catatan revisi.",
     securityHint: "Jaga keamanan akun yang dipakai untuk menulis konten.",
     notificationTitle: "Notifikasi Creator",
-    notifications: [
-      { id: "diminta-revisi", label: "Konten diminta revisi", detail: "Reviewer memberi catatan yang perlu kamu perbaiki." },
-      { id: "disetujui", label: "Konten disetujui", detail: "Konten lolos review dan menunggu diterbitkan Admin." },
-      { id: "diterbitkan", label: "Konten diterbitkan", detail: "Konten sudah tayang di website." },
-      { id: "ditarik", label: "Konten ditarik dari website", detail: "Admin menarik konten terbit, beserta alasannya." },
-    ],
   },
 };
-
-const notificationKey = (role: SettingsRole) => `belajarautomation-${role}-notifikasi`;
-
-function readNotifications(role: SettingsRole): Record<string, boolean> {
-  const defaults = Object.fromEntries(ROLE_CONFIG[role].notifications.map((item) => [item.id, true]));
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(notificationKey(role)) ?? "null");
-    return parsed && typeof parsed === "object" ? { ...defaults, ...(parsed as Record<string, boolean>) } : defaults;
-  } catch {
-    return defaults;
-  }
-}
 
 function Section({ id, title, description, children }: { id: string; title: string; description: string; children: React.ReactNode }) {
   return (
@@ -118,12 +81,7 @@ export default function RoleSettingsPage({ role }: { role: SettingsRole }) {
   const [pending, setPending] = useState<"authenticator" | "keluar" | null>(null);
   const [dialogError, setDialogError] = useState("");
   const config = ROLE_CONFIG[role];
-  const [notifications, setNotifications] = useState<Record<string, boolean>>({});
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage hanya tersedia di browser
-    setNotifications(readNotifications(role));
-  }, [role]);
+  const notifications = useRoleNotificationPreferences(role);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- nama awal mengikuti sesi yang baru terbaca
@@ -179,17 +137,7 @@ export default function RoleSettingsPage({ role }: { role: SettingsRole }) {
     router.push("/login");
   };
 
-  const toggleNotification = (id: string) => {
-    setNotifications((current) => {
-      const next = { ...current, [id]: !current[id] };
-      try {
-        window.localStorage.setItem(notificationKey(role), JSON.stringify(next));
-      } catch {
-        // Penyimpanan tidak tersedia; pilihan hanya berlaku di halaman ini.
-      }
-      return next;
-    });
-  };
+  const toggleNotification = (id: string) => setRoleNotificationEnabled(role, id, notifications[id] === false);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -259,7 +207,7 @@ export default function RoleSettingsPage({ role }: { role: SettingsRole }) {
 
       <Section id="notifikasi-peran" title={config.notificationTitle} description="Pilih pemberitahuan pekerjaan yang ingin diterima. Disimpan di browser ini sampai backend tersedia.">
         <ul className="divide-y divide-border">
-          {config.notifications.map((item) => (
+          {ROLE_NOTIFICATION_OPTIONS[role].map((item) => (
             <li key={item.id} className="py-3 first:pt-0 last:pb-0">
               <label className="flex cursor-pointer items-start gap-3">
                 <input type="checkbox" checked={notifications[item.id] ?? true} onChange={() => toggleNotification(item.id)} className="mt-0.5 h-4 w-4 accent-primary" />

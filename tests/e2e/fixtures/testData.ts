@@ -160,10 +160,12 @@ export const NOTIFICATIONS = {
     { title: "Selamat datang", time: "19 Okt, 19.00" },
   ],
   dayHeadings: ["Hari ini", "Kemarin", /13 November 2026/, /10 November 2026/, /9 November 2026/, /19 Oktober 2026/],
+  // notice: jenis notifikasi yang hanya diterima peran itu. Judul konten bisa muncul di notifikasi
+  // peran lain, mis. Admin menerima "Konten baru menunggu review" untuk tulisan Creator.
   roles: [
-    { role: "creator", title: "Cara Menulis Bug Report", href: "/creator/revisi/konten-bug-report", count: 7 },
-    { role: "reviewer", title: "Manual Testing vs Automation Testing", href: "/reviewer/review/konten-manual", count: 4 },
-    { role: "admin", title: "Konten siap diterbitkan", href: "/admin/konten?status=disetujui", count: 1 },
+    { role: "creator", notice: "Konten perlu revisi", title: "Cara Menulis Bug Report", href: "/creator/revisi/konten-bug-report", count: 7 },
+    { role: "reviewer", notice: "Konten ditugaskan kepadamu", title: "Manual Testing vs Automation Testing", href: "/reviewer/review/konten-manual", count: 6 },
+    { role: "admin", notice: "Konten siap diterbitkan", title: "Konten siap diterbitkan", href: "/admin/konten?status=disetujui", count: 5 },
   ],
 } as const;
 

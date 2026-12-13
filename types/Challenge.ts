@@ -25,4 +25,7 @@ export interface Challenge {
   cover?: string;
   // Hanya untuk kuis.
   questionCount?: number;
+  // Tanggal latihan baru tersedia (YYYY-MM-DD). Memunculkan notifikasi "Latihan baru tersedia"
+  // selama 90 hari (PRD 4.4); latihan awal tidak perlu diisi.
+  releasedAt?: string;
 }

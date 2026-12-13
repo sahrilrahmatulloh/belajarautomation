@@ -12,6 +12,7 @@
 //   hanya memuat artikel yang ditambahkan dengan listed: true, dipakai content-full-flow.spec
 //   yang berjalan setelah test lain agar jumlah artikel file di blog.spec tidak berubah.
 // - POST/DELETE /__test/blog-articles   : khusus test, menambah atau menghapus artikel terbit.
+// - POST /__test/xp-transaction         : khusus test, menambah baris riwayat XP (mis. koreksi Admin).
 // Jalankan: node tests/e2e/mock-supabase-server.mjs (otomatis lewat playwright.config.ts).
 import http from "node:http";
 
@@ -110,6 +111,17 @@ const server = http.createServer(async (req, res) => {
     const body = await readBody(req);
     if (typeof body.user !== "string") return send(res, 400, { message: "user wajib diisi" });
     userState(body.user).totalXp = Number(body.totalXp ?? 0);
+    return send(res, 200, { ok: true });
+  }
+
+  // Khusus test: menambah baris riwayat XP, mis. koreksi XP oleh Admin (source_type correction).
+  if (url.pathname === "/__test/xp-transaction" && req.method === "POST") {
+    const body = await readBody(req);
+    if (typeof body.user !== "string") return send(res, 400, { message: "user wajib diisi" });
+    const state = userState(body.user);
+    const xp = Number(body.xp ?? 0);
+    state.totalXp += xp;
+    state.transactions.push({ id: nextTransactionId++, source_type: String(body.type), source_id: String(body.source), xp, created_at: new Date().toISOString() });
     return send(res, 200, { ok: true });
   }
 
