@@ -52,7 +52,7 @@ export default function LeaderboardBoard() {
     ? real.showCurrentUser
     : DUMMY_ACCOUNT.showOnLeaderboard && !excludedIds.includes(DEMO_LEARNER_ID);
   const { top, total, currentUser, isCurrentUserInTop } = realCurrentUser
-    ? getLeaderboard(tab, realCurrentUser, isCurrentUserVisible, [], {}, real?.pool ?? [])
+    ? getLeaderboard(tab, realCurrentUser, isCurrentUserVisible, [], {}, real?.pool ?? [], real?.positions ?? null)
     : getLeaderboard(tab, undefined, isCurrentUserVisible, excludedIds, xpOverrides);
 
   const pageCount = Math.max(1, Math.ceil(top.length / LEADERBOARD_PAGE_SIZE));

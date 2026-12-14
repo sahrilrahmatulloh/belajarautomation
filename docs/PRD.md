@@ -1,9 +1,13 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.64  
+**Versi:** 2.67  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.67
+- Leaderboard akun sungguhan dibaca dari snapshot yang diperbarui paling lama setiap 5 menit, bukan mengurutkan seluruh pengguna setiap kali dibuka. Hanya 50 teratas yang dikirim ke browser; posisi pengguna di luar 50 besar dan jumlah peserta diambil dari snapshot (FR-06, 7.9, 8.2).
+- XP dan posisi pengguna sendiri memakai XP terbarunya. Nama, avatar, dan akun yang disembunyikan Admin langsung berlaku; XP peserta lain mengikuti snapshot berikutnya (FR-06).
 
 ### Perubahan di Versi 2.64
 - Dashboard Admin akun sungguhan menampilkan jumlah akun yang ditandai Moderasi dan masih perlu ditinjau, dari database, dengan tautan ke Moderasi (FR-16 A).
@@ -984,6 +988,7 @@ Leaderboard memiliki 2 tab:
 
 Ketentuan:
 - Kedua tab diurutkan berdasarkan total XP.
+- Peringkat dibaca dari snapshot yang diperbarui paling lama setiap 5 menit (7.9). XP dan posisi pengguna sendiri memakai XP terbarunya; XP peserta lain mengikuti snapshot berikutnya.
 - Tidak ada periode mingguan atau bulanan; peringkat bersifat sepanjang waktu.
 - Rank pengguna ditentukan dari total XP sesuai batas di FR-05. Saat pengguna naik rank, label dan isi tab rank otomatis berubah ke rank baru.
 - Tab rank memberi kesempatan bersaing yang adil dengan pengguna di tahap belajar yang sama.
@@ -2406,7 +2411,7 @@ Mencatat perubahan XP beserta sumber aktivitasnya.
 Menyimpan definisi rank, aturan progresinya, warna identitas, dan aset emblem tameng.
 
 ## 7.9 LeaderboardSnapshot
-Menyimpan snapshot peringkat jika strategi leaderboard membutuhkan riwayat atau periode tertentu.
+Menyimpan snapshot peringkat yang diperbarui berkala: XP, rank, serta posisi Global dan per rank setiap peserta, beserta jumlah peserta per rank.
 
 ## 7.10 EbookProduct
 Menyimpan katalog eBook.

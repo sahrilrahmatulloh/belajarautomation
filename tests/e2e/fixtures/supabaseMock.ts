@@ -1,5 +1,7 @@
 import { Page, Request } from "@playwright/test";
 
+import { getRank } from "@/data/ranks";
+
 import { createContentMock, MockContentSeed, MockNoteSeed, MockPerson } from "./contentMock";
 
 // Supabase tiruan untuk test. Build test diarahkan ke alamat ini lewat playwright.config.ts,
@@ -654,8 +656,13 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
     if (path === "/rest/v1/rpc/get_leaderboard") {
       if (!signedIn) return route.fulfill(dbError("tidak_login"));
       const me = signedIn;
-      const rows = [
-        ...(options.others ?? []).map((user) => ({
+      const myXp = 0;
+      const myRank = getRank(myXp).name;
+      const noPosition = { global_position: null, rank_position: null, global_total: null, rank_total: null };
+      // Seperti snapshot di database: peserta lain diurutkan, lalu hanya 51 teratas Global dan
+      // 51 teratas rank pengguna yang dikirim, ditambah posisi pengguna sendiri.
+      const others = (options.others ?? [])
+        .map((user) => ({
           user_id: user.id,
           username: user.username,
           display_name: user.name,
@@ -663,15 +670,26 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
           total_xp: xpTotals.get(user.id) ?? user.totalXp ?? 0,
           show_on_leaderboard: true,
           is_current_user: false,
-        })).filter((row) => !hiddenFromLeaderboard.has(row.user_id)),
+          ...noPosition,
+        }))
+        .filter((row) => !hiddenFromLeaderboard.has(row.user_id))
+        .sort((a, b) => b.total_xp - a.total_xp);
+      const sameRank = others.filter((row) => getRank(row.total_xp).name === myRank);
+      const sent = others.filter((row, index) => index < 51 || (sameRank.includes(row) && sameRank.indexOf(row) < 51));
+      const rows = [
+        ...sent,
         {
           user_id: me.id,
           username: me.username,
           display_name: me.name,
           avatar_id: me.avatarId ?? null,
-          total_xp: 0,
+          total_xp: myXp,
           show_on_leaderboard: true,
           is_current_user: true,
+          global_position: others.filter((row) => row.total_xp > myXp).length + 1,
+          rank_position: sameRank.filter((row) => row.total_xp > myXp).length + 1,
+          global_total: others.length,
+          rank_total: sameRank.length,
         },
       ];
       return route.fulfill(json(rows));
