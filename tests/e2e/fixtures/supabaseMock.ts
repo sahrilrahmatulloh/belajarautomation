@@ -94,6 +94,16 @@ interface MockOptions {
   // Pengumuman Admin disimpan di server tiruan per scope. Isi nilai yang sama di konteks Admin dan
   // pengguna agar pengumuman yang dikirim Admin sampai; bawaannya unik per mock.
   announcementScope?: string;
+  // Penandaan Moderasi awal (dibuat trigger database pada akun sungguhan).
+  moderationFlags?: MockModerationFlag[];
+}
+
+export interface MockModerationFlag {
+  id: number;
+  userId: string;
+  reason: "lonjakan-xp" | "lesson-terlalu-cepat";
+  flagDay: string;
+  detail: { xp?: number; lessons?: number; avg_seconds?: number };
 }
 
 export interface MockPublicUser {
@@ -204,6 +214,10 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
     target_name: string | null;
     target_username: string | null;
   }[] = [];
+  // Moderasi (PRD FR-16 D): penandaan, tindakan, dan akun yang disembunyikan dari leaderboard.
+  const moderationFlags = (options.moderationFlags ?? []).map((flag) => ({ ...flag, status: "terbuka" as "terbuka" | "diabaikan" | "ditangani", createdAt: `${flag.flagDay}T05:00:00Z` }));
+  const moderationActions: { id: number; user_id: string; flag_id: number | null; kind: string; reason: string | null; amount: number | null; created_at: string; admin_name: string }[] = [];
+  const hiddenFromLeaderboard = new Set<string>();
   const activeGrants = (userId: string) =>
     (grants.get(userId) ?? []).filter((grant) => !grant.revoked_at && (!grant.ends_at || new Date(grant.ends_at) > new Date()));
   const tierOf = (userId: string, fallback: MockAccount["membership"] = "basic") => {
@@ -377,8 +391,83 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
         return route.fulfill(json({ total: filtered.length, page_size: 20, rows: filtered.slice((pageNumber - 1) * 20, pageNumber * 20), admins }));
       }
 
+      const flagOf = (id: unknown) => moderationFlags.find((flag) => flag.id === Number(id));
+      const recordModeration = (userId: string, flagId: number | null, kind: string, actionReason: string | null, amount: number | null = null) =>
+        moderationActions.push({ id: moderationActions.length + 1, user_id: userId, flag_id: flagId, kind, reason: actionReason, amount, created_at: new Date().toISOString(), admin_name: me.name });
+
+      if (path === "/rest/v1/rpc/admin_moderation") {
+        const flags = moderationFlags.map((flag) => {
+          const owner = find(flag.userId);
+          return {
+            id: flag.id,
+            user_id: flag.userId,
+            user_name: owner?.display_name ?? null,
+            username: owner?.username ?? null,
+            total_xp: xpTotals.get(flag.userId) ?? 0,
+            hidden_from_leaderboard: hiddenFromLeaderboard.has(flag.userId),
+            reason: flag.reason,
+            flag_day: flag.flagDay,
+            detail: flag.detail,
+            status: flag.status,
+            created_at: flag.createdAt,
+            resolved_at: null,
+          };
+        });
+        return route.fulfill(json({ thresholds: { daily_xp: 500, lesson_gap_seconds: 30, fast_lessons: 5 }, flags: flags.reverse() }));
+      }
+
+      if (path === "/rest/v1/rpc/admin_ignore_flag") {
+        const flag = flagOf(body?.p_flag);
+        if (!flag) return route.fulfill(dbError("penandaan_tidak_ditemukan"));
+        if (flag.status !== "terbuka") return route.fulfill(dbError("penandaan_sudah_ditutup"));
+        flag.status = "diabaikan";
+        recordModeration(flag.userId, flag.id, "abaikan", null);
+        const owner = find(flag.userId);
+        if (owner) log("moderation_ignore", owner, { flag_id: flag.id, flag_reason: flag.reason, flag_day: flag.flagDay, detail: flag.detail }, null);
+        return route.fulfill(json({ id: flag.id, status: "diabaikan" }));
+      }
+
+      if (path === "/rest/v1/rpc/admin_moderation_correct_xp") {
+        const flag = flagOf(body?.p_flag);
+        if (!flag) return route.fulfill(dbError("penandaan_tidak_ditemukan"));
+        if (reason.length < 5) return route.fulfill(dbError("alasan_wajib"));
+        const amount = Number(body?.p_amount);
+        if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 100000) return route.fulfill(dbError("jumlah_tidak_valid"));
+        const total = (xpTotals.get(flag.userId) ?? 0) + amount;
+        if (total < 0) return route.fulfill(dbError("xp_negatif"));
+        xpTotals.set(flag.userId, total);
+        const owner = find(flag.userId);
+        if (owner) log("xp_correction", owner, { amount, total_after: total });
+        corrections.set(flag.userId, [...(corrections.get(flag.userId) ?? []), { amount, reason, created_at: new Date().toISOString() }]);
+        if (flag.status === "terbuka") flag.status = "ditangani";
+        recordModeration(flag.userId, flag.id, "koreksi-xp", reason, amount);
+        return route.fulfill(json(total));
+      }
+
       const person = find(body?.p_user);
       if (!person) return route.fulfill(dbError("pengguna_tidak_ditemukan"));
+
+      if (path === "/rest/v1/rpc/admin_moderation_history") {
+        const actions = moderationActions
+          .filter((item) => item.user_id === person.user_id)
+          .reverse()
+          .map(({ id, kind, reason: actionReason, amount, created_at, admin_name, flag_id }) => ({ id, kind, reason: actionReason, amount, created_at, admin_name, flag_reason: flagOf(flag_id)?.reason ?? null }));
+        return route.fulfill(json({ hidden_from_leaderboard: hiddenFromLeaderboard.has(person.user_id), actions }));
+      }
+
+      if (path === "/rest/v1/rpc/admin_set_leaderboard_hidden") {
+        if (reason.length < 5) return route.fulfill(dbError("alasan_wajib"));
+        const hide = body?.p_hidden === true;
+        if (hide && hiddenFromLeaderboard.has(person.user_id)) return route.fulfill(dbError("sudah_disembunyikan"));
+        if (!hide && !hiddenFromLeaderboard.has(person.user_id)) return route.fulfill(dbError("sudah_tampil"));
+        if (hide) hiddenFromLeaderboard.add(person.user_id);
+        else hiddenFromLeaderboard.delete(person.user_id);
+        const flag = flagOf(body?.p_flag);
+        if (hide && flag?.status === "terbuka") flag.status = "ditangani";
+        recordModeration(person.user_id, flag?.id ?? null, hide ? "sembunyikan" : "tampilkan", reason);
+        log(hide ? "moderation_hide" : "moderation_show", person, { flag_id: flag?.id ?? null });
+        return route.fulfill(json(hide));
+      }
 
       if (path === "/rest/v1/rpc/admin_get_user") {
         return route.fulfill(
@@ -543,10 +632,10 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
           username: user.username,
           display_name: user.name,
           avatar_id: user.avatarId ?? null,
-          total_xp: user.totalXp ?? 0,
+          total_xp: xpTotals.get(user.id) ?? user.totalXp ?? 0,
           show_on_leaderboard: true,
           is_current_user: false,
-        })),
+        })).filter((row) => !hiddenFromLeaderboard.has(row.user_id)),
         {
           user_id: me.id,
           username: me.username,

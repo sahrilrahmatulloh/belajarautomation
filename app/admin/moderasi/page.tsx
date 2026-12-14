@@ -2,27 +2,33 @@ import { Suspense } from "react";
 import { ShieldAlert } from "lucide-react";
 
 import ModerationPage from "@/components/admin/ModerationPage";
+import AdminRealSwitch from "@/components/admin/real/AdminRealSwitch";
+import RealModerationPage from "@/components/admin/real/RealModerationPage";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import RoleGuidePage from "@/components/roles/RoleGuidePage";
 import { isDev } from "@/lib/env";
 
-// Antarmuka dengan data dummy hanya di DEV. Di luar DEV tetap halaman informasi (PRD FR-16).
-// PENTING: route ini WAJIB dilindungi otorisasi role "admin" di backend sebelum rilis (PRD 8.3).
+// Moderasi (PRD FR-16 D).
+// - Akun sungguhan: penandaan otomatis dan tindakan di database, dijaga peran Admin dan
+//   verifikasi dua langkah (aal2).
+// - Akun demo: data dummy hanya di DEV, di luar DEV halaman informasi.
 export default function Page() {
   return (
     <DashboardLayout>
-      {isDev ? (
-        <Suspense fallback={<p className="text-sm text-muted-foreground">Memuat moderasi...</p>}>
-          <ModerationPage />
-        </Suspense>
-      ) : (
-        <RoleGuidePage
-          role="admin"
-          title="Moderasi"
-          description="Moderasi tersedia setelah backend siap."
-          icon={ShieldAlert}
-        />
-      )}
+      <Suspense fallback={<p className="text-sm text-muted-foreground">Memuat moderasi...</p>}>
+        <AdminRealSwitch real={<RealModerationPage />}>
+          {isDev ? (
+            <ModerationPage />
+          ) : (
+            <RoleGuidePage
+              role="admin"
+              title="Moderasi"
+              description="Moderasi dikelola Admin setelah masuk dengan akun sungguhan."
+              icon={ShieldAlert}
+            />
+          )}
+        </AdminRealSwitch>
+      </Suspense>
     </DashboardLayout>
   );
 }

@@ -1,9 +1,14 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.61  
+**Versi:** 2.62  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.62
+- Moderasi memakai database untuk akun sungguhan: akun ditandai otomatis saat XP atau lesson dicatat, bila mendapat lebih dari 500 XP dalam satu hari WIB atau menyelesaikan 5 lesson berturut-turut dengan jarak kurang dari 30 detik. Batas ditetapkan di satu tempat di database (FR-16 D, Bagian 12).
+- Admin mengabaikan penandaan, mengoreksi XP (alasan wajib, dicatat sebagai transaksi koreksi), atau menyembunyikan akun dari leaderboard dan menampilkannya kembali (alasan wajib). Semua tindakan tercatat di riwayat moderasi pada detail pengguna dan di Log Aktivitas Admin (FR-16 D, J).
+- Akun yang disembunyikan tidak tampil dan tidak dihitung di leaderboard, termasuk di tampilan pemilik akun. XP dan profil publiknya tidak berubah (FR-06, FR-16 D).
 
 ### Perubahan di Versi 2.61
 - Mode Maintenance memakai database untuk akun sungguhan: Admin menjadwalkan (waktu WIB), mengubah, membatalkan, dan mengakhiri maintenance dengan alasan wajib, tercatat di Log Aktivitas Admin. Tanpa tombol simulasi; tahap berjalan mengikuti waktu sungguhan (FR-16 K).
@@ -1835,7 +1840,7 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 - Admin tidak pernah melihat kata sandi pengguna dan tidak dapat mengubah status pembayaran yang berasal dari payment gateway.
 - Data historis (transaksi, XP, riwayat status) tidak dihapus; perubahan dilakukan dengan catatan koreksi.
 - Seluruh tanggal dan jam di Panel Admin, termasuk filter rentang tanggal, "hari ini", dan pengelompokan di Laporan, memakai zona waktu WIB (Asia/Jakarta).
-- Untuk akun sungguhan, Dashboard, Pengguna dan Peran (termasuk koreksi XP, membership, peran, dan kesepakatan Creator), Log Aktivitas Admin, Katalog Belajar, Pengumuman, serta Mode Maintenance memakai data database di semua lingkungan, dijaga peran Admin dan verifikasi dua langkah.
+- Untuk akun sungguhan, Dashboard, Pengguna dan Peran (termasuk koreksi XP, membership, peran, dan kesepakatan Creator), Log Aktivitas Admin, Katalog Belajar, Moderasi, Pengumuman, serta Mode Maintenance memakai data database di semua lingkungan, dijaga peran Admin dan verifikasi dua langkah.
 - Halaman Panel Admin lainnya masih memakai data dummy dan hanya tampil di DEV (FR-15 "Tahap antarmuka dengan data dummy"); di luar DEV halaman itu menampilkan halaman informasi. Aksi yang membutuhkan backend atau payment gateway diberi keterangan "Simulasi".
 
 ### Navigasi
@@ -1873,10 +1878,12 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 - **Kesepakatan Creator:** untuk pengguna berperan Creator, Admin mencatat tanggal kesepakatan dan tautan atau keterangan dokumennya. Daftar pengguna dapat difilter "Creator tanpa kesepakatan".
 
 ### D. Moderasi
-- Daftar akun yang ditandai otomatis karena pola XP tidak wajar, misalnya lonjakan XP harian di atas batas atau penyelesaian lesson yang terlalu cepat. Batas ditetapkan di Bagian 12.
-- Tindakan: **Abaikan**, **Koreksi XP** (alasan wajib; dicatat sebagai transaksi XP koreksi, bukan mengubah riwayat), atau **Sembunyikan dari leaderboard**.
+- Daftar akun yang ditandai otomatis karena pola XP tidak wajar: lonjakan XP harian di atas batas atau penyelesaian lesson yang terlalu cepat. Batas ditetapkan di Bagian 12 dan ditampilkan di halaman Moderasi.
+- Penandaan dibuat database saat XP atau lesson dicatat, paling banyak satu per akun, alasan, dan hari WIB. Status penandaan: Perlu ditinjau, Diabaikan, atau Ditangani; daftar dapat difilter menurut status dan alasan.
+- Tindakan: **Abaikan**, **Koreksi XP** (alasan wajib; dicatat sebagai transaksi XP koreksi, bukan mengubah riwayat), atau **Sembunyikan dari leaderboard** (alasan wajib). Akun yang disembunyikan dapat **ditampilkan kembali** dengan alasan wajib. Koreksi XP dan menyembunyikan akun menandai penandaan Ditangani.
+- Akun yang disembunyikan tidak tampil dan tidak dihitung di leaderboard, termasuk di tampilan pemilik akun; XP dan profil publiknya tidak berubah.
 - Koreksi XP juga tersedia di detail pengguna (Pengguna dan Peran): jumlah positif menambah, negatif mengurangi, maksimal 100.000 per koreksi, dan total XP tidak boleh kurang dari 0. Rank, leaderboard, dan profil mengikuti total baru; naik rank karena koreksi tetap memunculkan popup perayaan (FR-05).
-- Riwayat tindakan moderasi per akun.
+- Riwayat tindakan moderasi per akun di detail pengguna, beserta keterangan bila akun sedang disembunyikan dari leaderboard. Semua tindakan juga tercatat di Log Aktivitas Admin.
 
 ### E. Transaksi dan Hak Akses
 - Daftar transaksi: ID, pengguna, paket atau produk, nominal, metode, tanggal, dan status (Menunggu Pembayaran, Berhasil, Gagal, Kedaluwarsa, Refund).
@@ -2427,7 +2434,7 @@ Mencatat setiap aksi Admin: waktu, Admin, aksi, target, alasan, dan data sebelum
 Mencatat kesepakatan tertulis Creator: pengguna, tanggal, tautan atau keterangan dokumen, dan Admin yang mencatat.
 
 ## 7.25 ModerationFlag
-Mencatat penandaan akun oleh sistem moderasi, alasan penandaan, dan tindakan Admin.
+Mencatat penandaan akun oleh sistem moderasi (alasan, hari WIB, rincian pola, dan status) serta tindakan Admin terhadapnya (abaikan, koreksi XP, sembunyikan, tampilkan kembali) beserta alasan dan Admin pelakunya.
 
 ## 7.26 Announcement
 Menyimpan pengumuman: isi, tautan, grup notifikasi, target, jadwal, status, dan pembuat.
@@ -2737,7 +2744,8 @@ Hal berikut harus diputuskan sebelum implementasi fitur terkait mencapai tahap p
 ## Gamification
 - Penyesuaian nilai XP dan batas rank setelah konten bertambah.
 - Apakah perlu periode leaderboard (mingguan atau bulanan) di masa depan.
-- Mekanisme penanganan kecurangan, termasuk batas yang memicu penandaan Moderasi (FR-16).
+- Mekanisme penanganan kecurangan di luar penandaan Moderasi.
+- **Sudah diputuskan:** batas penandaan Moderasi (FR-16 D): lebih dari 500 XP aktivitas dalam satu hari WIB (koreksi Admin tidak dihitung), atau 5 lesson berturut-turut selesai dengan jarak kurang dari 30 detik (diukur dari waktu selesai). Batas disimpan di satu tempat di database dan dapat disesuaikan setelah ada data pemakaian.
 
 ## Membership
 - Harga final Pro dan Premium.
