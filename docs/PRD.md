@@ -1,9 +1,14 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.62  
+**Versi:** 2.63  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.63
+- Laporan memakai database untuk akun sungguhan: pengguna baru, pengguna aktif 7 dan 30 hari, course dimulai dan diselesaikan, serta konten terbit, dengan rentang tanggal WIB dan ekspor CSV (FR-16 I).
+- Pengguna aktif dihitung dari login atau aktivitas belajar (lesson, kuis, latihan, atau XP) dalam 7 atau 30 hari terakhir (FR-16 I).
+- Penjualan per paket dan produk menampilkan keterangan sampai pembayaran tersambung (Fase 5), tanpa angka contoh, dan tidak ikut di CSV (FR-16 I).
 
 ### Perubahan di Versi 2.62
 - Moderasi memakai database untuk akun sungguhan: akun ditandai otomatis saat XP atau lesson dicatat, bila mendapat lebih dari 500 XP dalam satu hari WIB atau menyelesaikan 5 lesson berturut-turut dengan jarak kurang dari 30 detik. Batas ditetapkan di satu tempat di database (FR-16 D, Bagian 12).
@@ -1840,7 +1845,7 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 - Admin tidak pernah melihat kata sandi pengguna dan tidak dapat mengubah status pembayaran yang berasal dari payment gateway.
 - Data historis (transaksi, XP, riwayat status) tidak dihapus; perubahan dilakukan dengan catatan koreksi.
 - Seluruh tanggal dan jam di Panel Admin, termasuk filter rentang tanggal, "hari ini", dan pengelompokan di Laporan, memakai zona waktu WIB (Asia/Jakarta).
-- Untuk akun sungguhan, Dashboard, Pengguna dan Peran (termasuk koreksi XP, membership, peran, dan kesepakatan Creator), Log Aktivitas Admin, Katalog Belajar, Moderasi, Pengumuman, serta Mode Maintenance memakai data database di semua lingkungan, dijaga peran Admin dan verifikasi dua langkah.
+- Untuk akun sungguhan, Dashboard, Pengguna dan Peran (termasuk koreksi XP, membership, peran, dan kesepakatan Creator), Log Aktivitas Admin, Katalog Belajar, Moderasi, Pengumuman, Laporan, serta Mode Maintenance memakai data database di semua lingkungan, dijaga peran Admin dan verifikasi dua langkah.
 - Halaman Panel Admin lainnya masih memakai data dummy dan hanya tampil di DEV (FR-15 "Tahap antarmuka dengan data dummy"); di luar DEV halaman itu menampilkan halaman informasi. Aksi yang membutuhkan backend atau payment gateway diberi keterangan "Simulasi".
 
 ### Navigasi
@@ -1930,7 +1935,11 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 
 ### I. Laporan
 - Pengguna baru, pengguna aktif 7 dan 30 hari, penjualan per paket dan produk, course yang paling banyak dimulai dan diselesaikan, serta konten terbit.
-- Filter rentang tanggal dan ekspor CSV.
+- Filter rentang tanggal dan ekspor CSV. Tanpa rentang, angka dihitung sepanjang waktu dan ditulis "sepanjang waktu".
+- Pengguna aktif: akun yang login atau belajar (lesson, kuis, latihan, atau XP) dalam 7 atau 30 hari terakhir, selalu dihitung dari saat ini dan tidak mengikuti rentang tanggal.
+- Course dimulai: akun yang menyelesaikan lesson pertamanya di course itu dalam rentang. Course diselesaikan: akun yang menyelesaikan semua lesson course itu dalam rentang.
+- Konten terbit: konten yang diterbitkan Admin dalam rentang, termasuk revisi yang terbit.
+- Untuk akun sungguhan, penjualan menampilkan keterangan sampai pembayaran tersambung (Fase 5); tidak ada angka contoh, dan CSV tidak memuat baris penjualan.
 
 ### J. Log Aktivitas Admin
 - Seluruh aksi Admin: waktu, Admin, aksi, target, dan alasan.

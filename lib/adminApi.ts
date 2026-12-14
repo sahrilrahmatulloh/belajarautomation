@@ -254,6 +254,15 @@ const FALLBACK = "Perubahan belum tersimpan. Coba lagi beberapa saat lagi.";
 
 export type AdminResult<T> = { ok: true; data: T } | { ok: false; message: string };
 
+// Laporan (PRD FR-16 I). Rentang memakai tanggal WIB; pengguna aktif selalu dari saat ini.
+export interface AdminReportData {
+  new_users: number;
+  active_7d: number;
+  active_30d: number;
+  courses: { course_slug: string; started: number; completed: number }[];
+  published: { id: number; content_id: string; title: string | null; type: string; published_at: string }[];
+}
+
 async function call<T>(fn: string, args: Record<string, unknown>): Promise<AdminResult<T>> {
   const client = getSupabaseBrowserClient();
   if (!client) return { ok: false, message: FALLBACK };
@@ -312,6 +321,7 @@ export const adminApi = {
     call<AdminMaintenanceWindow>("admin_cancel_maintenance", { p_id: id, p_reason: reason, p_notice_title: notice.title, p_notice_body: notice.body }),
   endMaintenance: (id: string, reason: string) => call<AdminMaintenanceWindow>("admin_end_maintenance", { p_id: id, p_reason: reason }),
   moderation: () => call<AdminModerationData>("admin_moderation", {}),
+  report: (from: string, to: string) => call<AdminReportData>("admin_report", { p_from: from || null, p_to: to || null }),
   moderationHistory: (userId: string) => call<AdminModerationHistory>("admin_moderation_history", { p_user: userId }),
   ignoreFlag: (flagId: number) => call<{ id: number; status: ModerationStatus }>("admin_ignore_flag", { p_flag: flagId }),
   correctFlagXp: (flagId: number, amount: number, reason: string) => call<number>("admin_moderation_correct_xp", { p_flag: flagId, p_amount: amount, p_reason: reason }),
