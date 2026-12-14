@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Award } from "lucide-react";
 
-import { AchievementState } from "@/lib/achievements";
+import { AchievementState, compareEarned } from "@/lib/achievements";
 
 import AchievementBadge from "./AchievementBadge";
 
@@ -14,7 +14,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 export default function AchievementSummary({ states, href }: { states: AchievementState[]; href: string }) {
   const earned = states
     .filter((state) => state.earned)
-    .sort((a, b) => a.earned!.daysAgo - b.earned!.daysAgo);
+    .sort(compareEarned);
   const total = states.length;
   const percent = total === 0 ? 0 : Math.round((earned.length / total) * 100);
   const latest = earned.slice(0, LATEST_LIMIT);
