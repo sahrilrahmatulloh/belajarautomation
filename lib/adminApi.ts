@@ -70,6 +70,36 @@ export interface AdminDashboardStats {
   recent_actions: { action: string; reason: string | null; created_at: string; target_name: string | null; admin_name: string | null }[];
 }
 
+// Satu baris Log Aktivitas Admin (PRD FR-16 J). details berisi rincian sesuai jenis aksi.
+export interface AdminAuditEntry {
+  id: number;
+  action: string;
+  reason: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+  admin_id: string | null;
+  admin_name: string | null;
+  target_user: string | null;
+  target_name: string | null;
+  target_username: string | null;
+}
+
+export interface AdminAuditLogPage {
+  total: number;
+  page_size: number;
+  rows: AdminAuditEntry[];
+  admins: { id: string; name: string | null }[];
+}
+
+export interface AdminAuditLogFilters {
+  query: string;
+  adminId: string;
+  action: string;
+  from: string;
+  to: string;
+  page: number;
+}
+
 const MESSAGES: Record<string, string> = {
   bukan_admin: "Sesi Admin belum terverifikasi. Muat ulang halaman lalu masukkan kode authenticator.",
   alasan_wajib: "Alasan wajib diisi, minimal 5 karakter.",
@@ -112,6 +142,15 @@ export const adminApi = {
   revokeMembership: (userId: string, reason: string) => call<MembershipTier>("admin_revoke_membership", { p_user: userId, p_reason: reason }),
   setRole: (userId: string, role: ManagedRole, action: RoleChange, reason: string) =>
     call<string[]>("admin_set_role", { p_user: userId, p_role: role, p_action: action, p_reason: reason }),
+  auditLog: (filters: AdminAuditLogFilters) =>
+    call<AdminAuditLogPage>("admin_audit_log", {
+      p_query: filters.query,
+      p_admin: filters.adminId || null,
+      p_action: filters.action || null,
+      p_from: filters.from || null,
+      p_to: filters.to || null,
+      p_page: filters.page,
+    }),
   recordAgreement: (userId: string, signedOn: string, document: string) =>
     call<AdminCreatorAgreement>("admin_record_agreement", { p_user: userId, p_signed_on: signedOn, p_document: document }),
 };
@@ -123,6 +162,9 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   role_add: "Tambah peran",
   role_remove: "Cabut peran",
   creator_agreement: "Catat kesepakatan Creator",
+  content_assign_reviewer: "Tugaskan Reviewer",
+  content_publish: "Terbitkan konten",
+  content_takedown: "Tarik konten dari website",
 };
 
 export const TIER_LABEL: Record<MembershipTier, string> = { basic: "Basic", pro: "Pro", premium: "Premium" };

@@ -135,9 +135,18 @@ export default function RealAdminDashboard() {
           </ul>
         </DashboardPanel>
 
-        <DashboardPanel id="dashboard-aksi" title="Aksi Admin Terbaru" description="Lima aksi terakhir yang tercatat di log.">
+        <DashboardPanel
+          id="dashboard-aksi"
+          title="Aksi Admin Terbaru"
+          description="Lima aksi terakhir yang tercatat di log."
+          action={
+            <Link href="/admin/log" className="text-sm font-semibold text-primary-accent hover:underline">
+              Lihat semua log
+            </Link>
+          }
+        >
           {stats && stats.recent_actions.length === 0 ? (
-            <EmptyState title="Belum ada aksi Admin" description="Koreksi XP dan pemberian membership akan tercatat di sini." />
+            <EmptyState title="Belum ada aksi Admin" description="Aksi Admin seperti koreksi XP, membership, peran, dan penerbitan konten akan tercatat di sini." />
           ) : (
             <ul className="divide-y divide-border">
               {(stats?.recent_actions ?? []).map((item) => (

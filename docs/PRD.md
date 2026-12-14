@@ -1,9 +1,14 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.57  
+**Versi:** 2.58  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.58
+- Log Aktivitas Admin memakai data database untuk akun sungguhan: seluruh aksi Admin yang tercatat (koreksi XP, membership, peran, kesepakatan Creator, penugasan Reviewer, terbit, dan tarik konten) dengan pencarian, filter Admin, jenis aksi, dan rentang tanggal WIB. Rincian setiap aksi ditampilkan dalam kalimat (FR-16 J).
+- Log Admin ditegakkan hanya bisa ditambah di database: perubahan, penghapusan, dan pengosongan tabel ditolak, termasuk oleh pemilik database. Akun yang dihapus hanya mengosongkan rujukannya (FR-16 J).
+- Dashboard Admin akun sungguhan memiliki tautan "Lihat semua log" di Aksi Admin Terbaru (FR-16 A).
 
 ### Perubahan di Versi 2.57
 - Status Panel Admin disesuaikan dengan kondisi sekarang: Dashboard serta Pengguna dan Peran sudah memakai data database untuk akun sungguhan; halaman lain masih dummy di DEV (FR-16).
@@ -1814,7 +1819,7 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 - Admin tidak pernah melihat kata sandi pengguna dan tidak dapat mengubah status pembayaran yang berasal dari payment gateway.
 - Data historis (transaksi, XP, riwayat status) tidak dihapus; perubahan dilakukan dengan catatan koreksi.
 - Seluruh tanggal dan jam di Panel Admin, termasuk filter rentang tanggal, "hari ini", dan pengelompokan di Laporan, memakai zona waktu WIB (Asia/Jakarta).
-- Untuk akun sungguhan, Dashboard serta Pengguna dan Peran (termasuk koreksi XP, membership, peran, dan kesepakatan Creator) memakai data database di semua lingkungan, dijaga peran Admin dan verifikasi dua langkah.
+- Untuk akun sungguhan, Dashboard, Pengguna dan Peran (termasuk koreksi XP, membership, peran, dan kesepakatan Creator), serta Log Aktivitas Admin memakai data database di semua lingkungan, dijaga peran Admin dan verifikasi dua langkah.
 - Halaman Panel Admin lainnya masih memakai data dummy dan hanya tampil di DEV (FR-15 "Tahap antarmuka dengan data dummy"); di luar DEV halaman itu menampilkan halaman informasi. Aksi yang membutuhkan backend atau payment gateway diberi keterangan "Simulasi".
 
 ### Navigasi
@@ -1898,7 +1903,10 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 ### J. Log Aktivitas Admin
 - Seluruh aksi Admin: waktu, Admin, aksi, target, dan alasan.
 - Pencarian dan filter Admin, jenis aksi, dan rentang tanggal.
-- Log tidak dapat diubah atau dihapus.
+- Log tidak dapat diubah atau dihapus. Aturan ini ditegakkan di database, bukan hanya dengan tidak menyediakan tombol.
+- Daftar memuat 20 log per halaman, terbaru di atas. Pencarian mencakup nama, username, dan email target maupun Admin, alasan, serta judul konten.
+- Rincian setiap aksi ditampilkan dalam kalimat, mis. jumlah dan total XP sesudah koreksi, paket dan durasi membership, atau peran sebelum dan sesudah.
+- Target berupa pengguna membuka detail pengguna. Akun yang sudah dihapus tetap tercatat dengan keterangan "Akun dihapus".
 
 ### K. Mode Maintenance
 Menutup situs sementara untuk perbaikan tanpa membuat pengguna kehilangan pekerjaan. Maintenance tidak pernah dimulai mendadak: selalu didahului tahap Persiapan.

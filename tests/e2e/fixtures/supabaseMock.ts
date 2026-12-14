@@ -186,6 +186,19 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
   const rolesById = new Map<string, string[]>();
   const roleHistory = new Map<string, { action: string; role: string; reason: string; admin_name: string; created_at: string }[]>();
   const agreements = new Map<string, { id: number; signed_on: string; document: string; recorded_by_name: string; created_at: string }[]>();
+  // Log Aktivitas Admin (PRD FR-16 J): setiap aksi Admin di mock ditambahkan di sini, terlama dulu.
+  const auditLog: {
+    id: number;
+    action: string;
+    reason: string | null;
+    details: Record<string, unknown>;
+    created_at: string;
+    admin_id: string;
+    admin_name: string;
+    target_user: string;
+    target_name: string | null;
+    target_username: string | null;
+  }[] = [];
   const activeGrants = (userId: string) =>
     (grants.get(userId) ?? []).filter((grant) => !grant.revoked_at && (!grant.ends_at || new Date(grant.ends_at) > new Date()));
   const tierOf = (userId: string, fallback: MockAccount["membership"] = "basic") => {
@@ -270,6 +283,19 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
       });
       const find = (userId: unknown) => people.find((person) => person.user_id === userId);
       const reason = String(body?.p_reason ?? "").trim();
+      const log = (action: string, target: (typeof people)[number], details: Record<string, unknown>, logReason: string | null = reason) =>
+        auditLog.push({
+          id: auditLog.length + 1,
+          action,
+          reason: logReason,
+          details,
+          created_at: new Date().toISOString(),
+          admin_id: me.id,
+          admin_name: me.name,
+          target_user: target.user_id,
+          target_name: target.display_name,
+          target_username: target.username,
+        });
 
       if (path === "/rest/v1/rpc/admin_dashboard_stats") {
         const thresholds = (body?.p_rank_thresholds as number[] | undefined) ?? [0];
@@ -301,6 +327,22 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
         );
       }
 
+      if (path === "/rest/v1/rpc/admin_audit_log") {
+        const query = String(body?.p_query ?? "").trim().toLowerCase();
+        const wib = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(0, 10);
+        const filtered = [...auditLog].reverse().filter(
+          (entry) =>
+            (!query || [entry.target_name, entry.target_username, entry.admin_name, entry.reason].some((value) => (value ?? "").toLowerCase().includes(query))) &&
+            (!body?.p_admin || entry.admin_id === body.p_admin) &&
+            (!body?.p_action || entry.action === body.p_action) &&
+            (!body?.p_from || wib(entry.created_at) >= String(body.p_from)) &&
+            (!body?.p_to || wib(entry.created_at) <= String(body.p_to))
+        );
+        const pageNumber = Math.max(1, Number(body?.p_page ?? 1));
+        const admins = [...new Map(auditLog.map((entry) => [entry.admin_id, { id: entry.admin_id, name: entry.admin_name }])).values()];
+        return route.fulfill(json({ total: filtered.length, page_size: 20, rows: filtered.slice((pageNumber - 1) * 20, pageNumber * 20), admins }));
+      }
+
       const person = find(body?.p_user);
       if (!person) return route.fulfill(dbError("pengguna_tidak_ditemukan"));
 
@@ -327,6 +369,11 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
         const list = agreements.get(person.user_id) ?? [];
         const entry = { id: list.length + 1, signed_on: signedOn, document, recorded_by_name: me.name, created_at: new Date().toISOString() };
         agreements.set(person.user_id, [...list, entry]);
+        const previous = list.at(-1);
+        log("creator_agreement", person, {
+          before: previous ? { signed_on: previous.signed_on, document: previous.document } : null,
+          after: { signed_on: signedOn, document },
+        }, null);
         return route.fulfill(json(entry));
       }
 
@@ -344,6 +391,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
         }
         const next = action === "tambah" ? [...person.roles, role] : person.roles.filter((item) => item !== role);
         rolesById.set(person.user_id, next);
+        log(action === "tambah" ? "role_add" : "role_remove", person, { role, roles_before: person.roles, roles_after: next });
         roleHistory.set(person.user_id, [
           ...(roleHistory.get(person.user_id) ?? []),
           { action, role, reason, admin_name: me.name, created_at: new Date().toISOString() },
@@ -357,6 +405,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
         const total = (xpTotals.get(person.user_id) ?? 0) + amount;
         if (total < 0) return route.fulfill(dbError("xp_negatif"));
         xpTotals.set(person.user_id, total);
+        log("xp_correction", person, { amount, total_after: total });
         corrections.set(person.user_id, [...(corrections.get(person.user_id) ?? []), { amount, reason, created_at: new Date().toISOString() }]);
         return route.fulfill(json(total));
       }
@@ -380,6 +429,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
           revoke_reason: null,
         });
         grants.set(person.user_id, list);
+        log("membership_grant", person, { tier: list.at(-1)!.tier, days });
         return route.fulfill(json({ tier: tierOf(person.user_id), ends_at: list.at(-1)!.ends_at }));
       }
 
@@ -390,6 +440,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
           grant.revoked_at = new Date().toISOString();
           grant.revoke_reason = reason;
         }
+        log("membership_revoke", person, {});
         return route.fulfill(json(tierOf(person.user_id)));
       }
     }
