@@ -2,6 +2,7 @@
 
 import { CHALLENGE_DETAILS } from "@/data/challengeDetails";
 import { CHALLENGES } from "@/data/challenges";
+import { loadCatalog } from "@/lib/catalogServer";
 import { canAccessChallengeCourse } from "@/lib/challengeAccess";
 import { recordChallengeAttempt } from "@/lib/xp/record";
 import {
@@ -21,7 +22,9 @@ const MAX_ANSWER_LENGTH = 5000;
 const MAX_LOCATOR_MATCHES = 1000;
 
 // Mengembalikan null bila latihan tidak ada, jenisnya berbeda, atau tidak bisa diakses.
-function findDetail<T extends ChallengeDetail>(slug: unknown, type: T["type"]) {
+async function findDetail<T extends ChallengeDetail>(slug: unknown, type: T["type"]) {
+  // Tingkat akses course dari katalog di database (PRD FR-16 G).
+  await loadCatalog();
   const challenge = CHALLENGES.find((item) => item.slug === slug);
   if (!challenge || !canAccessChallengeCourse(challenge.courseSlug)) return null;
   const detail = CHALLENGE_DETAILS.find((item) => item.slug === slug);
@@ -33,7 +36,7 @@ const uniqueStrings = (value: unknown) =>
 
 // Soal yang tidak dijawab (null) dihitung salah; hanya terjadi saat waktu habis (PRD FR-04).
 export async function submitQuiz(slug: string, answers: (number | null)[]): Promise<QuizResult | null> {
-  const detail = findDetail<QuizDetail>(slug, "quiz");
+  const detail = await findDetail<QuizDetail>(slug, "quiz");
   if (!detail || !Array.isArray(answers) || answers.length !== detail.questions.length) return null;
 
   const isValid = detail.questions.every(({ options }, index) => {
@@ -65,7 +68,7 @@ export async function submitQuiz(slug: string, answers: (number | null)[]): Prom
 }
 
 export async function submitBugHunt(slug: string, selectedIds: string[]): Promise<BugHuntResult | null> {
-  const detail = findDetail<BugHuntDetail>(slug, "bug-hunt");
+  const detail = await findDetail<BugHuntDetail>(slug, "bug-hunt");
   if (!detail) return null;
 
   const selected = new Set(uniqueStrings(selectedIds));
@@ -92,7 +95,7 @@ export async function submitBugHunt(slug: string, selectedIds: string[]): Promis
 // Contoh jawaban dan checklist baru dikirim setelah pengguna mengirim jawabannya. Jawaban kosong
 // hanya diterima saat waktu habis (PRD FR-04).
 export async function revealTestCase(slug: string, answer: string, timedOut = false): Promise<TestCaseReveal | null> {
-  const detail = findDetail<TestCaseDetail>(slug, "test-case");
+  const detail = await findDetail<TestCaseDetail>(slug, "test-case");
   if (!detail || typeof answer !== "string") return null;
   if (!timedOut && !answer.slice(0, MAX_ANSWER_LENGTH).trim()) return null;
 
@@ -100,7 +103,7 @@ export async function revealTestCase(slug: string, answer: string, timedOut = fa
 }
 
 export async function submitTestCaseCheck(slug: string, checkedIds: string[]): Promise<ChallengeScore | null> {
-  const detail = findDetail<TestCaseDetail>(slug, "test-case");
+  const detail = await findDetail<TestCaseDetail>(slug, "test-case");
   if (!detail) return null;
 
   const checked = new Set(uniqueStrings(checkedIds));
@@ -116,7 +119,7 @@ export async function submitTestCaseCheck(slug: string, checkedIds: string[]): P
 // matchedIds: nilai data-practice-id tiap elemen yang cocok; string kosong untuk
 // elemen tanpa identitas. Lulus hanya bila elemen target saja yang cocok.
 export async function submitLocator(slug: string, matchedIds: string[]): Promise<LocatorResult | null> {
-  const detail = findDetail<LocatorDetail>(slug, "locator");
+  const detail = await findDetail<LocatorDetail>(slug, "locator");
   if (!detail || !Array.isArray(matchedIds) || matchedIds.length > MAX_LOCATOR_MATCHES) return null;
   if (!matchedIds.every((id) => typeof id === "string")) return null;
 

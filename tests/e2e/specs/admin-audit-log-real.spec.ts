@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { Page } from "@playwright/test";
 
+import { waitForEntranceAnimations } from "../fixtures/animations";
 import { expect, test } from "../fixtures/auth";
 import { notification } from "../fixtures/notify";
 import { MOCK_TOTP_CODE, MockAccount, MockPublicUser, mockSupabase, signInWithMock, uniqueMockAccount } from "../fixtures/supabaseMock";
@@ -136,6 +137,8 @@ test.describe("Admin: Log Aktivitas akun sungguhan", () => {
 
         await page.getByRole("button", { name: /^Lihat rincian / }).first().click();
         await expect(page.getByRole("dialog")).toBeVisible();
+        // Dialog memudar masuk; kontras baru dinilai setelah animasinya selesai.
+        await waitForEntranceAnimations(page);
         expect(await serious()).toEqual([]);
       });
     });

@@ -1,5 +1,5 @@
 import { CHALLENGES } from "@/data/challenges";
-import { COURSES } from "@/data/courses";
+import { getCourses } from "@/lib/catalog";
 import { ROADMAPS } from "@/data/roadmap";
 import { ArticleCta } from "@/types/Article";
 
@@ -15,7 +15,7 @@ export interface ResolvedArticleCta {
 // sudah digagalkan oleh npm run check:blog sebelum build.
 export function resolveArticleCta(cta: ArticleCta): ResolvedArticleCta | undefined {
   if (cta.type === "course") {
-    const course = COURSES.find((item) => item.slug === cta.slug && item.availability === "available");
+    const course = getCourses().find((item) => item.slug === cta.slug && item.availability === "available");
     return (
       course && {
         href: `/learn/${course.slug}`,
@@ -34,7 +34,7 @@ export function resolveArticleCta(cta: ArticleCta): ResolvedArticleCta | undefin
       href: `/playground/${challenge.slug}`,
       title: `Coba latihan ${challenge.title}`,
       description: challenge.description,
-      image: challenge.cover ?? COURSES.find((item) => item.slug === challenge.courseSlug)?.cover,
+      image: challenge.cover ?? getCourses().find((item) => item.slug === challenge.courseSlug)?.cover,
       action: "Mulai Latihan",
     };
   }

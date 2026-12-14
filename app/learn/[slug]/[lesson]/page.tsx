@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import ArticleContent from "@/components/blog/mdx/ArticleContent";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import LessonPage from "@/components/learn/LessonPage";
+import { loadCatalog } from "@/lib/catalogServer";
 import { getLessonPageData, getLessonParams } from "@/lib/courseLessons";
 import { getLessonContent } from "@/lib/lessons";
 
@@ -20,6 +21,8 @@ export function generateStaticParams() {
 
 export default async function Page({ params }: LessonRouteProps) {
   const { slug, lesson } = await params;
+  // Status course dari katalog di database (PRD FR-16 G).
+  await loadCatalog();
   const data = getLessonPageData(slug, lesson);
 
   if (!data) {

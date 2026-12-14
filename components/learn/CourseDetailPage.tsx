@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 
 import ContentCover from "@/components/common/ContentCover";
-import { COURSES } from "@/data/courses";
+import { getCourses } from "@/lib/catalog";
 import { useLessonProgress } from "@/lib/lessonProgress";
 import { AvailableCourse } from "@/types/Course";
 import { CourseDetail } from "@/types/CourseDetail";
@@ -30,7 +30,7 @@ export default function CourseDetailPage({
   courseSlug,
   detail,
 }: CourseDetailPageProps) {
-  const course = COURSES.find((item) => item.slug === courseSlug) as AvailableCourse;
+  const course = getCourses().find((item) => item.slug === courseSlug) as AvailableCourse;
   const Icon = course.icon;
   const { completedSlugs: completedSlugsIn } = useLessonProgress();
 

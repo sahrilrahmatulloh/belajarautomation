@@ -10,6 +10,8 @@ import {
   COURSE_LANGUAGE_FILTERS,
 } from "@/data/courseCategories";
 import { COURSES } from "@/data/courses";
+import { getCourses } from "@/lib/catalog";
+import { Course } from "@/types/Course";
 import {
   getCategoryOptions,
   LEVEL_OPTIONS,
@@ -22,12 +24,14 @@ import CourseCard from "./CourseCard";
 
 const FILTER_KEYS = ["q", "kategori", "bahasa", "level", "tersedia"] as const;
 
-// Course yang sudah tersedia tampil lebih dulu; urutan katalog dipertahankan.
-const sortedCourses = [...COURSES].sort(
-  (a, b) =>
-    Number(a.availability === "coming-soon") -
-    Number(b.availability === "coming-soon")
-);
+// Course yang sudah tersedia tampil lebih dulu; urutan katalog dipertahankan. Status mengikuti
+// katalog di database (PRD FR-16 G).
+const sortCourses = (courses: Course[]) =>
+  [...courses].sort(
+    (a, b) =>
+      Number(a.availability === "coming-soon") -
+      Number(b.availability === "coming-soon")
+  );
 
 const categoryOptions = getCategoryOptions(
   COURSE_CATEGORIES,
@@ -50,9 +54,10 @@ export default function CourseGrid() {
   const level = validFilterValue(values.level, LEVEL_OPTIONS);
   const availableOnly = values.tersedia === "1";
 
+  const courses = getCourses();
   const filteredCourses = useMemo(
     () =>
-      sortedCourses.filter(
+      sortCourses(courses).filter(
         (course) =>
           matchesKeyword(search, course.title, course.description) &&
           (!category || toFilterSlug(course.category) === category) &&
@@ -60,7 +65,7 @@ export default function CourseGrid() {
           (!level || course.level.toLowerCase() === level) &&
           (!availableOnly || course.availability === "available")
       ),
-    [search, category, language, level, availableOnly]
+    [courses, search, category, language, level, availableOnly]
   );
 
   const hasActiveFilter = Boolean(search.trim() || category || language || level || availableOnly);

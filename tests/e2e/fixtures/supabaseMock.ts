@@ -330,7 +330,10 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
       if (path === "/rest/v1/rpc/admin_audit_log") {
         const query = String(body?.p_query ?? "").trim().toLowerCase();
         const wib = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(0, 10);
-        const filtered = [...auditLog].reverse().filter(
+        // Log dari fungsi yang dijalankan Server Action (mis. katalog) dicatat Supabase tiruan di server.
+        const serverEntries = (await (await fetch(`${SUPABASE_TEST_URL}/__test/audit-log?admin=${me.id}`)).json()) as typeof auditLog;
+        const merged = [...auditLog, ...serverEntries.map((entry) => ({ ...entry, admin_name: me.name }))].sort((a, b) => a.created_at.localeCompare(b.created_at));
+        const filtered = [...merged].reverse().filter(
           (entry) =>
             (!query || [entry.target_name, entry.target_username, entry.admin_name, entry.reason].some((value) => (value ?? "").toLowerCase().includes(query))) &&
             (!body?.p_admin || entry.admin_id === body.p_admin) &&
@@ -339,7 +342,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
             (!body?.p_to || wib(entry.created_at) <= String(body.p_to))
         );
         const pageNumber = Math.max(1, Number(body?.p_page ?? 1));
-        const admins = [...new Map(auditLog.map((entry) => [entry.admin_id, { id: entry.admin_id, name: entry.admin_name }])).values()];
+        const admins = [...new Map(merged.map((entry) => [entry.admin_id, { id: entry.admin_id, name: entry.admin_name }])).values()];
         return route.fulfill(json({ total: filtered.length, page_size: 20, rows: filtered.slice((pageNumber - 1) * 20, pageNumber * 20), admins }));
       }
 

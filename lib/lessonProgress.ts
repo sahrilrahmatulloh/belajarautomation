@@ -10,7 +10,7 @@ import { CourseInProgress, getCompletedLessonCount, getStudiedCourses } from "@/
 import { useIsRealAccount, useRealProgress } from "@/lib/realProgress";
 import { useSession } from "@/lib/session";
 import { courseLessonXp } from "@/lib/xpRules";
-import { COURSES } from "@/data/courses";
+import { getCourses } from "@/lib/catalog";
 
 // Progres lesson dan XP (PRD FR-05).
 // - Akun Supabase: dari database (lib/realProgress.ts); lesson ditandai selesai lewat Server Action.
@@ -170,7 +170,7 @@ export function useCoursesInProgress(): CourseInProgress[] {
   const studied = useIsRealAccount() ? [] : getStudiedCourses();
 
   const touched = [...newByCourse].flatMap(([courseSlug, lessons]): CourseInProgress[] => {
-    const course = COURSES.find((item) => item.slug === courseSlug);
+    const course = getCourses().find((item) => item.slug === courseSlug);
     if (course?.availability !== "available") return [];
     const detail = COURSE_DETAILS.find((item) => item.courseSlug === courseSlug);
     const lastSlug = lessons[lessons.length - 1];

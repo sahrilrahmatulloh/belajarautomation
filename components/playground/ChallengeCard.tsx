@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 import ContentCover from "@/components/common/ContentCover";
-import { COURSES } from "@/data/courses";
+import { getCourses } from "@/lib/catalog";
 import { useChallengeProgress } from "@/lib/challengeAttempts";
 import { Challenge, ChallengeDifficulty } from "@/types/Challenge";
 
@@ -63,7 +63,7 @@ interface ChallengeCardProps {
 export default function ChallengeCard({ challenge }: ChallengeCardProps) {
   const type = CHALLENGE_TYPES[challenge.type];
   const TypeIcon = type.icon;
-  const course = COURSES.find((item) => item.slug === challenge.courseSlug);
+  const course = getCourses().find((item) => item.slug === challenge.courseSlug);
   const { status: statusKey, lastScore } = useChallengeProgress(challenge.slug);
   const status = STATUS[statusKey];
   const StatusIcon = status.icon;

@@ -6,6 +6,8 @@ import NetworkStatus from "@/components/common/NetworkStatus";
 import SplashScreen from "@/components/common/SplashScreen";
 import Toaster from "@/components/common/Toaster";
 import MaintenanceGate from "@/components/maintenance/MaintenanceGate";
+import CatalogProvider from "@/components/providers/CatalogProvider";
+import { getCatalogOverrides } from "@/lib/catalogServer";
 import { isProduction } from "@/lib/env";
 import { SITE_URL } from "@/lib/siteUrl";
 import { SPLASH_INIT_SCRIPT } from "@/lib/splash";
@@ -20,11 +22,14 @@ export const metadata: Metadata = {
   ...(!isProduction && { robots: { index: false, follow: false } }),
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Status katalog course dari database, dipakai komponen browser (PRD FR-16 G).
+  const catalog = await getCatalogOverrides();
+
   return (
     <html lang="id" suppressHydrationWarning>
       <head>
@@ -34,7 +39,9 @@ export default function RootLayout({
         <SplashScreen />
         <ThemeProvider>
           <TooltipProvider>
-            <MaintenanceGate>{children}</MaintenanceGate>
+            <CatalogProvider overrides={catalog}>
+              <MaintenanceGate>{children}</MaintenanceGate>
+            </CatalogProvider>
           </TooltipProvider>
           {/* Alert hasil aksi dan status koneksi, di semua halaman (PRD 4.6). */}
           <Toaster />

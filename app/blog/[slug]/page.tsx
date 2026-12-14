@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import ArticleDetailPage from "@/components/blog/ArticleDetailPage";
+import { loadCatalog } from "@/lib/catalogServer";
 import { getArticleBySlug, getArticleHeadings, getArticles, getBodyHeadings, getRelatedArticles } from "@/lib/blog";
 
 interface ArticlePageProps {
@@ -43,6 +44,8 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
 
 export default async function ArticlePage({ params }: ArticlePageProps) {
   const { slug } = await params;
+  // Ajakan ke course hanya untuk course yang tersedia di katalog (PRD FR-16 G).
+  await loadCatalog();
   const entry = await getArticleBySlug(slug);
 
   if (!entry) {

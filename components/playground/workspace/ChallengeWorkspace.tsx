@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, Clock3, Crown, GraduationCap, ListChecks } from "lucide-react";
 
 import MaintenanceStartGuard from "@/components/maintenance/MaintenanceStartGuard";
-import { COURSES } from "@/data/courses";
+import { getCourses } from "@/lib/catalog";
 import { Challenge } from "@/types/Challenge";
 import { PublicChallengeDetail } from "@/types/ChallengeDetail";
 
@@ -34,7 +34,7 @@ function Body({ slug, detail }: { slug: string; detail: PublicChallengeDetail })
 export default function ChallengeWorkspace({ challenge, detail, locked }: ChallengeWorkspaceProps) {
   const type = CHALLENGE_TYPES[challenge.type];
   const TypeIcon = type.icon;
-  const course = COURSES.find((item) => item.slug === challenge.courseSlug);
+  const course = getCourses().find((item) => item.slug === challenge.courseSlug);
   const isWide = detail.type === "bug-hunt" || detail.type === "locator";
 
   return (

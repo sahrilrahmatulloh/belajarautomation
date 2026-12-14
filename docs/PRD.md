@@ -1,9 +1,14 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.58  
+**Versi:** 2.59  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.59
+- Status katalog course (status katalog, status konten, dan tingkat akses) disimpan di database dan diubah Admin dari Katalog Belajar untuk akun sungguhan. Perubahan langsung berlaku di halaman Belajar, Roadmap, Playground, ajakan artikel, dan notifikasi "Course baru tersedia", serta tercatat di Log Aktivitas Admin (FR-16 G).
+- Aturan katalog ditegakkan di server dan database: course hanya bisa Tersedia bila sudah punya daftar lesson (dan kontennya Siap di UAT dan Production), course fondasi wajib gratis, XP materi gratis tidak boleh di bawah batas rank Master, dan course gratis tidak bisa dijadikan premium setelah ada pengguna yang mempelajarinya (FR-16 G).
+- Status roadmap dan latihan Playground di Katalog Belajar masih hanya ditampilkan; perubahannya tetap lewat file di repository (FR-16 G).
 
 ### Perubahan di Versi 2.58
 - Log Aktivitas Admin memakai data database untuk akun sungguhan: seluruh aksi Admin yang tercatat (koreksi XP, membership, peran, kesepakatan Creator, penugasan Reviewer, terbit, dan tarik konten) dengan pencarian, filter Admin, jenis aksi, dan rentang tanggal WIB. Rincian setiap aksi ditampilkan dalam kalimat (FR-16 J).
@@ -1819,7 +1824,7 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 - Admin tidak pernah melihat kata sandi pengguna dan tidak dapat mengubah status pembayaran yang berasal dari payment gateway.
 - Data historis (transaksi, XP, riwayat status) tidak dihapus; perubahan dilakukan dengan catatan koreksi.
 - Seluruh tanggal dan jam di Panel Admin, termasuk filter rentang tanggal, "hari ini", dan pengelompokan di Laporan, memakai zona waktu WIB (Asia/Jakarta).
-- Untuk akun sungguhan, Dashboard, Pengguna dan Peran (termasuk koreksi XP, membership, peran, dan kesepakatan Creator), serta Log Aktivitas Admin memakai data database di semua lingkungan, dijaga peran Admin dan verifikasi dua langkah.
+- Untuk akun sungguhan, Dashboard, Pengguna dan Peran (termasuk koreksi XP, membership, peran, dan kesepakatan Creator), Log Aktivitas Admin, serta Katalog Belajar memakai data database di semua lingkungan, dijaga peran Admin dan verifikasi dua langkah.
 - Halaman Panel Admin lainnya masih memakai data dummy dan hanya tampil di DEV (FR-15 "Tahap antarmuka dengan data dummy"); di luar DEV halaman itu menampilkan halaman informasi. Aksi yang membutuhkan backend atau payment gateway diberi keterangan "Simulasi".
 
 ### Navigasi
@@ -1886,8 +1891,11 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
   - Course `free` tidak dapat diubah menjadi `premium` setelah ada pengguna yang mempelajarinya.
   - Perubahan yang membuat total XP dari materi gratis kurang dari batas rank Master ditolak.
 - Indikator total XP dari materi gratis dibandingkan batas rank Master.
-- Daftar roadmap dan latihan Playground beserta statusnya.
-- Selama belum ada backend, sumber kebenaran katalog tetap file data di repository dan `docs/CURRICULUM.md`; perubahan di Panel Admin DEV bersifat simulasi.
+- Daftar roadmap dan latihan Playground beserta statusnya. Untuk saat ini status keduanya hanya ditampilkan dan diubah lewat file di repository.
+- Status course untuk akun sungguhan disimpan di database (tabel `course_catalog`). File data di repository menjadi data awal untuk course yang belum pernah diubah Admin dan cadangan bila database tidak bisa dihubungi; `docs/CURRICULUM.md` tetap menjadi acuan rencana kurikulum.
+- Perubahan status course langsung berlaku di seluruh situs: halaman statis disegarkan setelah Admin menyimpan, tanpa build ulang. Course yang dibuka dari "Segera hadir" mendapat tanggal tersedia hari itu (WIB) untuk notifikasi "Course baru tersedia".
+- Course hanya bisa dijadikan Tersedia bila sudah punya daftar lesson.
+- Akun demo DEV tetap memakai simulasi katalog per browser.
 - Setelah backend tersedia, sumber kebenaran katalog, isi lesson, dan soal kuis adalah database. `docs/CURRICULUM.md` tetap menjadi acuan rencana kurikulum.
 
 ### H. Pengumuman
