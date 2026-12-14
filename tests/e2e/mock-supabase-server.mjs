@@ -27,6 +27,13 @@
 // - POST /rest/v1/rpc/my_announcements  : pengumuman terkirim untuk pengguna; membership dan peran
 //   dikirim tiruan browser lewat header x-test-tier dan x-test-roles.
 //   Pengumuman dipisah per header x-test-scope agar test paralel tidak saling melihat.
+// - POST /rest/v1/rpc/maintenance_status : jadwal maintenance yang berjalan dan yang terakhir selesai
+//   (dibaca proxy Next.js dan browser). maintenance_bypass: benar bila token tiruan memuat peran admin.
+// - POST /rest/v1/rpc/admin_maintenance_windows, admin_save_maintenance, admin_cancel_maintenance,
+//   admin_end_maintenance : seperti supabase/migrations/20261218090000_maintenance.sql (peran Admin
+//   dan aal2 diperiksa tiruan browser). Pengumumannya masuk ke scope test Admin.
+// - POST /__test/maintenance-reset dan /__test/maintenance-shift : khusus test, menghapus jadwal atau
+//   memindahkan waktu mulai jadwal berjalan ke saat ini ditambah startInMs.
 // Jalankan: node tests/e2e/mock-supabase-server.mjs (otomatis lewat playwright.config.ts).
 import http from "node:http";
 
@@ -52,6 +59,9 @@ function effectiveAnnouncement(item) {
   delete row.scope;
   return due ? { ...row, status: "terkirim", sent_at: item.scheduled_at } : row;
 }
+
+// Jadwal maintenance (tabel maintenance_windows), terlama dulu.
+let maintenanceWindows = [];
 
 const ANNOUNCEMENT_TARGETS = { semua: [null], membership: ["basic", "pro", "premium"], peran: ["student", "creator", "reviewer", "admin"] };
 
@@ -243,6 +253,118 @@ const server = http.createServer(async (req, res) => {
       target_username: null,
     });
     return send(res, 200, row);
+  }
+
+  if (url.pathname === "/__test/maintenance-reset" && req.method === "POST") {
+    maintenanceWindows = [];
+    return send(res, 200, { ok: true });
+  }
+
+  if (url.pathname === "/__test/maintenance-shift" && req.method === "POST") {
+    const body = await readBody(req);
+    const current = maintenanceWindows.find((item) => item.status === "terjadwal");
+    if (!current) return send(res, 404, { message: "tidak ada jadwal" });
+    const duration = Date.parse(current.estimated_end_at) - Date.parse(current.start_at);
+    const start = Date.now() + Number(body.startInMs ?? 0);
+    current.start_at = new Date(start).toISOString();
+    current.estimated_end_at = new Date(start + duration).toISOString();
+    return send(res, 200, current);
+  }
+
+  if (url.pathname === "/rest/v1/rpc/maintenance_status") {
+    const current = maintenanceWindows.find((item) => item.status === "terjadwal");
+    const ended = maintenanceWindows.filter((item) => item.status === "selesai").at(-1);
+    return send(res, 200, {
+      current: current ? { id: current.id, start_at: current.start_at, estimated_end_at: current.estimated_end_at, prep_minutes: current.prep_minutes, message: current.message } : null,
+      last_ended: ended ? { id: ended.id, start_at: ended.start_at, ended_at: ended.ended_at } : null,
+    });
+  }
+
+  if (url.pathname === "/rest/v1/rpc/maintenance_bypass") {
+    const payload = decodeJwt(token);
+    if (!payload) return send(res, 401, { code: "42501", message: "permission denied" });
+    return send(res, 200, Array.isArray(payload.app_roles) && payload.app_roles.includes("admin"));
+  }
+
+  if (url.pathname.startsWith("/rest/v1/rpc/admin_") && url.pathname.includes("maintenance")) {
+    const payload = decodeJwt(token);
+    if (!payload) return send(res, 401, { code: "42501", message: "permission denied" });
+    const body = await readBody(req);
+    const fail = (message) => send(res, 400, { code: "P0001", message });
+    const adminName = String(req.headers["x-test-admin-name"] ?? "");
+    const scope = String(req.headers["x-test-scope"] ?? "");
+    const snapshot = (item) => ({ start_at: item.start_at, estimated_end_at: item.estimated_end_at, prep_minutes: item.prep_minutes, message: item.message, status: item.status });
+    const logMaintenance = (action, item, before) =>
+      auditLog.push({
+        id: 100000 + auditLog.length,
+        action,
+        reason: String(body.p_reason).trim(),
+        details: { maintenance_id: item.id, before, after: snapshot(item) },
+        created_at: new Date().toISOString(),
+        admin_id: payload.sub,
+        target_user: null,
+        target_name: null,
+        target_username: null,
+      });
+    const announce = () => {
+      const now = new Date().toISOString();
+      announcements.push({ id: crypto.randomUUID(), scope, title: body.p_notice_title, body: body.p_notice_body, href: "", group: "system", target_type: "semua", target_value: null, status: "terkirim", scheduled_at: null, sent_at: now, created_by: payload.sub, created_by_name: adminName, created_at: now });
+    };
+    const find = () => maintenanceWindows.find((item) => item.id === body.p_id);
+    const isActive = (item) => Date.parse(item.start_at) <= Date.now();
+
+    if (url.pathname === "/rest/v1/rpc/admin_maintenance_windows") {
+      return send(res, 200, [...maintenanceWindows].reverse());
+    }
+    if (String(body.p_reason ?? "").trim().length < 5) return fail("alasan_wajib");
+
+    if (url.pathname === "/rest/v1/rpc/admin_save_maintenance") {
+      const prep = Number(body.p_prep_minutes);
+      if (![5, 10, 20, 30, 60].includes(prep)) return fail("persiapan_tidak_valid");
+      if (!body.p_start_at) return fail("mulai_wajib");
+      if (Date.parse(body.p_start_at) < Date.now() + (prep - 1) * 60_000) return fail("mulai_terlalu_cepat");
+      if (!body.p_estimated_end_at || Date.parse(body.p_estimated_end_at) <= Date.parse(body.p_start_at)) return fail("selesai_tidak_valid");
+      const message = String(body.p_message ?? "").trim();
+      if (!message) return fail("pesan_wajib");
+      const fields = { start_at: new Date(body.p_start_at).toISOString(), estimated_end_at: new Date(body.p_estimated_end_at).toISOString(), prep_minutes: prep, message };
+      if (body.p_id) {
+        const item = find();
+        if (!item) return fail("maintenance_tidak_ditemukan");
+        if (item.status !== "terjadwal") return fail("maintenance_sudah_berakhir");
+        if (isActive(item)) return fail("maintenance_aktif");
+        const before = snapshot(item);
+        Object.assign(item, fields);
+        announce();
+        logMaintenance("maintenance_update", item, before);
+        return send(res, 200, item);
+      }
+      if (maintenanceWindows.some((item) => item.status === "terjadwal")) return fail("maintenance_sudah_dijadwalkan");
+      const item = { id: crypto.randomUUID(), ...fields, status: "terjadwal", created_by: payload.sub, created_by_name: adminName, created_at: new Date().toISOString(), ended_at: null, ended_by_name: null };
+      maintenanceWindows.push(item);
+      announce();
+      logMaintenance("maintenance_schedule", item, null);
+      return send(res, 200, item);
+    }
+
+    const item = find();
+    if (!item) return fail("maintenance_tidak_ditemukan");
+    const before = snapshot(item);
+
+    if (url.pathname === "/rest/v1/rpc/admin_cancel_maintenance") {
+      if (item.status !== "terjadwal") return fail("maintenance_sudah_berakhir");
+      if (isActive(item)) return fail("maintenance_aktif");
+      item.status = "dibatalkan";
+      announce();
+      logMaintenance("maintenance_cancel", item, before);
+      return send(res, 200, item);
+    }
+
+    if (url.pathname === "/rest/v1/rpc/admin_end_maintenance") {
+      if (item.status !== "terjadwal" || !isActive(item)) return fail("maintenance_belum_aktif");
+      Object.assign(item, { status: "selesai", ended_at: new Date().toISOString(), ended_by_name: adminName });
+      logMaintenance("maintenance_end", item, before);
+      return send(res, 200, item);
+    }
   }
 
   if (url.pathname.startsWith("/rest/v1/rpc/") && url.pathname.includes("announcement")) {

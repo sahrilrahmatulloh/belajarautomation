@@ -20,6 +20,7 @@ import {
 import { isAvailableHref } from "@/lib/notificationTarget";
 import { notify } from "@/lib/notify";
 import { useUrlFilters } from "@/lib/useUrlFilters";
+import { wibInputToIso } from "@/lib/wibInput";
 import { MembershipTier } from "@/types/Membership";
 
 import AdminList, { AdminColumn } from "../AdminList";
@@ -43,12 +44,6 @@ const ROLES = [
 type Form = Omit<AnnouncementDraft, "scheduledAt"> & { scheduledAt: string };
 const EMPTY_FORM: Form = { title: "", body: "", href: "", group: "content", targetType: "semua", targetValue: null, scheduledAt: "" };
 
-function wibToIso(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
-  const time = Date.parse(`${value}:00+07:00`);
-  return Number.isNaN(time) ? null : new Date(time).toISOString();
-}
-
 // Pemeriksaan di browser agar pesan muncul sebelum memanggil database; database tetap menegakkan
 // aturan yang sama (kecuali keberadaan halaman tujuan, yang hanya diketahui aplikasi).
 function validate(form: Form, mode: AnnouncementMode): string | null {
@@ -57,7 +52,7 @@ function validate(form: Form, mode: AnnouncementMode): string | null {
   const href = form.href.trim();
   if (href && (!href.startsWith("/") || href.startsWith("//") || !isAvailableHref(href))) return "Tautan tujuan harus halaman internal yang tersedia, mis. /learn.";
   if (mode === "jadwal") {
-    const iso = wibToIso(form.scheduledAt);
+    const iso = wibInputToIso(form.scheduledAt);
     if (!iso) return "Waktu kirim wajib diisi.";
     if (Date.parse(iso) <= Date.now()) return "Waktu kirim harus di masa depan.";
   }
@@ -123,7 +118,7 @@ export default function RealAnnouncementsPage() {
       return setError(problem);
     }
     setIsSaving(true);
-    const draft: AnnouncementDraft = { ...form, title: form.title.trim(), body: form.body.trim(), href: form.href.trim(), scheduledAt: mode === "jadwal" ? wibToIso(form.scheduledAt) : null };
+    const draft: AnnouncementDraft = { ...form, title: form.title.trim(), body: form.body.trim(), href: form.href.trim(), scheduledAt: mode === "jadwal" ? wibInputToIso(form.scheduledAt) : null };
     const result = await adminApi.saveAnnouncement(draftId, draft, mode);
     setIsSaving(false);
     setIsConfirming(false);

@@ -139,7 +139,8 @@ function sessionJson(account: MockAccount, aal: "aal1" | "aal2" = "aal1") {
   const expiresAt = Math.floor(Date.now() / 1000) + 3600;
   const accessToken = [
     base64Url({ alg: "HS256", typ: "JWT" }),
-    base64Url({ sub: account.id, email: account.email, role: "authenticated", aal, exp: expiresAt }),
+    // app_roles hanya ada di token tiruan: server tiruan memakainya untuk maintenance_bypass.
+    base64Url({ sub: account.id, email: account.email, role: "authenticated", aal, exp: expiresAt, app_roles: account.roles ?? ["student"] }),
     "tanda-tangan-uji",
   ].join(".");
   return {
@@ -300,6 +301,11 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
           target_name: target.display_name,
           target_username: target.username,
         });
+
+      // Mode Maintenance (PRD FR-16 K) disimpan di server tiruan, satu untuk semua test.
+      if (path.includes("maintenance")) {
+        return route.continue({ headers: { ...request.headers(), "x-test-scope": announcementScope, "x-test-admin-name": me.name } });
+      }
 
       // Pengumuman (PRD FR-16 H) disimpan di server tiruan; perkiraan penerima dihitung di sini.
       if (path.includes("announcement")) {
@@ -472,6 +478,9 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
         return route.fulfill(json(tierOf(person.user_id)));
       }
     }
+
+    // Status maintenance dibaca semua orang dari server tiruan (sama dengan yang dibaca proxy).
+    if (path === "/rest/v1/rpc/maintenance_status") return route.continue();
 
     // Pengumuman terkirim untuk pengguna yang login, sesuai membership dan perannya.
     if (path === "/rest/v1/rpc/my_announcements") {

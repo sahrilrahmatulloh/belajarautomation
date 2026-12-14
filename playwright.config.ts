@@ -13,6 +13,8 @@ const port = process.env.PORT ?? "3000";
 const baseURL = `http://localhost:${port}`;
 // Spec yang mengubah data bersama (artikel blog database, katalog course) berjalan setelah test lain.
 const FULL_FLOW_SPEC = /(content-full-flow|catalog-public-flow)\.spec\.ts$/;
+// Maintenance akun sungguhan menutup seluruh situs selama Aktif, jadi berjalan paling akhir, sendirian.
+const MAINTENANCE_SPEC = /maintenance-real-flow\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "tests/e2e/specs",
@@ -30,12 +32,14 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: FULL_FLOW_SPEC },
-    { name: "mobile-chromium", use: { ...devices["Pixel 7"] }, testIgnore: FULL_FLOW_SPEC },
+    { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: [FULL_FLOW_SPEC, MAINTENANCE_SPEC] },
+    { name: "mobile-chromium", use: { ...devices["Pixel 7"] }, testIgnore: [FULL_FLOW_SPEC, MAINTENANCE_SPEC] },
     // Alur konten penuh memuat artikel database di daftar /blog, jadi baru berjalan setelah test
     // lain selesai agar jumlah artikel di blog.spec tidak berubah. Jalankan sendiri dengan
     // --project=alur-konten --no-deps.
     { name: "alur-konten", use: { ...devices["Desktop Chrome"] }, testMatch: FULL_FLOW_SPEC, dependencies: ["desktop-chromium", "mobile-chromium"] },
+    // Jalankan sendiri dengan --project=maintenance --no-deps.
+    { name: "maintenance", use: { ...devices["Desktop Chrome"] }, testMatch: MAINTENANCE_SPEC, fullyParallel: false, dependencies: ["alur-konten"] },
   ],
   webServer: [
     {
@@ -55,6 +59,8 @@ export default defineConfig({
         NEXT_PUBLIC_SUPABASE_URL: SUPABASE_TEST_URL,
         NEXT_PUBLIC_SUPABASE_ANON_KEY: SUPABASE_TEST_KEY,
         SUPABASE_SERVICE_ROLE_KEY: SUPABASE_TEST_SERVICE_ROLE_KEY,
+        // Proxy membaca status maintenance setiap permintaan, agar test tidak menunggu cache.
+        MAINTENANCE_STATUS_TTL_MS: "0",
       },
       reuseExistingServer: !isCI,
       // Waktu mencakup next build.

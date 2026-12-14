@@ -1,9 +1,15 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.60  
+**Versi:** 2.61  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.61
+- Mode Maintenance memakai database untuk akun sungguhan: Admin menjadwalkan (waktu WIB), mengubah, membatalkan, dan mengakhiri maintenance dengan alasan wajib, tercatat di Log Aktivitas Admin. Tanpa tombol simulasi; tahap berjalan mengikuti waktu sungguhan (FR-16 K).
+- Status maintenance diperiksa di server: selama Aktif, semua halaman selain login dan halaman maintenance dijawab 503 dengan perkiraan waktu kembali, kecuali untuk Admin. Pengguna selain Admin yang mencoba masuk ditolak dengan pesan maintenance (FR-16 K, 8.3).
+- Menjadwalkan, mengubah, dan membatalkan maintenance mengirim pengumuman grup Akun dan sistem ke semua pengguna lewat database (4.4).
+- Banner, popup, dan hitung mundur maintenance untuk tamu dan akun sungguhan membaca status dari database. Akun demo DEV tetap memakai simulasi per browser (FR-16 K).
 
 ### Perubahan di Versi 2.60
 - Pengumuman memakai database untuk akun sungguhan: Admin menyimpan draf, mengirim sekarang, menjadwalkan (waktu WIB), dan membatalkan jadwal; setiap aksi tercatat di Log Aktivitas Admin. Perkiraan penerima dihitung dari akun aktif sesuai target (FR-16 H).
@@ -1829,7 +1835,7 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 - Admin tidak pernah melihat kata sandi pengguna dan tidak dapat mengubah status pembayaran yang berasal dari payment gateway.
 - Data historis (transaksi, XP, riwayat status) tidak dihapus; perubahan dilakukan dengan catatan koreksi.
 - Seluruh tanggal dan jam di Panel Admin, termasuk filter rentang tanggal, "hari ini", dan pengelompokan di Laporan, memakai zona waktu WIB (Asia/Jakarta).
-- Untuk akun sungguhan, Dashboard, Pengguna dan Peran (termasuk koreksi XP, membership, peran, dan kesepakatan Creator), Log Aktivitas Admin, Katalog Belajar, serta Pengumuman memakai data database di semua lingkungan, dijaga peran Admin dan verifikasi dua langkah.
+- Untuk akun sungguhan, Dashboard, Pengguna dan Peran (termasuk koreksi XP, membership, peran, dan kesepakatan Creator), Log Aktivitas Admin, Katalog Belajar, Pengumuman, serta Mode Maintenance memakai data database di semua lingkungan, dijaga peran Admin dan verifikasi dua langkah.
 - Halaman Panel Admin lainnya masih memakai data dummy dan hanya tampil di DEV (FR-15 "Tahap antarmuka dengan data dummy"); di luar DEV halaman itu menampilkan halaman informasi. Aksi yang membutuhkan backend atau payment gateway diberi keterangan "Simulasi".
 
 ### Navigasi
@@ -1963,10 +1969,13 @@ Menutup situs sementara untuk perbaikan tanpa membuat pengguna kehilangan pekerj
 - Halaman maintenance menyebut pekerjaan yang tersimpan, mis. "Jawabanmu sampai soal 7 tersimpan."
 - Draf Creator disimpan otomatis sebelum maintenance Aktif; perubahan yang belum terkirim dikirim setelah situs kembali.
 
-**Tahap data dummy**
-- Dibangun sekarang sebagai simulasi DEV seperti bagian Panel Admin lainnya: status maintenance tersimpan per browser, sehingga Admin dan pengguna dicoba di browser yang sama.
+**Penerapan**
+- Akun sungguhan dan tamu: jadwal di database. Waktu pada isian Admin memakai WIB. Tahap berjalan mengikuti waktu sungguhan, tanpa tombol simulasi.
+- Status diperiksa di server untuk setiap permintaan, disimpan sebentar (paling lama 15 detik) agar tidak membebani database. Karena itu perubahan jadwal oleh Admin, termasuk mengakhiri maintenance, paling lambat terlihat di server setelah 15 detik.
+- Admin dikenali dari perannya, tanpa syarat verifikasi dua langkah, agar tetap bisa masuk dan memverifikasi kode authenticator selama Aktif. Aksi Admin tetap membutuhkan verifikasi dua langkah.
+- Akun demo DEV tetap memakai simulasi per browser, sehingga Admin dan pengguna dicoba di browser yang sama. Tamu di DEV memakai simulasi browser itu bila ada.
 - Perlindungan kuis diterapkan saat format kuis dibangun; sebelum itu berlaku untuk latihan Playground dan draf Creator.
-- Pemeriksaan status di server, kode 503, dan antrean kiriman ke server menunggu backend.
+- Jawaban yang dikirim saat Aktif masih disimpan di perangkat lalu dikirim ulang; antrean kiriman di server belum ada.
 
 ### L. Profil dan Pengaturan Admin
 Di mode Admin, akun bekerja sebagai petugas, bukan pelajar, sehingga profil dan pengaturannya dipisah dari profil pelajar (FR-13). Profil pelajar, avatar, XP, dan rank tetap ada di Mode Belajar.
@@ -2076,7 +2085,7 @@ Notifikasi akun sungguhan dibuat dari aktivitasnya di database, sehingga sama di
 | Pembayaran berhasil, gagal, atau tertunda; kredit terpakai | Pembeli | Sesuai status | Transaksi | Detail transaksi | Fase 5 (Midtrans) |
 | Syarat achievement terpenuhi | Pengguna | Achievement diperoleh (nama achievement) | Progres belajar | Profil, tab Pencapaian | Tersedia |
 | Admin mengirim pengumuman | Sesuai target | Judul pengumuman | Sesuai pilihan Admin | Modal atau tautan | Tersedia |
-| Admin menjadwalkan, mengubah, atau membatalkan maintenance | Semua | Jadwal maintenance, Maintenance dibatalkan | Akun dan sistem | Modal | Fase 7; sebelumnya simulasi di browser Admin |
+| Admin menjadwalkan, mengubah, atau membatalkan maintenance | Semua | Jadwal maintenance, Jadwal maintenance diubah, Maintenance dibatalkan | Akun dan sistem | Modal | Tersedia |
 | Notifikasi peran (Creator, Reviewer, Admin) | Sesuai peran | Lihat FR-15 | Khusus role | Halaman kerja peran | Tersedia di DEV |
 
 - Notifikasi akun sungguhan dibuat ulang dari tabel yang sudah ada (riwayat XP, membership, peran, profil, riwayat status konten, dan pengumuman Admin), tanpa tabel notifikasi. Status dibaca dan preferensi masih per browser sampai tabel `notifications` tersedia di Fase 7.

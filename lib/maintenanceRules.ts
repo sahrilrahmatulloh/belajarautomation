@@ -46,6 +46,15 @@ export function maintenanceAnnouncementBody(window: Pick<MaintenanceWindow, "sta
   return `Situs tidak dapat diakses mulai ${formatMaintenanceTime(window.startAt)} sampai sekitar ${formatMaintenanceTime(window.estimatedEndAt)}. ${window.message}`;
 }
 
+// Judul dan isi pengumuman otomatis saat jadwal dibuat, diubah, atau dibatalkan (PRD FR-16 K).
+export function maintenanceScheduleNotice(window: Pick<MaintenanceWindow, "startAt" | "estimatedEndAt" | "message">, isUpdate: boolean) {
+  return { title: isUpdate ? "Jadwal maintenance diubah" : "Jadwal maintenance", body: maintenanceAnnouncementBody(window) };
+}
+
+export function maintenanceCancelNotice(window: Pick<MaintenanceWindow, "startAt">) {
+  return { title: "Maintenance dibatalkan", body: `Maintenance yang dijadwalkan ${formatMaintenanceTime(window.startAt)} dibatalkan. Situs tetap dapat digunakan seperti biasa.` };
+}
+
 // Pesan untuk pengguna yang mencoba masuk selama maintenance Aktif: alasan dan perkiraan selesai.
 export function maintenanceLoginNotice(window: Pick<MaintenanceWindow, "estimatedEndAt" | "message">) {
   return `Mohon maaf, belajarautomation.com sedang dalam maintenance. ${window.message} Perkiraan selesai ${formatMaintenanceTime(window.estimatedEndAt)}. Silakan masuk kembali setelah maintenance selesai.`;

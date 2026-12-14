@@ -11,8 +11,8 @@ import { ContentRepository, ContentRuleError } from "./repository";
 
 // Repository alur konten untuk akun sungguhan (Panduan Backend Konten B5). Data dibaca dari tabel
 // yang dijaga RLS, dan semua perubahan lewat fungsi database (RPC) yang memeriksa peran, pemilik,
-// dan status. Bagian yang belum punya backend (transaksi, produk, pengumuman, maintenance, dan
-// lainnya) tetap memakai repository dummy (Panduan B9).
+// dan status. Bagian yang belum punya backend (transaksi, produk, dan lainnya) tetap memakai
+// repository dummy (Panduan B9). Pengumuman dan maintenance akun sungguhan memakai lib/adminApi.ts.
 
 export const CONTENT_IMAGE_BUCKET = "content-images";
 
