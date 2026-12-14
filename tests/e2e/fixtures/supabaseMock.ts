@@ -381,6 +381,16 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
             memberships: { pro: tiers.filter((tier) => tier === "pro").length, premium: tiers.filter((tier) => tier === "premium").length },
             total_xp: totals.reduce((sum, xp) => sum + xp, 0),
             flagged_accounts: new Set(moderationFlags.filter((flag) => flag.status === "terbuka").map((flag) => flag.userId)).size,
+            ...(() => {
+              const current = content.state.contents.filter((row) => !row.superseded_at);
+              const count = (status: string) => current.filter((row) => row.status === status).length;
+              const waiting = current.filter((row) => row.status === "menunggu-review");
+              return {
+                content_by_status: { draf: count("draf"), "menunggu-review": waiting.length, "perlu-revisi": count("perlu-revisi"), disetujui: count("disetujui"), terbit: count("terbit") },
+                unassigned_review: waiting.filter((row) => !row.reviewer_id).length,
+                long_waiting_review: waiting.filter((row) => row.submitted_at && Date.now() - Date.parse(row.submitted_at) >= 4 * 86_400_000).length,
+              };
+            })(),
             rank_counts: rankCounts,
             recent_actions: [...corrections.entries()].flatMap(([userId, items]) =>
               items.map((item) => ({ action: "xp_correction", reason: item.reason, created_at: item.created_at, target_name: find(userId)?.display_name ?? null, admin_name: me.name }))

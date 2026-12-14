@@ -36,6 +36,8 @@ type QueueFilter = "" | "ditugaskan" | "belum";
 // hasil dan keputusan review per minggu, aktivitas terakhir, serta checklist panduan.
 export default function ReviewerDashboard() {
   const session = useSession();
+  // Akun sungguhan bisa mereview di semua lingkungan; akun demo hanya di DEV.
+  const isReal = session?.source === "supabase";
   const router = useRouter();
   const { userId, data } = useReviewerData();
   const [filter, setFilter] = useState<QueueFilter>("");
@@ -145,7 +147,7 @@ export default function ReviewerDashboard() {
                         {!isMine && <span className="rounded-full bg-brand-blue/10 px-2 py-0.5 font-semibold text-brand-blue">Belum ditugaskan</span>}
                       </p>
                     </div>
-                    {!isDev ? (
+                    {!isDev && !isReal ? (
                       <ComingSoonButton label="Mulai Review" variant="outline" size="sm" ariaLabel={`Mulai review ${content.judul}`} />
                     ) : isMine ? (
                       <Link

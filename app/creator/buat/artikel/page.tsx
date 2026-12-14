@@ -1,19 +1,26 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { FilePlus2 } from "lucide-react";
 
+import CreatorGuidePage from "@/components/creator/CreatorGuidePage";
 import ArticleEditor from "@/components/creator/studio/ArticleEditor";
 import DashboardLayout from "@/components/layout/DashboardLayout";
+import RealAccountSwitch from "@/components/roles/RealAccountSwitch";
 import { isDev } from "@/lib/env";
 
-// Hanya di DEV (PRD FR-15).
+// Akun sungguhan memakai database di semua lingkungan. Akun demo: data dummy hanya di DEV, di luar
+// DEV halaman informasi (PRD FR-15).
 export default function Page() {
-  if (!isDev) notFound();
+  const editor = (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Memuat editor...</p>}>
+      <ArticleEditor />
+    </Suspense>
+  );
 
   return (
     <DashboardLayout>
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Memuat editor...</p>}>
-        <ArticleEditor />
-      </Suspense>
+      <RealAccountSwitch real={editor}>
+        {isDev ? editor : <CreatorGuidePage title="Buat Konten" description="Tulis artikel baru di Google Docs memakai template resmi." icon={FilePlus2} />}
+      </RealAccountSwitch>
     </DashboardLayout>
   );
 }

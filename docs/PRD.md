@@ -1,9 +1,14 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.65  
+**Versi:** 2.68  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.68
+- Halaman Creator (Buat Konten, Konten Saya, Catatan Revisi), Reviewer (Antrean, Review, Riwayat), dan Semua Konten Admin tersedia untuk akun sungguhan di semua lingkungan, memakai database. Akun demo tetap memakai data dummy di DEV dan halaman informasi di luar DEV (FR-15, FR-16).
+- Dashboard Admin akun sungguhan: Konten per Status dan Perlu Perhatian (belum ditugaskan, menunggu lebih dari 3 hari) dari database dan dapat diklik menuju Semua Konten yang terfilter. Hanya Transaksi yang masih berlabel "Data contoh" (FR-16 A).
+- Keterangan "Simulasi" saat menerbitkan konten hanya tampil untuk akun demo; akun sungguhan menerbitkan ke blog dari database (FR-16).
 
 ### Perubahan di Versi 2.65
 - Status dibaca dan preferensi notifikasi akun sungguhan disimpan di akun (database), sehingga berlaku di semua perangkat. Status dibaca dan preferensi yang sudah ada di browser dipindahkan ke akun saat pertama masuk. Akun demo tetap menyimpannya di browser (4.4).
@@ -1762,7 +1767,7 @@ Isi course, lesson, soal kuis, dan artikel disimpan di database (Bagian 6.3). Al
 ### Tahap antarmuka dengan data dummy
 Agar alur ketiga peran dapat dicoba dan diuji sebelum backend tersedia, seluruh antarmuka Creator, Reviewer, dan Admin dibangun sekarang dengan data dummy.
 
-- Antarmuka lengkap hanya tampil di lingkungan DEV. UAT dan Production tetap menampilkan halaman informasi alur Google Docs sampai backend tersedia.
+- Antarmuka dengan data dummy hanya tampil di lingkungan DEV untuk akun demo; di luar DEV akun demo melihat halaman informasi alur Google Docs. Akun sungguhan memakai database di semua lingkungan.
 - Data dummy konten, catatan, dan riwayat status dipusatkan di `data/dummy/` dan dapat direset dari DEV.
 - Akses data melalui satu lapisan repository (antarmuka) agar implementasi dummy dapat diganti Supabase tanpa mengubah komponen halaman.
 - Aksi yang membutuhkan backend (menerbitkan ke blog publik, unggah gambar permanen) disimulasikan dan diberi keterangan "Simulasi" di DEV.
@@ -1857,7 +1862,7 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 - Admin tidak pernah melihat kata sandi pengguna dan tidak dapat mengubah status pembayaran yang berasal dari payment gateway.
 - Data historis (transaksi, XP, riwayat status) tidak dihapus; perubahan dilakukan dengan catatan koreksi.
 - Seluruh tanggal dan jam di Panel Admin, termasuk filter rentang tanggal, "hari ini", dan pengelompokan di Laporan, memakai zona waktu WIB (Asia/Jakarta).
-- Untuk akun sungguhan, Dashboard, Pengguna dan Peran (termasuk koreksi XP, membership, peran, dan kesepakatan Creator), Log Aktivitas Admin, Katalog Belajar, Moderasi, Pengumuman, Laporan, serta Mode Maintenance memakai data database di semua lingkungan, dijaga peran Admin dan verifikasi dua langkah.
+- Untuk akun sungguhan, Dashboard, Semua Konten, Pengguna dan Peran (termasuk koreksi XP, membership, peran, dan kesepakatan Creator), Log Aktivitas Admin, Katalog Belajar, Moderasi, Pengumuman, Laporan, serta Mode Maintenance memakai data database di semua lingkungan, dijaga peran Admin dan verifikasi dua langkah.
 - Halaman Panel Admin lainnya masih memakai data dummy dan hanya tampil di DEV (FR-15 "Tahap antarmuka dengan data dummy"); di luar DEV halaman itu menampilkan halaman informasi. Aksi yang membutuhkan backend atau payment gateway diberi keterangan "Simulasi".
 
 ### Navigasi

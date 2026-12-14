@@ -103,7 +103,10 @@ function HistoryDialog({ content, events, users, onClose }: { content: ContentIt
 // Semua Konten (PRD FR-16 B). Filter tersimpan di alamat, agar angka di Ringkasan dan notifikasi
 // bisa menautkan daftar yang sudah tersaring.
 export default function AllContentsPage() {
-  const userId = useSession()?.userId ?? "";
+  const session = useSession();
+  const userId = session?.userId ?? "";
+  // Akun sungguhan menerbitkan ke blog dari database; akun demo hanya simulasi.
+  const isReal = session?.source === "supabase";
   // Nama Creator dan Reviewer dari listContentPeople, karena akun sungguhan tidak membaca semua
   // profil lewat daftar pengguna dummy.
   const data = useContentData("admin-semua-konten", async (repository) => {
@@ -266,9 +269,11 @@ export default function AllContentsPage() {
           onConfirm={() => void publish()}
           onClose={() => setDialog(null)}
         >
-          <p role="note" className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
-            Simulasi — di tahap ini artikel diterbitkan lewat PR (docs/CONTENT_GUIDE.md).
-          </p>
+          {!isReal && (
+            <p role="note" className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
+              Simulasi — di tahap ini artikel diterbitkan lewat PR (docs/CONTENT_GUIDE.md).
+            </p>
+          )}
         </ConfirmDialog>
       )}
       {dialog?.kind === "tarik" && (

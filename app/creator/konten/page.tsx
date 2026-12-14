@@ -4,24 +4,32 @@ import { FileText } from "lucide-react";
 import CreatorGuidePage from "@/components/creator/CreatorGuidePage";
 import ContentsPage from "@/components/creator/studio/ContentsPage";
 import DashboardLayout from "@/components/layout/DashboardLayout";
+import RealAccountSwitch from "@/components/roles/RealAccountSwitch";
 import { isDev } from "@/lib/env";
 
-// Antarmuka dengan data dummy hanya di DEV. Di luar DEV tetap halaman informasi (PRD FR-15).
+// Akun sungguhan memakai database di semua lingkungan. Akun demo: data dummy hanya di DEV, di luar
+// DEV halaman informasi (PRD FR-15).
 export default function Page() {
+  // Filter status dibaca dari alamat (useSearchParams), jadi butuh Suspense saat prerender.
+  const contents = (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Memuat konten...</p>}>
+      <ContentsPage />
+    </Suspense>
+  );
+
   return (
     <DashboardLayout>
-      {isDev ? (
-        // Filter status dibaca dari alamat (useSearchParams), jadi butuh Suspense saat prerender.
-        <Suspense fallback={<p className="text-sm text-muted-foreground">Memuat konten...</p>}>
-          <ContentsPage />
-        </Suspense>
-      ) : (
-        <CreatorGuidePage
-          title="Konten Saya"
-          description="Simpan dan pantau tulisanmu di dokumen Google Docs milikmu."
-          icon={FileText}
-        />
-      )}
+      <RealAccountSwitch real={contents}>
+        {isDev ? (
+          contents
+        ) : (
+          <CreatorGuidePage
+            title="Konten Saya"
+            description="Simpan dan pantau tulisanmu di dokumen Google Docs milikmu."
+            icon={FileText}
+          />
+        )}
+      </RealAccountSwitch>
     </DashboardLayout>
   );
 }
