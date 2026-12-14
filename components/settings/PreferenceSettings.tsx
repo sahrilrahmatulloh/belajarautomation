@@ -9,6 +9,7 @@ import {
   notificationPreferenceActions,
   useNotificationPreferences,
 } from "@/lib/notificationPreferences";
+import { useSession } from "@/lib/session";
 import { getVisibleNotificationGroups, useViewMode } from "@/lib/viewMode";
 
 const GROUP_DESCRIPTIONS = {
@@ -85,6 +86,8 @@ function PreferenceSwitch({
 export default function PreferenceSettings() {
   const { isRoleMode } = useViewMode();
   const { mutedGroups, email } = useNotificationPreferences();
+  // Akun sungguhan menyimpan preferensi di database (PRD 4.4); akun demo di browser.
+  const isReal = useSession()?.source === "supabase";
 
   // Kelompok mengikuti mode aktif (PRD FR-15).
   const visibleGroups = getVisibleNotificationGroups(isRoleMode);
@@ -99,7 +102,7 @@ export default function PreferenceSettings() {
         Pilih kabar yang ingin tampil di lonceng dan halaman notifikasi.
       </p>
       <p className="mt-2 text-xs text-muted-foreground">
-        Preferensi tersimpan di browser ini dan belum tersimpan permanen ke akun.
+        {isReal ? "Preferensi tersimpan di akunmu dan berlaku di semua perangkat." : "Preferensi tersimpan di browser ini dan belum tersimpan permanen ke akun."}
       </p>
 
       <div className="mt-6 divide-y divide-border">

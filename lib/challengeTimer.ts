@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } fro
 
 import { useMaintenance } from "@/components/maintenance/useMaintenance";
 import { hasChallengeDraft, useAccountKey } from "@/lib/challengeDrafts";
+import { activeChallengeAccount, loadedChallengeAccount, subscribeChallengeAccount, writeAccountTimer } from "@/lib/challengeSessionState";
 import { notify } from "@/lib/notify";
 import { ChallengeType } from "@/types/Challenge";
 
@@ -17,7 +18,8 @@ export const CHALLENGE_TIME_LIMIT_MINUTES: Record<ChallengeType, number> = {
 };
 
 // Waktu mulai per akun dan per latihan, agar memuat ulang halaman tidak mengulang waktu.
-// Disimpan di browser; nantinya di backend bersama sesi pengerjaan (PRD 7.5).
+// Akun sungguhan menyimpannya di database bersama draf (lib/challengeSessionState.ts, PRD 7.5);
+// akun demo dan tamu di browser.
 const STORAGE_KEY = "belajarautomation-challenge-timers";
 type Timers = Record<string, Record<string, number>>;
 const EMPTY: Timers = {};
@@ -25,7 +27,7 @@ const EMPTY: Timers = {};
 let cache: Timers | null = null;
 const listeners = new Set<() => void>();
 
-function getSnapshot(): Timers {
+function getLocalSnapshot(): Timers {
   if (cache === null) {
     try {
       const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
@@ -37,19 +39,42 @@ function getSnapshot(): Timers {
   return cache;
 }
 
+// Waktu akun sungguhan dari database menggantikan milik akun itu di browser.
+let merged: { local: Timers; account: Record<string, number>; key: string; value: Timers } | null = null;
+
+function getSnapshot(): Timers {
+  const local = getLocalSnapshot();
+  const active = activeChallengeAccount();
+  if (!active) return local;
+  const { key, timers: account } = active;
+  if (merged?.local !== local || merged.account !== account || merged.key !== key) {
+    merged = { local, account, key, value: { ...local, [key]: account } };
+  }
+  return merged.value;
+}
+
+export function readLocalChallengeTimers(key: string) {
+  return getLocalSnapshot()[key] ?? {};
+}
+
+export function removeLocalChallengeTimers(key: string) {
+  const all = getLocalSnapshot();
+  if (!all[key]) return;
+  const next = { ...all };
+  delete next[key];
+  saveLocal(next);
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
+  const unsubscribeAccount = subscribeChallengeAccount(listener);
   return () => {
     listeners.delete(listener);
+    unsubscribeAccount();
   };
 }
 
-function setStartedAt(account: string, slug: string, startedAt: number | null) {
-  const all = getSnapshot();
-  const own = { ...(all[account] ?? {}) };
-  if (startedAt === null) delete own[slug];
-  else own[slug] = startedAt;
-  const next = { ...all, [account]: own };
+function saveLocal(next: Timers) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
@@ -57,6 +82,18 @@ function setStartedAt(account: string, slug: string, startedAt: number | null) {
   }
   cache = next;
   listeners.forEach((listener) => listener());
+}
+
+function setStartedAt(account: string, slug: string, startedAt: number | null) {
+  if (loadedChallengeAccount(account)) {
+    writeAccountTimer(slug, startedAt);
+    return;
+  }
+  const all = getLocalSnapshot();
+  const own = { ...(all[account] ?? {}) };
+  if (startedAt === null) delete own[slug];
+  else own[slug] = startedAt;
+  saveLocal({ ...all, [account]: own });
 }
 
 const overlap = (startA: number, endA: number, startB: number, endB: number) =>

@@ -9,6 +9,14 @@
 - Leaderboard akun sungguhan dibaca dari snapshot yang diperbarui paling lama setiap 5 menit, bukan mengurutkan seluruh pengguna setiap kali dibuka. Hanya 50 teratas yang dikirim ke browser; posisi pengguna di luar 50 besar dan jumlah peserta diambil dari snapshot (FR-06, 7.9, 8.2).
 - XP dan posisi pengguna sendiri memakai XP terbarunya. Nama, avatar, dan akun yang disembunyikan Admin langsung berlaku; XP peserta lain mengikuti snapshot berikutnya (FR-06).
 
+### Perubahan di Versi 2.66
+- Jawaban latihan yang belum dikirim dan waktu mulai pengerjaan akun sungguhan disimpan di akun (database), sehingga pengerjaan bisa dilanjutkan di perangkat lain dengan sisa waktu yang sama. Draf dan waktu yang sudah ada di browser dipindahkan ke akun saat masuk. Akun demo dan tamu tetap menyimpannya di browser (FR-04, FR-16 K, 7.5).
+
+### Perubahan di Versi 2.65
+- Status dibaca dan preferensi notifikasi akun sungguhan disimpan di akun (database), sehingga berlaku di semua perangkat. Status dibaca dan preferensi yang sudah ada di browser dipindahkan ke akun saat pertama masuk. Akun demo tetap menyimpannya di browser (4.4).
+- Pilihan notifikasi di Pengaturan Creator, Reviewer, dan Admin akun sungguhan juga tersimpan di akun (FR-15).
+- Notifikasi peran (Creator, Reviewer, Admin) aktif untuk akun sungguhan, dibaca dari riwayat status konten di database (4.4, FR-15).
+
 ### Perubahan di Versi 2.64
 - Dashboard Admin akun sungguhan menampilkan jumlah akun yang ditandai Moderasi dan masih perlu ditinjau, dari database, dengan tautan ke Moderasi (FR-16 A).
 - Notifikasi Admin "Akun ditandai Moderasi" aktif untuk akun sungguhan: satu per penandaan yang masih terbuka, dan hilang setelah diabaikan atau ditangani (4.4, FR-16 D).
@@ -792,6 +800,7 @@ Ketentuan:
 | Locator Challenge | 30 menit |
 
 - Waktu mulai berjalan saat halaman latihan dibuka dan tetap berjalan bila halaman dimuat ulang atau ditinggalkan.
+- Untuk akun sungguhan, waktu mulai dan jawaban yang belum dikirim tersimpan di akun, sehingga pengerjaan bisa dilanjutkan di perangkat lain dengan sisa waktu yang sama. Draf yang tidak berubah lebih dari 30 hari dihapus.
 - Sisa waktu ditampilkan dalam format menit:detik, menempel di bagian atas saat halaman digulir. Satu menit terakhir ditandai warna merah dan alert "Sisa waktu 1 menit."
 - Saat waktu habis, jawaban yang sudah diisi langsung dikirim dan dinilai seperti biasa, disertai alert "Waktu habis. Jawabanmu dikirim otomatis."
   - Kuis: soal yang belum dijawab dihitung salah dan tampil "Tidak dijawab" di pembahasan.
@@ -1831,7 +1840,7 @@ Dashboard, Semua Konten (tugaskan reviewer, terbitkan, tarik), dan Kelola Peran 
 - Reviewer: konten baru ditugaskan kepadanya, kiriman ulang dari konten yang pernah ia review, dan konten baru di antrean yang belum ditugaskan.
 - Admin: konten baru menunggu review yang belum ditugaskan, konten baru Disetujui dan siap diterbitkan, serta review yang menunggu lebih dari 3 hari. Notifikasi Admin hanya tampil selama kontennya masih perlu ditindaklanjuti.
 - Admin juga menerima "Akun ditandai Moderasi", satu per penandaan yang masih terbuka; notifikasi hilang setelah penandaan diabaikan atau ditangani. Untuk akun sungguhan dibaca dari database.
-- Setiap jenis dapat dimatikan di Pengaturan peran masing-masing. Notifikasi peran tampil di lingkungan yang menyediakan halaman kerja peran (saat ini DEV).
+- Setiap jenis dapat dimatikan di Pengaturan peran masing-masing; untuk akun sungguhan pilihan ini tersimpan di akun. Notifikasi peran akun sungguhan dibaca dari riwayat status konten di database.
 
 **Fase berikutnya**
 - Riwayat versi dan perbandingan antarversi.
@@ -1993,7 +2002,7 @@ Menutup situs sementara untuk perbaikan tanpa membuat pengguna kehilangan pekerj
 - Halaman yang tertutup dijawab server dengan kode 503 beserta perkiraan waktu kembali, agar mesin pencari menganggap penutupan bersifat sementara.
 
 **Perlindungan pekerjaan pengguna**
-- Jawaban kuis dan latihan tersimpan setiap kali satu soal dijawab, bukan hanya saat dikirim.
+- Jawaban kuis dan latihan tersimpan setiap kali satu soal dijawab, bukan hanya saat dikirim. Untuk akun sungguhan tersimpan di akun (database); akun demo dan tamu di browser.
 - Jawaban yang dikirim saat maintenance Aktif disimpan di perangkat dan dikirim otomatis setelah maintenance selesai, dengan pesan "Jawabanmu aman dan akan dikirim setelah maintenance selesai."
 - Batas waktu kuis berhenti selama maintenance; sisa waktu tetap sama saat dilanjutkan.
 - Percobaan yang terpotong maintenance tidak dihitung sebagai percobaan, tidak tercatat gagal, dan tidak mengurangi XP.
@@ -2032,7 +2041,7 @@ Di mode Admin, akun bekerja sebagai petugas, bukan pelajar, sehingga profil dan 
 | Tampilan | Mode terang, gelap, atau mengikuti sistem |
 
 - Pengaturan khusus pelajar tidak ditampilkan: privasi profil publik, preferensi belajar, kustomisasi avatar, dan hapus akun. Akun Admin tidak dapat menghapus dirinya sendiri.
-- Akun demo DEV melihat seluruh bagian, tetapi aksi yang membutuhkan backend (nama, password, verifikasi dua langkah, keluar dari semua perangkat) tidak dapat dijalankan dan diberi keterangan. Pilihan notifikasi tersimpan per browser sampai backend tersedia.
+- Akun demo DEV melihat seluruh bagian, tetapi aksi yang membutuhkan backend (nama, password, verifikasi dua langkah, keluar dari semua perangkat) tidak dapat dijalankan dan diberi keterangan. Pilihan notifikasi akun demo tersimpan per browser; akun sungguhan menyimpannya di akun.
 
 ---
 
@@ -2118,9 +2127,9 @@ Notifikasi akun sungguhan dibuat dari aktivitasnya di database, sehingga sama di
 | Syarat achievement terpenuhi | Pengguna | Achievement diperoleh (nama achievement) | Progres belajar | Profil, tab Pencapaian | Tersedia |
 | Admin mengirim pengumuman | Sesuai target | Judul pengumuman | Sesuai pilihan Admin | Modal atau tautan | Tersedia |
 | Admin menjadwalkan, mengubah, atau membatalkan maintenance | Semua | Jadwal maintenance, Jadwal maintenance diubah, Maintenance dibatalkan | Akun dan sistem | Modal | Tersedia |
-| Notifikasi peran (Creator, Reviewer, Admin) | Sesuai peran | Lihat FR-15 | Khusus role | Halaman kerja peran | Tersedia di DEV |
+| Notifikasi peran (Creator, Reviewer, Admin) | Sesuai peran | Lihat FR-15 | Khusus role | Halaman kerja peran | Tersedia |
 
-- Notifikasi akun sungguhan dibuat ulang dari tabel yang sudah ada (riwayat XP, membership, peran, profil, riwayat status konten, dan pengumuman Admin), tanpa tabel notifikasi. Status dibaca dan preferensi masih per browser sampai tabel `notifications` tersedia di Fase 7.
+- Notifikasi akun sungguhan dibuat ulang dari tabel yang sudah ada (riwayat XP, membership, peran, profil, riwayat status konten, dan pengumuman Admin), tanpa tabel notifikasi. Status dibaca dan preferensi notifikasi tersimpan di akun (database); akun demo menyimpannya per browser.
 - Tanggal rilis course dan latihan diisi di data katalog saat konten dibuka (`releasedAt`, format YYYY-MM-DD). Konten awal tidak perlu diisi.
 
 Notifikasi mengikuti mode aktif (FR-15): di mode peran hanya tampil notifikasi Khusus role serta Akun dan sistem; kelompok lain tampil di Mode Belajar.
@@ -2181,7 +2190,8 @@ Klik notifikasi menandainya sebagai dibaca dan langsung membuka halaman terkait:
 
 ### Penyimpanan
 - Notifikasi berusia lebih dari 90 hari dihapus otomatis. Sebelum tabel notifikasi tersedia, notifikasi akun sungguhan yang lebih dari 90 hari tidak ditampilkan.
-- Status dibaca tersimpan per pengguna di backend (Fase 7). Sampai saat itu disimpan per browser.
+- Status dibaca dan preferensi tersimpan per pengguna di database dan berlaku di semua perangkat. Status dibaca yang lebih dari 120 hari dihapus. Akun demo menyimpannya per browser.
+- Saat masuk, status dibaca yang sudah ada di browser ditambahkan ke akun. Preferensi di browser dipindahkan ke akun hanya bila akun belum punya preferensi.
 
 ## 4.5 Masuk dan Daftar
 
