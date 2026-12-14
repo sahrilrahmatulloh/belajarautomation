@@ -15,6 +15,12 @@
 // - POST /__test/xp-transaction         : khusus test, menambah baris riwayat XP (mis. koreksi Admin).
 // - POST /rest/v1/rpc/get_achievement_data : riwayat lesson, percobaan, dan XP milik pengguna dari token.
 // - POST /__test/history                : khusus test, menambah riwayat lesson dan percobaan bertanggal.
+// - GET  /rest/v1/course_catalog        : status katalog course yang diubah Admin (dibaca tamu).
+// - POST /rest/v1/rpc/admin_set_course_catalog : service role saja; logika seperti
+//   supabase/migrations/20261216090000_course_catalog.sql (tanpa pemeriksaan peran, yang sudah
+//   dilakukan Server Action lewat has_role).
+// - GET  /__test/audit-log?admin=<id>   : khusus test, log Admin yang dicatat fungsi di atas, untuk
+//   digabung dengan log di tiruan browser (tests/e2e/fixtures/supabaseMock.ts).
 // Jalankan: node tests/e2e/mock-supabase-server.mjs (otomatis lewat playwright.config.ts).
 import http from "node:http";
 
@@ -26,6 +32,10 @@ const users = new Map();
 let nextTransactionId = 1;
 // Artikel terbit di view published_articles, per slug.
 const publishedArticles = new Map();
+// Status katalog course per slug (tabel course_catalog).
+const courseCatalog = new Map();
+// Log Admin dari fungsi yang dijalankan server (tabel admin_audit_logs).
+const auditLog = [];
 
 function userState(id) {
   if (!users.has(id)) {
@@ -171,6 +181,51 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, Boolean(payload && body.required_role === "admin" && payload.aal === "aal2"));
   }
   const isServiceRole = token === SERVICE_ROLE_KEY || req.headers.apikey === SERVICE_ROLE_KEY;
+
+  if (url.pathname === "/__test/audit-log" && req.method === "GET") {
+    const admin = url.searchParams.get("admin");
+    return send(res, 200, auditLog.filter((entry) => entry.admin_id === admin));
+  }
+
+  if (url.pathname === "/rest/v1/course_catalog" && req.method === "GET") {
+    return send(res, 200, [...courseCatalog.values()]);
+  }
+
+  if (url.pathname === "/rest/v1/rpc/admin_set_course_catalog" && req.method === "POST") {
+    if (!isServiceRole) return send(res, 401, { code: "42501", message: "permission denied" });
+    const body = await readBody(req);
+    const reason = String(body.p_reason ?? "").trim();
+    if (reason.length < 5) return send(res, 400, { code: "P0001", message: "alasan_wajib" });
+    const before = body.p_before ?? {};
+    const slug = String(body.p_slug);
+    const studied = [...users.values()].some((state) => [...state.lessons.keys()].some((key) => key.startsWith(`${slug}/`)));
+    if (before.access === "free" && body.p_access === "premium" && studied) {
+      return send(res, 400, { code: "P0001", message: "course_sudah_dipelajari" });
+    }
+    const previous = courseCatalog.get(slug);
+    const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+    const released_at =
+      body.p_availability === "coming-soon" ? null : before.availability === "coming-soon" ? today : (previous?.released_at ?? null);
+    const row = { course_slug: slug, availability: body.p_availability, content_status: body.p_content_status, access: body.p_access, released_at };
+    courseCatalog.set(slug, row);
+    auditLog.push({
+      id: 100000 + auditLog.length,
+      action: "catalog_course_update",
+      reason,
+      details: {
+        course_slug: slug,
+        judul: body.p_title,
+        before,
+        after: { availability: body.p_availability, content_status: body.p_content_status, access: body.p_access },
+      },
+      created_at: new Date().toISOString(),
+      admin_id: body.p_admin,
+      target_user: null,
+      target_name: null,
+      target_username: null,
+    });
+    return send(res, 200, row);
+  }
 
   if (url.pathname === "/auth/v1/user" && req.method === "GET") {
     const payload = decodeJwt(token);

@@ -4,6 +4,7 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import RoadmapDetailPage from "@/components/roadmap/RoadmapDetailPage";
 
 import { ROADMAPS } from "@/data/roadmap";
+import { loadCatalog } from "@/lib/catalogServer";
 
 interface RoadmapPageProps {
   params: Promise<{
@@ -21,6 +22,8 @@ export default async function RoadmapPage({
   params,
 }: RoadmapPageProps) {
   const { slug } = await params;
+  // Status course di roadmap mengikuti katalog di database (PRD FR-16 G).
+  await loadCatalog();
 
   const roadmap = ROADMAPS.find(
     (item) => item.id === slug && item.status === "active"

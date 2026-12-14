@@ -29,6 +29,15 @@ function formatDateTime(iso: string) {
   }).format(new Date(iso));
 }
 
+const CATALOG_LABELS: Record<string, string> = {
+  available: "Tersedia",
+  "coming-soon": "Segera hadir",
+  ready: "Konten siap",
+  draft: "Konten draf",
+  free: "Gratis",
+  premium: "Premium",
+};
+
 const actionLabel = (action: string) => ADMIN_ACTION_LABEL[action] ?? action;
 const roleLabel = (role: unknown) => ROLE_LABELS[role as keyof typeof ROLE_LABELS] ?? (role === "student" ? "Pelajar" : String(role));
 const roleList = (roles: unknown) => (Array.isArray(roles) && roles.length > 0 ? roles.map(roleLabel).join(", ") : "-");
@@ -39,7 +48,7 @@ function targetLabel(entry: AdminAuditEntry) {
   const judul = typeof entry.details.judul === "string" ? entry.details.judul : null;
   const person = entry.target_name ?? (entry.target_user ? "-" : "Akun dihapus");
   if (entry.action === "content_assign_reviewer") return judul ? `${judul} (Reviewer: ${person})` : person;
-  if (entry.action.startsWith("content_")) return judul ?? person;
+  if (entry.action.startsWith("content_") || entry.action === "catalog_course_update") return judul ?? person;
   return person;
 }
 
@@ -87,6 +96,17 @@ function detailLines(entry: AdminAuditEntry): [string, string][] {
         ["Konten", String(d.judul ?? "-")],
         ["Slug", String(d.slug ?? "-")],
       ];
+    case "catalog_course_update": {
+      const before = (d.before ?? {}) as Record<string, string>;
+      const after = (d.after ?? {}) as Record<string, string>;
+      const describe = (state: Record<string, string>) =>
+        [CATALOG_LABELS[state.availability], CATALOG_LABELS[state.content_status], CATALOG_LABELS[state.access]].filter(Boolean).join(" · ") || "-";
+      return [
+        ["Course", String(d.judul ?? d.course_slug ?? "-")],
+        ["Sebelum", describe(before)],
+        ["Sesudah", describe(after)],
+      ];
+    }
     default:
       return Object.entries(d).map(([key, value]) => [key, typeof value === "string" ? value : JSON.stringify(value)]);
   }

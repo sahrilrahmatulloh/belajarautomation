@@ -9,7 +9,7 @@ import { Eye, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import ContentArticleView from "@/components/content/ContentArticleView";
 import { useMaintenance } from "@/components/maintenance/useMaintenance";
 import { CHALLENGES } from "@/data/challenges";
-import { COURSES } from "@/data/courses";
+import { getCourses } from "@/lib/catalog";
 import { getContentRepository, runContentAction } from "@/lib/content";
 import { collectVideos, countWords, readingMinutes } from "@/lib/content/document";
 import { validateImage } from "@/lib/content/imageUpload";
@@ -26,10 +26,11 @@ const AUTOSAVE_DELAY = 1500;
 const fieldClass = "mt-1.5 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm dark:bg-card";
 const EMPTY_BODY: ContentNode = { type: "doc", content: [{ type: "paragraph" }] };
 
-const CTA_OPTIONS = {
-  course: COURSES.filter((course) => course.availability === "available").map((course) => ({ slug: course.slug, title: course.title })),
+// Pilihan ajakan dibaca saat dipakai, agar mengikuti status katalog terbaru (PRD FR-16 G).
+const ctaOptions = () => ({
+  course: getCourses().filter((course) => course.availability === "available").map((course) => ({ slug: course.slug, title: course.title })),
   practice: CHALLENGES.map((challenge) => ({ slug: challenge.slug, title: challenge.title })),
-};
+});
 
 function SavedStatus({ savedAt, error }: { savedAt: number | null; error: string }) {
   const [now, setNow] = useState(() => Date.now());
@@ -303,7 +304,7 @@ function EditorForm({ existing, userId, userName, focusAnchor }: { existing: Con
               value={ajakan?.type ?? ""}
               onChange={(event) => {
                 const type = event.target.value as ContentCta["type"] | "";
-                setAjakan(type ? { type, slug: CTA_OPTIONS[type][0]?.slug ?? "" } : null);
+                setAjakan(type ? { type, slug: ctaOptions()[type][0]?.slug ?? "" } : null);
               }}
               className={fieldClass}
             >
@@ -313,7 +314,7 @@ function EditorForm({ existing, userId, userName, focusAnchor }: { existing: Con
             </select>
             {ajakan && (
               <select aria-label="Tujuan ajakan" value={ajakan.slug} onChange={(event) => setAjakan({ ...ajakan, slug: event.target.value })} className={fieldClass}>
-                {CTA_OPTIONS[ajakan.type].map((option) => <option key={option.slug} value={option.slug}>{option.title}</option>)}
+                {ctaOptions()[ajakan.type].map((option) => <option key={option.slug} value={option.slug}>{option.title}</option>)}
               </select>
             )}
           </div>

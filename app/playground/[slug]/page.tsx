@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import ChallengeWorkspace from "@/components/playground/workspace/ChallengeWorkspace";
 import { CHALLENGES } from "@/data/challenges";
+import { loadCatalog } from "@/lib/catalogServer";
 import { canAccessChallengeCourse } from "@/lib/challengeAccess";
 import { getPublicChallengeDetail } from "@/lib/challengePublic";
 
@@ -19,6 +20,8 @@ export function generateStaticParams() {
 
 export default async function ChallengePage({ params }: ChallengePageProps) {
   const { slug } = await params;
+  // Tingkat akses course dari katalog di database (PRD FR-16 G).
+  await loadCatalog();
   const challenge = CHALLENGES.find((item) => item.slug === slug);
   const detail = getPublicChallengeDetail(slug);
 

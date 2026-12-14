@@ -1,4 +1,4 @@
-import { COURSES } from "@/data/courses";
+import { getCourses } from "@/lib/catalog";
 import { RoadmapNode as RoadmapNodeData } from "@/types/Roadmap";
 
 import RoadmapBranch from "./RoadmapBranch";
@@ -8,13 +8,12 @@ interface RoadmapTimelineProps {
   nodes: RoadmapNodeData[];
 }
 
-const courseBySlug = new Map(
-  COURSES.map((course) => [course.slug, course])
-);
-
 export default function RoadmapTimeline({
   nodes,
 }: RoadmapTimelineProps) {
+  // Status course mengikuti katalog di database (PRD FR-16 G).
+  const courseBySlug = new Map(getCourses().map((course) => [course.slug, course]));
+
   return (
     <ol>
       {nodes.map((node, index) => {

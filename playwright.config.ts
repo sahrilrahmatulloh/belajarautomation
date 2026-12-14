@@ -11,7 +11,8 @@ const isCI = Boolean(process.env.CI);
 // next start juga membaca PORT, jadi test bisa dijalankan di samping server dev.
 const port = process.env.PORT ?? "3000";
 const baseURL = `http://localhost:${port}`;
-const FULL_FLOW_SPEC = /content-full-flow\.spec\.ts$/;
+// Spec yang mengubah data bersama (artikel blog database, katalog course) berjalan setelah test lain.
+const FULL_FLOW_SPEC = /(content-full-flow|catalog-public-flow)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "tests/e2e/specs",

@@ -6,6 +6,7 @@ import CourseDetailPage from "@/components/learn/CourseDetailPage";
 
 import { COURSES } from "@/data/courses";
 import { COURSE_DETAILS } from "@/data/courseDetails";
+import { loadCatalog } from "@/lib/catalogServer";
 import { getRoadmapsForCourse } from "@/lib/courseRoadmaps";
 
 interface CoursePageProps {
@@ -23,8 +24,10 @@ export default async function CoursePage({
   params,
 }: CoursePageProps) {
   const { slug } = await params;
+  // Status course dari katalog di database (PRD FR-16 G).
+  const courses = await loadCatalog();
 
-  const course = COURSES.find(
+  const course = courses.find(
     (item) => item.slug === slug
   );
 

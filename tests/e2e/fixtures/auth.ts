@@ -1,4 +1,4 @@
-import { expect, test as base } from "@playwright/test";
+import { Browser, expect, test as base } from "@playwright/test";
 
 import { LoginPage } from "../pages/LoginPage";
 import { ACCOUNTS, ACTIVE_PROMO_ID, DEMO_PASSWORD, PROMO_DISMISSED_KEY, Role, SPLASH_SEEN_KEY } from "./testData";
@@ -88,5 +88,14 @@ export const test = base.extend<AuthOptions, AuthWorkerFixtures>({
     await provide(context);
   },
 });
+
+// Context tambahan (mis. akun kedua di tab lain) dengan splash dan popup promosi yang sama-sama
+// dimatikan seperti context bawaan test.
+export async function newTestContext(browser: Browser) {
+  const context = await browser.newContext();
+  await context.addInitScript(markSplashSeen, SPLASH_SEEN_KEY);
+  await context.addInitScript(dismissPromo, { key: PROMO_DISMISSED_KEY, promoId: ACTIVE_PROMO_ID, emails: TEST_EMAILS });
+  return context;
+}
 
 export { expect };

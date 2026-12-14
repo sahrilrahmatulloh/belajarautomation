@@ -1,4 +1,4 @@
-import { COURSES } from "@/data/courses";
+import { getCourses } from "@/lib/catalog";
 import { Roadmap, RoadmapCourseNode } from "@/types/Roadmap";
 
 // Semua node course di roadmap, termasuk yang ada di dalam cabang.
@@ -15,7 +15,7 @@ export function getRoadmapCourseStats(roadmap: Roadmap) {
   const slugs = new Set(
     getRoadmapCourseNodes(roadmap).map((node) => node.courseSlug)
   );
-  const available = COURSES.filter(
+  const available = getCourses().filter(
     (course) => slugs.has(course.slug) && course.availability === "available"
   ).length;
 

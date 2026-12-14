@@ -165,6 +165,7 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   content_assign_reviewer: "Tugaskan Reviewer",
   content_publish: "Terbitkan konten",
   content_takedown: "Tarik konten dari website",
+  catalog_course_update: "Ubah katalog course",
 };
 
 export const TIER_LABEL: Record<MembershipTier, string> = { basic: "Basic", pro: "Pro", premium: "Premium" };

@@ -1,4 +1,4 @@
-import { COURSES } from "@/data/courses";
+import { getCourses } from "@/lib/catalog";
 import { DUMMY_LEARNING_PROGRESS } from "@/data/dummy/learningProgress";
 import { AvailableCourse } from "@/types/Course";
 
@@ -15,7 +15,7 @@ export interface CourseInProgress {
 // Entri untuk course yang tidak ada atau belum tersedia diabaikan.
 export function getStudiedCourses(): CourseInProgress[] {
   return DUMMY_LEARNING_PROGRESS.flatMap((entry) => {
-    const course = COURSES.find((item) => item.slug === entry.courseSlug);
+    const course = getCourses().find((item) => item.slug === entry.courseSlug);
     if (!course || course.availability !== "available") return [];
 
     const totalLessons = course.lessons;

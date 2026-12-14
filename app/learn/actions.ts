@@ -1,6 +1,7 @@
 "use server";
 
 import { XP_PER_COURSE_COMPLETION, XP_PER_MODULE } from "@/data/xp";
+import { loadCatalog } from "@/lib/catalogServer";
 import { getLessonPageData } from "@/lib/courseLessons";
 import { showsDraftLearning } from "@/lib/env";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -20,6 +21,8 @@ interface LessonRecordRow {
 // modulnya selesai, dan bonus course saat seluruh lesson course selesai. Lesson dan modul
 // divalidasi dari katalog di server.
 export async function completeLessonAction(courseSlug: string, lessonSlug: string): Promise<LessonCompletionResult> {
+  // Status draf dan premium dari katalog di database (PRD FR-16 G).
+  await loadCatalog();
   const data = typeof courseSlug === "string" && typeof lessonSlug === "string" ? getLessonPageData(courseSlug, lessonSlug) : null;
   const lessonModule = data ? getLessonModule(courseSlug, lessonSlug) : undefined;
   if (!data || !lessonModule) return { ok: false, message: "Lesson tidak ditemukan." };
