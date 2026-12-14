@@ -98,9 +98,29 @@ interface MockOptions {
   moderationFlags?: MockModerationFlag[];
   // Data Laporan (dihitung database pada akun sungguhan); tanggal dibaca sebagai WIB.
   report?: MockReport;
+  // Draf jawaban dan waktu latihan (tabel challenge_drafts). Pakai createChallengeDraftStore() yang
+  // sama di dua halaman untuk meniru dua perangkat.
+  challengeDraftStore?: MockChallengeDraftStore;
   // Status dibaca dan preferensi notifikasi (tabel notification_reads dan notification_preferences).
   // Pakai createNotificationStore() yang sama di dua halaman untuk meniru dua perangkat.
   notificationStore?: MockNotificationStore;
+}
+
+export interface MockChallengeDraftRow {
+  challenge_slug: string;
+  state: unknown;
+  summary: string | null;
+  pending_submit: boolean;
+  interrupted_by: string | null;
+  started_at: string | null;
+  updated_at: string;
+}
+
+// Per pengguna, per latihan.
+export type MockChallengeDraftStore = Map<string, Map<string, MockChallengeDraftRow>>;
+
+export function createChallengeDraftStore(): MockChallengeDraftStore {
+  return new Map();
 }
 
 export interface MockNotificationStore {
@@ -240,6 +260,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
   const moderationFlags = (options.moderationFlags ?? []).map((flag) => ({ ...flag, status: "terbuka" as "terbuka" | "diabaikan" | "ditangani", createdAt: `${flag.flagDay}T05:00:00Z` }));
   const moderationActions: { id: number; user_id: string; flag_id: number | null; kind: string; reason: string | null; amount: number | null; created_at: string; admin_name: string }[] = [];
   const hiddenFromLeaderboard = new Set<string>();
+  const challengeDrafts = options.challengeDraftStore ?? createChallengeDraftStore();
   const notificationStore = options.notificationStore ?? createNotificationStore();
   const activeGrants = (userId: string) =>
     (grants.get(userId) ?? []).filter((grant) => !grant.revoked_at && (!grant.ends_at || new Date(grant.ends_at) > new Date()));
@@ -611,6 +632,39 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
 
     // Status maintenance dibaca semua orang dari server tiruan (sama dengan yang dibaca proxy).
     if (path === "/rest/v1/rpc/maintenance_status") return route.continue();
+
+    // Draf jawaban dan waktu latihan milik pengguna yang login (PRD 7.5).
+    if (path === "/rest/v1/challenge_drafts" && request.method() === "GET") {
+      return route.fulfill(json(signedIn ? [...(challengeDrafts.get(signedIn.id)?.values() ?? [])] : []));
+    }
+    const draftRpc = path.match(/^\/rest\/v1\/rpc\/(save_challenge_draft|clear_challenge_draft|set_challenge_timer|set_challenge_drafts_interrupted)$/)?.[1];
+    if (draftRpc) {
+      if (!signedIn) return route.fulfill(dbError("belum_masuk"));
+      const own = challengeDrafts.get(signedIn.id) ?? new Map<string, MockChallengeDraftRow>();
+      challengeDrafts.set(signedIn.id, own);
+      const slug = typeof body?.p_slug === "string" ? body.p_slug : "";
+      if (draftRpc !== "set_challenge_drafts_interrupted" && !/^[a-z0-9-]{1,100}$/.test(slug)) return route.fulfill(dbError("isian_tidak_valid"));
+      const row = own.get(slug) ?? { challenge_slug: slug, state: null, summary: null, pending_submit: false, interrupted_by: null, started_at: null, updated_at: new Date().toISOString() };
+      const updatedAt = new Date().toISOString();
+      if (draftRpc === "save_challenge_draft") {
+        own.set(slug, { ...row, state: body?.p_state ?? null, summary: String(body?.p_summary ?? ""), pending_submit: Boolean(body?.p_pending_submit), updated_at: updatedAt });
+      } else if (draftRpc === "clear_challenge_draft") {
+        const next = { ...row, state: null, summary: null, pending_submit: false, interrupted_by: null, updated_at: updatedAt };
+        if (next.started_at) own.set(slug, next);
+        else own.delete(slug);
+      } else if (draftRpc === "set_challenge_timer") {
+        const startedAt = typeof body?.p_started_at === "string" ? body.p_started_at : null;
+        const next = { ...row, started_at: startedAt, updated_at: updatedAt };
+        if (next.started_at || next.state !== null) own.set(slug, next);
+        else own.delete(slug);
+      } else {
+        const windowId = typeof body?.p_window === "string" ? body.p_window : null;
+        own.forEach((item, key) => {
+          if (item.state !== null) own.set(key, { ...item, interrupted_by: windowId });
+        });
+      }
+      return route.fulfill(json(null));
+    }
 
     // Status dibaca dan preferensi notifikasi milik pengguna yang login (PRD 4.4).
     if (path === "/rest/v1/notification_reads" && request.method() === "GET") {

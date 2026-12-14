@@ -1,9 +1,12 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.65  
+**Versi:** 2.66  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.66
+- Jawaban latihan yang belum dikirim dan waktu mulai pengerjaan akun sungguhan disimpan di akun (database), sehingga pengerjaan bisa dilanjutkan di perangkat lain dengan sisa waktu yang sama. Draf dan waktu yang sudah ada di browser dipindahkan ke akun saat masuk. Akun demo dan tamu tetap menyimpannya di browser (FR-04, FR-16 K, 7.5).
 
 ### Perubahan di Versi 2.65
 - Status dibaca dan preferensi notifikasi akun sungguhan disimpan di akun (database), sehingga berlaku di semua perangkat. Status dibaca dan preferensi yang sudah ada di browser dipindahkan ke akun saat pertama masuk. Akun demo tetap menyimpannya di browser (4.4).
@@ -793,6 +796,7 @@ Ketentuan:
 | Locator Challenge | 30 menit |
 
 - Waktu mulai berjalan saat halaman latihan dibuka dan tetap berjalan bila halaman dimuat ulang atau ditinggalkan.
+- Untuk akun sungguhan, waktu mulai dan jawaban yang belum dikirim tersimpan di akun, sehingga pengerjaan bisa dilanjutkan di perangkat lain dengan sisa waktu yang sama. Draf yang tidak berubah lebih dari 30 hari dihapus.
 - Sisa waktu ditampilkan dalam format menit:detik, menempel di bagian atas saat halaman digulir. Satu menit terakhir ditandai warna merah dan alert "Sisa waktu 1 menit."
 - Saat waktu habis, jawaban yang sudah diisi langsung dikirim dan dinilai seperti biasa, disertai alert "Waktu habis. Jawabanmu dikirim otomatis."
   - Kuis: soal yang belum dijawab dihitung salah dan tampil "Tidak dijawab" di pembahasan.
@@ -1993,7 +1997,7 @@ Menutup situs sementara untuk perbaikan tanpa membuat pengguna kehilangan pekerj
 - Halaman yang tertutup dijawab server dengan kode 503 beserta perkiraan waktu kembali, agar mesin pencari menganggap penutupan bersifat sementara.
 
 **Perlindungan pekerjaan pengguna**
-- Jawaban kuis dan latihan tersimpan setiap kali satu soal dijawab, bukan hanya saat dikirim.
+- Jawaban kuis dan latihan tersimpan setiap kali satu soal dijawab, bukan hanya saat dikirim. Untuk akun sungguhan tersimpan di akun (database); akun demo dan tamu di browser.
 - Jawaban yang dikirim saat maintenance Aktif disimpan di perangkat dan dikirim otomatis setelah maintenance selesai, dengan pesan "Jawabanmu aman dan akan dikirim setelah maintenance selesai."
 - Batas waktu kuis berhenti selama maintenance; sisa waktu tetap sama saat dilanjutkan.
 - Percobaan yang terpotong maintenance tidak dihitung sebagai percobaan, tidak tercatat gagal, dan tidak mengurangi XP.
