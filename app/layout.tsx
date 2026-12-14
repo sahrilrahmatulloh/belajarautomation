@@ -7,6 +7,7 @@ import SplashScreen from "@/components/common/SplashScreen";
 import Toaster from "@/components/common/Toaster";
 import MaintenanceGate from "@/components/maintenance/MaintenanceGate";
 import CatalogProvider from "@/components/providers/CatalogProvider";
+import NotificationStateSync from "@/components/providers/NotificationStateSync";
 import { getCatalogItemOverrides, getCatalogOverrides } from "@/lib/catalogServer";
 import { isProduction } from "@/lib/env";
 import { SITE_URL } from "@/lib/siteUrl";
@@ -45,6 +46,7 @@ export default async function RootLayout({
           </TooltipProvider>
           {/* Alert hasil aksi dan status koneksi, di semua halaman (PRD 4.6). */}
           <Toaster />
+          <NotificationStateSync />
           <NetworkStatus />
         </ThemeProvider>
         <EnvironmentBadge />

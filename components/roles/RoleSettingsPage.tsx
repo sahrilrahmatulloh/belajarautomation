@@ -205,7 +205,7 @@ export default function RoleSettingsPage({ role }: { role: SettingsRole }) {
         </div>
       </Section>
 
-      <Section id="notifikasi-peran" title={config.notificationTitle} description="Pilih pemberitahuan pekerjaan yang ingin diterima. Disimpan di browser ini sampai backend tersedia.">
+      <Section id="notifikasi-peran" title={config.notificationTitle} description={isReal ? "Pilih pemberitahuan pekerjaan yang ingin diterima. Tersimpan di akunmu dan berlaku di semua perangkat." : "Pilih pemberitahuan pekerjaan yang ingin diterima. Disimpan di browser ini sampai backend tersedia."}>
         <ul className="divide-y divide-border">
           {ROLE_NOTIFICATION_OPTIONS[role].map((item) => (
             <li key={item.id} className="py-3 first:pt-0 last:pb-0">
