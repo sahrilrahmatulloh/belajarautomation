@@ -1,6 +1,19 @@
 # Rancangan Database dan Backend
 
-**Status:** Keputusan arsitektur disetujui pemilik (audit backend, PRD v2.21). Belum ada yang dibangun.
+**Status:** Keputusan arsitektur disetujui pemilik (audit backend, PRD v2.21). Dibangun bertahap; migrasi terpasang di DEV dan UAT, Production belum dibuat.
+
+| Fase (Bagian 10) | Status |
+|---|---|
+| 2a. Fondasi | Selesai: project DEV dan UAT, `@supabase/ssr`, `proxy.ts`, migrasi, RLS |
+| 2b. Auth | Selesai: email, verifikasi, reset password, Google, `profiles`, `user_roles`, verifikasi dua langkah Admin |
+| 3. Belajar | Sebagian: progres lesson dan latihan, penilaian di server, dan XP sudah di database. Isi konten masih dari file repo (belum diimpor); akses premium belum tersambung |
+| 4. Gamifikasi | Sebagian: ledger dan ringkasan XP, rank, leaderboard, profil publik, dan achievement (dihitung dari riwayat, tanpa tabel). Snapshot leaderboard belum |
+| 6. Manajemen konten | Sebagian: alur Creator, Reviewer, dan penerbitan Admin; Admin Dashboard, Pengguna dan Peran, koreksi XP, membership, dan kesepakatan Creator. Katalog, produk, moderasi, pengumuman, maintenance di server, dan halaman Log Aktivitas belum |
+| 7. Email dan notifikasi | Sebagian: notifikasi dibuat ulang dari aktivitas di database. Tabel `notifications`, `email_outbox`, dan Resend belum |
+| 5. Commerce | Belum: keranjang, checkout, dan transaksi masih simulasi |
+| 8. Kesiapan | Belum |
+
+Catatan per migrasi ada di Bagian 6.
 **Acuan:** PRD Bagian 4.4, 6, 7, 8, 10, FR-10, FR-15, dan FR-16.
 **Panduan langkah:** deploy DEV dan database alur konten ada di [`PANDUAN_BACKEND_KONTEN.md`](PANDUAN_BACKEND_KONTEN.md).
 

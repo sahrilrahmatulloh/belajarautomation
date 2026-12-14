@@ -1,9 +1,14 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.56  
+**Versi:** 2.57  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.57
+- Status Panel Admin disesuaikan dengan kondisi sekarang: Dashboard serta Pengguna dan Peran sudah memakai data database untuk akun sungguhan; halaman lain masih dummy di DEV (FR-16).
+- Bagian 12: payment gateway (Midtrans Snap), strategi autentikasi, dan struktur database ditandai sudah diputuskan. "Audit stack saat ini" dihapus karena sudah dilakukan pada audit backend v2.21.
+- `docs/DATABASE.md` kini mencatat status tiap fase pembangunan backend.
 
 ### Perubahan di Versi 2.56
 - Daftar final achievement ditetapkan: 42 achievement dalam 6 kategori (FR-14).
@@ -1809,7 +1814,8 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 - Admin tidak pernah melihat kata sandi pengguna dan tidak dapat mengubah status pembayaran yang berasal dari payment gateway.
 - Data historis (transaksi, XP, riwayat status) tidak dihapus; perubahan dilakukan dengan catatan koreksi.
 - Seluruh tanggal dan jam di Panel Admin, termasuk filter rentang tanggal, "hari ini", dan pengelompokan di Laporan, memakai zona waktu WIB (Asia/Jakarta).
-- Seluruh Panel Admin dibangun sekarang dengan data dummy dan hanya tampil di DEV (FR-15 "Tahap antarmuka dengan data dummy"). Aksi yang membutuhkan backend atau payment gateway diberi keterangan "Simulasi".
+- Untuk akun sungguhan, Dashboard serta Pengguna dan Peran (termasuk koreksi XP, membership, peran, dan kesepakatan Creator) memakai data database di semua lingkungan, dijaga peran Admin dan verifikasi dua langkah.
+- Halaman Panel Admin lainnya masih memakai data dummy dan hanya tampil di DEV (FR-15 "Tahap antarmuka dengan data dummy"); di luar DEV halaman itu menampilkan halaman informasi. Aksi yang membutuhkan backend atau payment gateway diberi keterangan "Simulasi".
 
 ### Navigasi
 | Kelompok | Menu |
@@ -2720,17 +2726,16 @@ Hal berikut harus diputuskan sebelum implementasi fitur terkait mencapai tahap p
 - Pembuat aset ilustrasi dan format file final.
 
 ## Pembayaran dan Operasional
-- Payment gateway.
+- **Sudah diputuskan:** payment gateway Midtrans Snap dengan QRIS dan Virtual Account (FR-10).
 - Penanganan transaksi pending dan gagal.
 - Kebijakan refund: syarat, batas waktu, dan perlakuan untuk paket Lifetime (FR-16).
 - Proses administrasi dan rekonsiliasi transaksi.
 
 ## Teknologi
 - **Sudah diputuskan:** backend memakai Supabase (Auth untuk login, Postgres untuk database, Storage untuk gambar dan file).
-- Audit stack saat ini.
-- Strategi autentikasi (detail implementasi di Supabase Auth).
+- **Sudah diputuskan:** autentikasi dengan Supabase Auth: email dan password, login Google, dan verifikasi dua langkah untuk Admin (4.5, 8.3).
+- **Sudah diputuskan:** struktur database mengikuti rancangan di `docs/DATABASE.md` dan dibangun bertahap lewat migrasi; status tiap fase tercatat di dokumen itu.
 - Desain API.
-- Struktur database final: rancangan di `docs/DATABASE.md`, menunggu persetujuan pemilik.
 - Strategi penyimpanan dan pengamanan file.
 - Strategi deployment, logging, backup, dan monitoring.
 
