@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Crown, Sparkles } from "lucide-react";
 
 import { getRank } from "@/data/ranks";
-import { adminApi, AdminMembershipGrant, AdminUserDetail, TIER_LABEL } from "@/lib/adminApi";
+import { adminApi, AdminMembershipGrant, AdminModerationHistory, AdminUserDetail, MODERATION_REASON_LABEL, TIER_LABEL } from "@/lib/adminApi";
 import { formatNumber } from "@/lib/format";
 import { notify } from "@/lib/notify";
 
@@ -161,6 +161,57 @@ function MembershipForm({ userId, active, onSaved }: { userId: string; active: A
   );
 }
 
+const MODERATION_KIND_LABEL: Record<AdminModerationHistory["actions"][number]["kind"], string> = {
+  abaikan: "Penandaan diabaikan",
+  "koreksi-xp": "Koreksi XP",
+  sembunyikan: "Disembunyikan dari leaderboard",
+  tampilkan: "Ditampilkan kembali di leaderboard",
+};
+
+// Riwayat tindakan moderasi akun ini (PRD FR-16 D), dimuat ulang bersama detail pengguna.
+function ModerationHistorySection({ userId, version }: { userId: string; version: number }) {
+  const [history, setHistory] = useState<AdminModerationHistory | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    adminApi.moderationHistory(userId).then((result) => {
+      if (active && result.ok) setHistory(result.data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId, version]);
+
+  return (
+    <section aria-label="Riwayat moderasi" className={cardClass}>
+      <h2 className="font-semibold">Riwayat moderasi</h2>
+      {history?.hidden_from_leaderboard && <p className="mt-2 text-sm font-medium text-destructive">Akun ini disembunyikan dari leaderboard.</p>}
+      {!history ? (
+        <p className="mt-2 text-sm text-muted-foreground">Memuat riwayat...</p>
+      ) : history.actions.length === 0 ? (
+        <p className="mt-2 text-sm text-muted-foreground">Belum ada tindakan moderasi.</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-border">
+          {history.actions.map((item) => (
+            <li key={item.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm">
+              <span className="font-semibold">
+                {MODERATION_KIND_LABEL[item.kind]}
+                {item.amount !== null ? ` (${item.amount > 0 ? "+" : ""}${formatNumber(item.amount)} XP)` : ""}
+              </span>
+              <span className="min-w-0 flex-1 text-muted-foreground">
+                {[item.flag_reason ? MODERATION_REASON_LABEL[item.flag_reason] : null, item.reason].filter(Boolean).join(" · ") || "-"}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {item.admin_name ?? "Admin dihapus"} · {formatDateTime(item.created_at)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function RealUserDetailPage({ userId }: { userId: string }) {
   const [user, setUser] = useState<AdminUserDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -251,6 +302,8 @@ export default function RealUserDetailPage({ userId }: { userId: string }) {
           </ul>
         )}
       </section>
+
+      <ModerationHistorySection userId={user.user_id} version={version} />
 
       <section aria-label="Riwayat membership" className={cardClass}>
         <h2 className="font-semibold">Riwayat membership</h2>

@@ -124,6 +124,19 @@ function detailLines(entry: AdminAuditEntry): [string, string][] {
       if (typeof d.scheduled_at === "string") lines.push(["Jadwal kirim", `${formatDateTime(d.scheduled_at)} WIB`]);
       return lines;
     }
+    case "moderation_ignore": {
+      const detail = (d.detail ?? {}) as { xp?: number; lessons?: number; avg_seconds?: number };
+      const reason = d.flag_reason === "lesson-terlalu-cepat" ? "Lesson terlalu cepat" : "Lonjakan XP harian";
+      const pattern = d.flag_reason === "lesson-terlalu-cepat" ? `${detail.lessons ?? 0} lesson, rata-rata ${detail.avg_seconds ?? 0} detik` : `${formatNumber(detail.xp ?? 0)} XP dalam sehari`;
+      return [
+        ["Penandaan", reason],
+        ["Pola", pattern],
+        ["Tanggal", String(d.flag_day ?? "-")],
+      ];
+    }
+    case "moderation_hide":
+    case "moderation_show":
+      return [["Perubahan", entry.action === "moderation_hide" ? "Tidak tampil dan tidak dihitung di leaderboard" : "Tampil kembali di leaderboard"]];
     case "maintenance_schedule":
     case "maintenance_update":
     case "maintenance_cancel":

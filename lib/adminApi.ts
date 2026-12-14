@@ -161,6 +161,51 @@ export interface MaintenanceDraft {
   message: string;
 }
 
+// Moderasi (PRD FR-16 D): penandaan otomatis dan tindakan Admin.
+export type ModerationReason = "lonjakan-xp" | "lesson-terlalu-cepat";
+export type ModerationStatus = "terbuka" | "diabaikan" | "ditangani";
+
+export interface ModerationThresholds {
+  daily_xp: number;
+  lesson_gap_seconds: number;
+  fast_lessons: number;
+}
+
+export interface AdminModerationFlag {
+  id: number;
+  user_id: string;
+  user_name: string | null;
+  username: string | null;
+  total_xp: number;
+  hidden_from_leaderboard: boolean;
+  reason: ModerationReason;
+  flag_day: string;
+  detail: { xp?: number; lessons?: number; avg_seconds?: number };
+  status: ModerationStatus;
+  created_at: string;
+  resolved_at: string | null;
+}
+
+export interface AdminModerationData {
+  thresholds: ModerationThresholds;
+  flags: AdminModerationFlag[];
+}
+
+export interface AdminModerationAction {
+  id: number;
+  kind: "abaikan" | "koreksi-xp" | "sembunyikan" | "tampilkan";
+  reason: string | null;
+  amount: number | null;
+  created_at: string;
+  flag_reason: ModerationReason | null;
+  admin_name: string | null;
+}
+
+export interface AdminModerationHistory {
+  hidden_from_leaderboard: boolean;
+  actions: AdminModerationAction[];
+}
+
 const MESSAGES: Record<string, string> = {
   bukan_admin: "Sesi Admin belum terverifikasi. Muat ulang halaman lalu masukkan kode authenticator.",
   alasan_wajib: "Alasan wajib diisi, minimal 5 karakter.",
@@ -199,6 +244,10 @@ const MESSAGES: Record<string, string> = {
   maintenance_aktif: "Maintenance yang sedang Aktif tidak dapat diubah atau dibatalkan. Akhiri maintenance bila perbaikan selesai.",
   maintenance_sudah_dijadwalkan: "Sudah ada maintenance yang dijadwalkan. Ubah atau batalkan jadwal itu lebih dulu.",
   maintenance_belum_aktif: "Hanya maintenance yang sedang Aktif yang dapat diakhiri.",
+  penandaan_tidak_ditemukan: "Penandaan tidak ditemukan. Muat ulang halaman.",
+  penandaan_sudah_ditutup: "Penandaan ini sudah ditutup. Muat ulang halaman.",
+  sudah_disembunyikan: "Akun ini sudah disembunyikan dari leaderboard.",
+  sudah_tampil: "Akun ini sudah tampil di leaderboard.",
 };
 
 const FALLBACK = "Perubahan belum tersimpan. Coba lagi beberapa saat lagi.";
@@ -262,6 +311,12 @@ export const adminApi = {
   cancelMaintenance: (id: string, reason: string, notice: { title: string; body: string }) =>
     call<AdminMaintenanceWindow>("admin_cancel_maintenance", { p_id: id, p_reason: reason, p_notice_title: notice.title, p_notice_body: notice.body }),
   endMaintenance: (id: string, reason: string) => call<AdminMaintenanceWindow>("admin_end_maintenance", { p_id: id, p_reason: reason }),
+  moderation: () => call<AdminModerationData>("admin_moderation", {}),
+  moderationHistory: (userId: string) => call<AdminModerationHistory>("admin_moderation_history", { p_user: userId }),
+  ignoreFlag: (flagId: number) => call<{ id: number; status: ModerationStatus }>("admin_ignore_flag", { p_flag: flagId }),
+  correctFlagXp: (flagId: number, amount: number, reason: string) => call<number>("admin_moderation_correct_xp", { p_flag: flagId, p_amount: amount, p_reason: reason }),
+  setLeaderboardHidden: (userId: string, hidden: boolean, reason: string, flagId: number | null = null) =>
+    call<boolean>("admin_set_leaderboard_hidden", { p_user: userId, p_hidden: hidden, p_reason: reason, p_flag: flagId }),
   recordAgreement: (userId: string, signedOn: string, document: string) =>
     call<AdminCreatorAgreement>("admin_record_agreement", { p_user: userId, p_signed_on: signedOn, p_document: document }),
 };
@@ -285,11 +340,23 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   maintenance_update: "Ubah jadwal maintenance",
   maintenance_cancel: "Batalkan maintenance",
   maintenance_end: "Akhiri maintenance",
+  moderation_ignore: "Abaikan penandaan",
+  moderation_hide: "Sembunyikan dari leaderboard",
+  moderation_show: "Tampilkan kembali di leaderboard",
 };
 
 export const TIER_LABEL: Record<MembershipTier, string> = { basic: "Basic", pro: "Pro", premium: "Premium" };
 
 const ANNOUNCEMENT_ROLE_LABEL: Record<string, string> = { student: "Pelajar", creator: "Creator", reviewer: "Reviewer", admin: "Admin" };
+
+export const MODERATION_REASON_LABEL: Record<ModerationReason, string> = { "lonjakan-xp": "Lonjakan XP harian", "lesson-terlalu-cepat": "Lesson terlalu cepat" };
+
+// Rincian penandaan dalam kalimat, mis. "Mendapat 650 XP dalam sehari (batas 500 XP)."
+export function moderationDetail(reason: ModerationReason, detail: AdminModerationFlag["detail"], thresholds: ModerationThresholds) {
+  const format = (value: number) => new Intl.NumberFormat("id-ID").format(value);
+  if (reason === "lonjakan-xp") return `Mendapat ${format(detail.xp ?? 0)} XP dalam sehari (batas ${format(thresholds.daily_xp)} XP).`;
+  return `${detail.lessons ?? 0} lesson berturut-turut selesai rata-rata ${detail.avg_seconds ?? 0} detik sekali (batas ${thresholds.lesson_gap_seconds} detik).`;
+}
 
 export function announcementTargetLabel(type: string, value: string | null) {
   if (type === "membership") return `Membership ${TIER_LABEL[value as MembershipTier] ?? value}`;
