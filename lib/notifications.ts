@@ -11,13 +11,14 @@ import { isDev } from "@/lib/env";
 import { useNotificationPreferences } from "@/lib/notificationPreferences";
 import { useRankUpNotifications } from "@/lib/rankUpNotifications";
 import { useModerationNotifications } from "@/lib/moderationNotifications";
+import { loadedAccountState, markAccountRead, subscribeAccountNotificationState } from "@/lib/notificationState";
 import { useRoleNotificationPreferences } from "@/lib/roleNotificationPreferences";
 import { useSession } from "@/lib/session";
 import { getVisibleNotificationGroups, useViewMode } from "@/lib/viewMode";
 import { Notification } from "@/types/Notification";
 
-// Status dibaca disimpan di localStorage browser, satu sumber untuk lonceng, popover,
-// dan halaman. Nantinya status dibaca disimpan per pengguna di backend (PRD 4.4).
+// Status dibaca: satu sumber untuk lonceng, popover, dan halaman. Akun sungguhan menyimpannya di
+// database (lib/notificationState.ts, PRD 4.4); akun demo dan tamu di localStorage browser.
 const STORAGE_KEY = "belajarautomation-notifications-read";
 const EMPTY: string[] = [];
 
@@ -33,9 +34,18 @@ function readIds(): string[] {
   }
 }
 
-function getSnapshot() {
+function getLocalSnapshot() {
   if (cache === null) cache = readIds();
   return cache;
+}
+
+// Status dibaca di browser, dipindahkan ke database saat akun sungguhan pertama kali disinkronkan.
+export function getLocalReadIds(): string[] {
+  return getLocalSnapshot();
+}
+
+function getSnapshot() {
+  return loadedAccountState()?.reads ?? getLocalSnapshot();
 }
 
 function write(ids: string[]) {
@@ -50,6 +60,7 @@ function write(ids: string[]) {
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
+  const unsubscribeAccount = subscribeAccountNotificationState(listener);
 
   // Sinkron antar tab.
   const onStorage = (event: StorageEvent) => {
@@ -62,6 +73,7 @@ function subscribe(listener: () => void) {
 
   return () => {
     listeners.delete(listener);
+    unsubscribeAccount();
     window.removeEventListener("storage", onStorage);
   };
 }
@@ -80,11 +92,18 @@ export function useNotifications() {
   const { mutedGroups } = useNotificationPreferences();
   const { activeRole, isRoleMode } = useViewMode();
   const rolePreferences = useRoleNotificationPreferences(activeRole);
-  // Halaman kerja peran baru tersedia di DEV (PRD FR-15), jadi notifikasinya juga.
-  const userId = isDev && isRoleMode ? session?.userId : undefined;
-  const roleNotifications = useContentData(`notifikasi-${activeRole}-${userId}`, async (repository) =>
-    userId ? buildRoleNotifications(activeRole, userId, await repository.listStatusEvents(), await repository.listContents()) : []
-  );
+  // Notifikasi peran dari alur konten: akun sungguhan dari database, akun demo dari data dummy DEV
+  // (PRD FR-15).
+  const userId = isRoleMode && (isReal || isDev) ? session?.userId : undefined;
+  const roleNotifications = useContentData(`notifikasi-${activeRole}-${userId}`, async (repository) => {
+    if (!userId) return [];
+    try {
+      return buildRoleNotifications(activeRole, userId, await repository.listStatusEvents(), await repository.listContents());
+    } catch {
+      // Mis. sesi Admin belum verifikasi dua langkah: notifikasi peran belum bisa dibaca.
+      return [];
+    }
+  });
 
   // Akun ditandai Moderasi: dari database, untuk Admin akun sungguhan di Mode Admin.
   const moderation = useModerationNotifications(isReal && isRoleMode && activeRole === "admin");
@@ -123,6 +142,7 @@ export function useNotifications() {
 
 export const notificationActions = {
   markRead(ids: string[]) {
-    write([...new Set([...getSnapshot(), ...ids])]);
+    if (markAccountRead(ids)) return;
+    write([...new Set([...getLocalSnapshot(), ...ids])]);
   },
 };

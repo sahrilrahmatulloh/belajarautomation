@@ -101,6 +101,9 @@ interface MockOptions {
   // Draf jawaban dan waktu latihan (tabel challenge_drafts). Pakai createChallengeDraftStore() yang
   // sama di dua halaman untuk meniru dua perangkat.
   challengeDraftStore?: MockChallengeDraftStore;
+  // Status dibaca dan preferensi notifikasi (tabel notification_reads dan notification_preferences).
+  // Pakai createNotificationStore() yang sama di dua halaman untuk meniru dua perangkat.
+  notificationStore?: MockNotificationStore;
 }
 
 export interface MockChallengeDraftRow {
@@ -118,6 +121,15 @@ export type MockChallengeDraftStore = Map<string, Map<string, MockChallengeDraft
 
 export function createChallengeDraftStore(): MockChallengeDraftStore {
   return new Map();
+}
+
+export interface MockNotificationStore {
+  reads: Map<string, Set<string>>;
+  preferences: Map<string, { muted_groups: string[]; email: boolean; role_muted: Record<string, string[]> }>;
+}
+
+export function createNotificationStore(): MockNotificationStore {
+  return { reads: new Map(), preferences: new Map() };
 }
 
 export interface MockReport {
@@ -249,6 +261,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
   const moderationActions: { id: number; user_id: string; flag_id: number | null; kind: string; reason: string | null; amount: number | null; created_at: string; admin_name: string }[] = [];
   const hiddenFromLeaderboard = new Set<string>();
   const challengeDrafts = options.challengeDraftStore ?? createChallengeDraftStore();
+  const notificationStore = options.notificationStore ?? createNotificationStore();
   const activeGrants = (userId: string) =>
     (grants.get(userId) ?? []).filter((grant) => !grant.revoked_at && (!grant.ends_at || new Date(grant.ends_at) > new Date()));
   const tierOf = (userId: string, fallback: MockAccount["membership"] = "basic") => {
@@ -651,6 +664,34 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
         });
       }
       return route.fulfill(json(null));
+    }
+
+    // Status dibaca dan preferensi notifikasi milik pengguna yang login (PRD 4.4).
+    if (path === "/rest/v1/notification_reads" && request.method() === "GET") {
+      if (!signedIn) return route.fulfill(json([]));
+      return route.fulfill(json([...(notificationStore.reads.get(signedIn.id) ?? [])].map((id) => ({ notification_id: id }))));
+    }
+    if (path === "/rest/v1/notification_preferences" && request.method() === "GET") {
+      const saved = signedIn ? notificationStore.preferences.get(signedIn.id) : undefined;
+      return route.fulfill(json(saved ? [saved] : []));
+    }
+    if (path === "/rest/v1/rpc/mark_notifications_read") {
+      if (!signedIn) return route.fulfill(dbError("belum_masuk"));
+      const ids = Array.isArray(body?.p_ids) ? (body.p_ids as unknown[]) : null;
+      if (!ids || ids.length > 500 || ids.some((id) => typeof id !== "string" || id.length === 0 || id.length > 200)) return route.fulfill(dbError("isian_tidak_valid"));
+      const own = notificationStore.reads.get(signedIn.id) ?? new Set<string>();
+      const before = own.size;
+      ids.forEach((id) => own.add(id as string));
+      notificationStore.reads.set(signedIn.id, own);
+      return route.fulfill(json(own.size - before));
+    }
+    if (path === "/rest/v1/rpc/save_notification_preferences") {
+      if (!signedIn) return route.fulfill(dbError("belum_masuk"));
+      const muted = Array.isArray(body?.p_muted_groups) ? (body.p_muted_groups as string[]) : null;
+      if (!muted || muted.some((group) => !["progress", "content", "role"].includes(group)) || typeof body?.p_email !== "boolean") return route.fulfill(dbError("isian_tidak_valid"));
+      const row = { muted_groups: [...new Set(muted)].sort(), email: body.p_email, role_muted: (body.p_role_muted ?? {}) as Record<string, string[]> };
+      notificationStore.preferences.set(signedIn.id, row);
+      return route.fulfill(json(row));
     }
 
     // Pengumuman terkirim untuk pengguna yang login, sesuai membership dan perannya.
