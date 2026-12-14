@@ -2,9 +2,12 @@
 
 import { useSyncExternalStore } from "react";
 
+import { AccountPreferences, loadedAccountState, saveAccountPreferences, subscribeAccountNotificationState } from "@/lib/notificationState";
+
 // Pilihan notifikasi per peran di Pengaturan Creator, Reviewer, dan Admin (PRD FR-15, FR-16 L).
 // Id pilihan sama dengan `kind` pada notifikasi peran, sehingga notifikasi yang dimatikan tidak
-// ditampilkan. Disimpan per browser sampai backend notifikasi tersedia (Fase 7).
+// ditampilkan. Akun sungguhan menyimpannya di database (lib/notificationState.ts); akun demo di
+// localStorage browser.
 
 export type SettingsRole = "admin" | "reviewer" | "creator";
 
@@ -42,7 +45,7 @@ const cache = new Map<SettingsRole, Record<string, boolean>>();
 const listeners = new Set<() => void>();
 
 // Hanya pilihan yang dimatikan yang berarti; yang tidak tercatat dianggap aktif.
-function read(role: SettingsRole): Record<string, boolean> {
+function readLocal(role: SettingsRole): Record<string, boolean> {
   const cached = cache.get(role);
   if (cached) return cached;
   let value: Record<string, boolean> = {};
@@ -56,8 +59,36 @@ function read(role: SettingsRole): Record<string, boolean> {
   return value;
 }
 
+const accountCache = new Map<SettingsRole, Record<string, boolean>>();
+let accountSource: AccountPreferences | null = null;
+
+function read(role: SettingsRole): Record<string, boolean> {
+  const account = loadedAccountState();
+  if (!account) return readLocal(role);
+  if (account.preferences !== accountSource) {
+    accountSource = account.preferences;
+    accountCache.clear();
+  }
+  const cached = accountCache.get(role);
+  if (cached) return cached;
+  const value = Object.fromEntries((account.preferences?.roleMuted[role] ?? []).map((id) => [id, false]));
+  accountCache.set(role, value);
+  return value;
+}
+
+// Pilihan peran yang dimatikan di browser, dipindahkan ke database saat akun sungguhan pertama
+// kali disinkronkan.
+export function getLocalRoleMuted(): Record<string, string[]> {
+  return Object.fromEntries(
+    (["admin", "reviewer", "creator"] as const)
+      .map((role) => [role, Object.entries(readLocal(role)).filter(([, enabled]) => enabled === false).map(([id]) => id)] as const)
+      .filter(([, ids]) => ids.length > 0)
+  );
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
+  const unsubscribeAccount = subscribeAccountNotificationState(listener);
   const onStorage = (event: StorageEvent) => {
     if (event.key?.startsWith("belajarautomation-") && event.key.endsWith("-notifikasi")) {
       cache.clear();
@@ -67,6 +98,7 @@ function subscribe(listener: () => void) {
   window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
+    unsubscribeAccount();
     window.removeEventListener("storage", onStorage);
   };
 }
@@ -81,7 +113,15 @@ export function useRoleNotificationPreferences(role: string): Record<string, boo
 }
 
 export function setRoleNotificationEnabled(role: SettingsRole, id: string, enabled: boolean) {
-  const next = { ...read(role), [id]: enabled };
+  const handled = saveAccountPreferences(
+    (current) => {
+      const others = (current.roleMuted[role] ?? []).filter((item) => item !== id);
+      return { ...current, roleMuted: { ...current.roleMuted, [role]: enabled ? others : [...others, id] } };
+    },
+    { mutedGroups: [], email: false, roleMuted: {} }
+  );
+  if (handled) return;
+  const next = { ...readLocal(role), [id]: enabled };
   try {
     window.localStorage.setItem(storageKey(role), JSON.stringify(next));
   } catch {
