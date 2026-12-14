@@ -1,9 +1,15 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.55  
+**Versi:** 2.56  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.56
+- Daftar final achievement ditetapkan: 42 achievement dalam 6 kategori (FR-14).
+- Achievement akun sungguhan dihitung dari riwayat lesson, percobaan latihan, dan XP di database lewat fungsi `get_achievement_data`, tanpa tabel achievement terpisah. Berlaku di profil sendiri dan profil publik (FR-13, FR-14).
+- Notifikasi "Achievement diperoleh" aktif untuk akun sungguhan (4.4).
+- Kuis tidak dihitung sebagai challenge pada achievement Challenge Starter dan Challenge Runner. Hari dan jam pada achievement Konsistensi memakai WIB (FR-14).
 
 ### Perubahan di Versi 2.55
 - Notifikasi akun sungguhan dibuat dari aktivitasnya di database; notifikasi contoh hanya untuk akun demo. Peta aksi dan notifikasinya ada di Bagian 4.4 "Aksi dan notifikasi" (4.4).
@@ -1537,23 +1543,61 @@ Memberikan pengakuan atas pencapaian belajar sebagai motivasi tambahan.
 - Setiap achievement memiliki: ID, nama, deskripsi syarat, kategori, ikon, dan target progres jika bertahap (mis. "Selesaikan 50 materi").
 - Achievement bertahap menampilkan progres, mis. "28 / 50".
 - Tanggal diperoleh dicatat dan ditampilkan.
+- Achievement dihitung dari riwayat yang sudah tercatat (lesson selesai, percobaan latihan, dan riwayat XP), sehingga tidak bisa berbeda dari riwayat aslinya. Tanggal diperoleh adalah saat syarat pertama kali terpenuhi. Akun sungguhan membacanya lewat fungsi database `get_achievement_data`; profil publik pengguna lain mengikuti aturan profil publik (FR-13).
+- Achievement yang sudah diperoleh tidak hilang walau XP kemudian dikoreksi turun.
+- "Challenge" adalah latihan bug hunt, test case, dan locator; kuis tidak termasuk. "Aktif belajar" berarti ada lesson selesai atau percobaan latihan pada hari itu. Hari dan jam memakai WIB.
+- Target achievement course mengikuti jumlah lesson course tersebut. Achievement course dan roadmap baru bisa diraih setelah kontennya tersedia.
 
 ### Desain
 - Badge achievement memakai bentuk yang berbeda dari emblem rank (mis. heksagon), dan tidak memakai bentuk tameng bersayap, agar tidak tertukar dengan rank.
 - Badge yang belum diperoleh ditampilkan abu-abu.
+- Warna badge mengikuti kategori. Sampai desain badge final tersedia, badge memakai ikon sementara.
 
-### Contoh achievement awal
-| Achievement | Syarat |
-|---|---|
-| First Steps | Menyelesaikan materi pertama |
-| Bug Hunter | Menyelesaikan challenge kategori bug |
-| Automation Starter | Menyelesaikan materi automation pertama |
-| Quiz Master | Mencapai skor minimal 90% di sebuah kuis |
-| Consistent Learner | Aktif belajar 7 hari berturut-turut |
-| Roadmap Finisher | Menuntaskan satu roadmap |
-| Grand Learner | Mencapai rank Master |
-
-Daftar final achievement ditetapkan kemudian (Bagian 12).
+### Daftar achievement (42)
+| Kategori | Achievement | Syarat | Target |
+|---|---|---|---|
+| Belajar | First Steps | Menyelesaikan materi pertama | — |
+| Belajar | Warming Up | Menyelesaikan 10 materi | 10 |
+| Belajar | Steady Learner | Menyelesaikan 25 materi | 25 |
+| Belajar | Rajin Belajar | Menyelesaikan 50 materi | 50 |
+| Belajar | Knowledge Keeper | Menyelesaikan 70 materi | 70 |
+| Belajar | Course Finisher | Menyelesaikan seluruh materi dalam satu course | — |
+| Belajar | Course Collector | Menyelesaikan 3 course | 3 |
+| Belajar | Course Master | Menyelesaikan 5 course | 5 |
+| Belajar | QA Foundation | Menyelesaikan course QA Fundamental | jumlah lesson |
+| Belajar | Web & API Explorer | Menyelesaikan course Dasar Web & API | jumlah lesson |
+| Testing | Test Designer | Menyelesaikan course Test Design & Test Case | jumlah lesson |
+| Testing | Bug Reporter | Menyelesaikan course Bug Reporting | jumlah lesson |
+| Testing | Bug Hunter | Lulus challenge bug hunt pertama | — |
+| Testing | Bug Slayer | Lulus semua challenge bug hunt | jumlah latihan |
+| Testing | Test Case Writer | Lulus challenge test case pertama | — |
+| Automation | Automation Starter | Menyelesaikan materi automation pertama (course Web Automation, Katalon, API Automation, Appium) | — |
+| Automation | Locator Pro | Lulus challenge locator pertama | — |
+| Automation | Playwright Graduate | Menyelesaikan course Playwright | jumlah lesson |
+| Automation | Git Ready | Menyelesaikan course Git & GitHub | jumlah lesson |
+| Automation | Code Ready | Menyelesaikan course JavaScript | jumlah lesson |
+| Automation | Type Safe | Menyelesaikan course TypeScript | jumlah lesson |
+| Challenge | Challenge Starter | Lulus challenge pertama | — |
+| Challenge | Challenge Runner | Lulus 5 challenge | 5 |
+| Challenge | Quiz Rookie | Lulus kuis pertama | — |
+| Challenge | Quiz Master | Mencapai skor minimal 90% di sebuah kuis | — |
+| Challenge | Quiz Collector | Lulus semua kuis | jumlah kuis |
+| Challenge | Perfect Score | Mencapai skor 100% di latihan apa pun | — |
+| Challenge | First Try | Lulus latihan pada percobaan pertama | — |
+| Challenge | Pantang Menyerah | Lulus latihan setelah gagal minimal 3 kali di latihan yang sama | — |
+| Challenge | All Rounder | Lulus minimal satu dari setiap jenis latihan | 4 |
+| Challenge | Playground Champion | Lulus semua latihan di Playground | jumlah latihan |
+| Konsistensi | On Fire | Aktif belajar 3 hari berturut-turut | 3 |
+| Konsistensi | Consistent Learner | Aktif belajar 7 hari berturut-turut | 7 |
+| Konsistensi | Unstoppable | Aktif belajar 30 hari berturut-turut | 30 |
+| Konsistensi | Marathon | Menyelesaikan 5 materi dalam satu hari | 5 |
+| Konsistensi | Early Bird | Belajar antara pukul 04.00 dan 07.00 | — |
+| Konsistensi | Night Owl | Belajar antara pukul 22.00 dan 04.00 | — |
+| Konsistensi | Weekend Warrior | Belajar di hari Sabtu dan Minggu pada pekan yang sama | — |
+| Milestone | Rising Star | Mencapai rank Practitioner | — |
+| Milestone | Grand Learner | Mencapai rank Master | — |
+| Milestone | Roadmap Finisher | Menuntaskan satu roadmap (semua course wajib; pada cabang cukup satu pilihan) | — |
+| Milestone | Roadmap Conqueror | Menuntaskan 3 roadmap | 3 |
 
 ---
 
@@ -1997,7 +2041,7 @@ Notifikasi akun sungguhan dibuat dari aktivitasnya di database, sehingga sama di
 | Course "Segera hadir" dibuka, atau latihan baru | Semua | Course baru tersedia, Latihan baru tersedia (dari tanggal rilis di data katalog) | Konten baru | Detail course atau latihan | Tersedia |
 | eBook atau project baru | Semua | eBook atau project baru | Konten baru | Detail produk | Fase 5 |
 | Pembayaran berhasil, gagal, atau tertunda; kredit terpakai | Pembeli | Sesuai status | Transaksi | Detail transaksi | Fase 5 (Midtrans) |
-| Achievement diperoleh | Pengguna | Achievement diperoleh | Progres belajar | Profil, tab Pencapaian | Menyusul: achievement belum dihitung dari database |
+| Syarat achievement terpenuhi | Pengguna | Achievement diperoleh (nama achievement) | Progres belajar | Profil, tab Pencapaian | Tersedia |
 | Admin mengirim pengumuman | Sesuai target | Judul pengumuman | Sesuai pilihan Admin | Modal atau tautan | Fase 7; sebelumnya simulasi di browser Admin |
 | Admin menjadwalkan, mengubah, atau membatalkan maintenance | Semua | Jadwal maintenance, Maintenance dibatalkan | Akun dan sistem | Modal | Fase 7; sebelumnya simulasi di browser Admin |
 | Notifikasi peran (Creator, Reviewer, Admin) | Sesuai peran | Lihat FR-15 | Khusus role | Halaman kerja peran | Tersedia di DEV |
@@ -2329,10 +2373,10 @@ Mencatat avatar dan tema aktif yang dipilih pengguna. Dapat menjadi bagian dari 
 Mencatat hak pengguna atas avatar dan tema beserta sumbernya (gratis atau membership tertentu). Dapat menjadi bagian dari PackageEntitlement.
 
 ## 7.21 AchievementDefinition
-Menyimpan definisi achievement: ID, nama, deskripsi syarat, kategori, ikon, dan target progres.
+Menyimpan definisi achievement: ID, nama, deskripsi syarat, kategori, ikon, dan target progres. Saat ini disimpan di data aplikasi (`data/achievements.ts`).
 
 ## 7.22 UserAchievement
-Mencatat achievement yang diperoleh pengguna, tanggal diperoleh, dan progres achievement bertahap.
+Mencatat achievement yang diperoleh pengguna, tanggal diperoleh, dan progres achievement bertahap. Saat ini tidak disimpan sebagai tabel: dihitung dari LessonProgress, ChallengeAttempt, dan XPTransaction lewat fungsi `get_achievement_data` (FR-14).
 
 ## 7.23 AdminAuditLog
 Mencatat setiap aksi Admin: waktu, Admin, aksi, target, alasan, dan data sebelum serta sesudah perubahan.
@@ -2672,7 +2716,7 @@ Hal berikut harus diputuskan sebelum implementasi fitur terkait mencapai tahap p
 - Daftar 5 tema rilis awal, beserta komposisi gratis dan berbayar (daftar avatar sudah ditetapkan di FR-12).
 - Apakah avatar atau tema dapat dibeli secara individual di luar membership.
 - Apakah avatar dan tema baru dirilis secara berkala.
-- Daftar final achievement.
+- Desain badge achievement final (daftar achievement sudah ditetapkan di FR-14).
 - Pembuat aset ilustrasi dan format file final.
 
 ## Pembayaran dan Operasional

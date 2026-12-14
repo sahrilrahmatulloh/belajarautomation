@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import FilterChips from "@/components/filters/FilterChips";
-import { AchievementState } from "@/lib/achievements";
+import { AchievementState, compareEarned } from "@/lib/achievements";
 import { validFilterValue } from "@/lib/filters";
 import { dateFromDaysAgo } from "@/lib/format";
 import { useUrlFilters } from "@/lib/useUrlFilters";
@@ -110,9 +110,10 @@ export default function ProfileAchievements({ states }: { states: AchievementSta
   // Yang terbaru diperoleh lebih dulu.
   const earned = visible
     .filter((state) => state.earned)
-    .sort((a, b) => a.earned!.daysAgo - b.earned!.daysAgo);
-  const inProgress = visible.filter((state) => state.progress !== undefined);
-  const locked = visible.filter((state) => !state.earned && state.progress === undefined);
+    .sort(compareEarned);
+  // Achievement bertahap dengan progres 0 masuk Belum diperoleh, tetap dengan bilah progresnya.
+  const inProgress = visible.filter((state) => (state.progress ?? 0) > 0);
+  const locked = visible.filter((state) => !state.earned && !((state.progress ?? 0) > 0));
 
   return (
     <div className="space-y-5">

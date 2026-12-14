@@ -46,6 +46,12 @@ function isEarned(id: string, xp: number, lessons: number, challenges: number) {
     case "consistent-learner": return xp >= 800;
     case "roadmap-finisher": return xp >= 1900;
     case "grand-learner": return xp >= 4400;
+    case "warming-up": return lessons >= 10;
+    case "steady-learner": return lessons >= 25;
+    case "quiz-rookie": return xp >= 300;
+    case "first-try": return challenges >= 1;
+    case "on-fire": return xp >= 500;
+    case "rising-star": return xp >= 900;
     default: return false;
   }
 }
@@ -62,6 +68,8 @@ function toPublicProfile(user: LeaderboardUser): PublicProfile {
 
   const progressOf: Record<string, number> = {
     "rajin-belajar": lessons,
+    "steady-learner": lessons,
+    "knowledge-keeper": lessons,
     "test-designer": Math.min(Math.floor(xp / 125), 7),
     "challenge-runner": challenges,
   };

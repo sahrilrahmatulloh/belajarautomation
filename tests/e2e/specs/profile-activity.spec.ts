@@ -34,9 +34,9 @@ test.describe("Tab Ringkasan profil", () => {
   });
 
   test("kartu Achievement menampilkan persentase dan 3 badge terbaru, lalu menuju tab Pencapaian", async ({ page }) => {
-    await expect(profile.achievementCard).toContainText("58%");
+    await expect(profile.achievementCard).toContainText("17%");
     await expect(profile.achievementCard).toContainText("Tercapai7");
-    await expect(profile.achievementCard).toContainText("Belum Tercapai5");
+    await expect(profile.achievementCard).toContainText("Belum Tercapai35");
     await expect(profile.achievementCard.getByRole("listitem")).toHaveText([/./, /./, /./, /\+4/]);
 
     await profile.achievementCard.getByRole("link", { name: "Achievement" }).click();
@@ -125,7 +125,7 @@ test.describe("Tab Pencapaian", () => {
   });
 
   test("menampilkan total dan progres achievement bertahap", async () => {
-    await expect(profile.achievementTotal).toContainText("7 / 12");
+    await expect(profile.achievementTotal).toContainText("7 / 42");
     await expect(profile.achievementSection("Diperoleh")).toContainText("First Steps");
     await expect(profile.achievementProgress("Rajin Belajar")).toHaveAttribute("aria-valuenow", "19");
   });
@@ -140,6 +140,6 @@ test.describe("Tab Pencapaian", () => {
     await page.reload();
 
     await expect(profile.achievementCategoryChip("Testing")).toHaveAttribute("aria-pressed", "true");
-    await expect(profile.achievementTotal).toContainText("7 / 12");
+    await expect(profile.achievementTotal).toContainText("7 / 42");
   });
 });
