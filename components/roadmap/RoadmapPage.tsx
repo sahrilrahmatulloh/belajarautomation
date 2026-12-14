@@ -1,7 +1,7 @@
 import { Route } from "lucide-react";
 
 import FeatureBanner from "@/components/common/FeatureBanner";
-import { ROADMAPS } from "@/data/roadmap";
+import { getRoadmaps } from "@/lib/catalog";
 import RoadmapPathCard from "./RoadmapCard";
 
 export default function RoadmapPage() {
@@ -20,7 +20,7 @@ export default function RoadmapPage() {
         <h2 className="mb-5 text-xl font-semibold">Pilih Roadmap Kamu</h2>
 
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {ROADMAPS.map((roadmap) => (
+          {getRoadmaps().map((roadmap) => (
             <RoadmapPathCard
               key={roadmap.id}
               roadmap={roadmap}

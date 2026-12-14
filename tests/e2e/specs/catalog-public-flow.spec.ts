@@ -6,7 +6,9 @@ import { MOCK_TOTP_CODE, MockAccount, mockSupabase, signInWithMock, uniqueMockAc
 import { CourseDetailPage } from "../pages/CourseDetailPage";
 
 // Perubahan Katalog Belajar oleh Admin langsung berlaku di halaman publik (PRD FR-16 G): course
-// "Segera hadir" yang dibuka Admin tampil dengan daftar modulnya, lalu ditutup kembali.
+// "Segera hadir" yang dibuka Admin tampil dengan daftar modulnya, lalu ditutup kembali. Roadmap yang
+// dinonaktifkan tampil "Segera hadir" dan tidak bisa dibuka; latihan yang dinonaktifkan hilang dari
+// Playground dan halamannya tidak bisa dibuka.
 //
 // Spec ini berjalan di project "alur-konten" setelah semua test lain (playwright.config.ts), karena
 // course yang dibuka ikut mengubah katalog, roadmap, dan notifikasi "Course baru tersedia" yang
@@ -26,7 +28,78 @@ async function setAvailability(page: Page, label: "Tersedia" | "Segera hadir", r
   await expect(notification(page, `Katalog ${COURSE.title} diperbarui.`)).toBeVisible();
 }
 
+const ROADMAP = { id: "api-test-engineer", title: "API Test Engineer" };
+const CHALLENGE = { slug: "test-case-pencarian-produk", title: "Test Case Pencarian Produk" };
+
+// Mengubah status roadmap atau latihan dari Katalog Belajar; diabaikan bila statusnya sudah sesuai.
+async function setItem(page: Page, title: string, active: boolean, reason: string) {
+  await page.goto("/admin/katalog");
+  const action = page.getByRole("button", { name: `${active ? "Aktifkan" : "Nonaktifkan"} ${title}`, exact: true });
+  const opposite = page.getByRole("button", { name: `${active ? "Nonaktifkan" : "Aktifkan"} ${title}`, exact: true });
+  await expect(action.or(opposite)).toBeVisible();
+  if (!(await action.isVisible())) return;
+  await action.click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Alasan").fill(reason);
+  await dialog.getByRole("button", { name: active ? "Aktifkan" : "Nonaktifkan" }).click();
+  await expect(notification(page, `${title} ${active ? "diaktifkan" : "dinonaktifkan"}.`).last()).toBeVisible();
+}
+
+async function openVerifiedCatalog(page: Page) {
+  await mockSupabase(page, { accounts: [ADMIN] });
+  await signInWithMock(page, ADMIN, "/admin");
+  await page.goto("/admin/katalog");
+  await page.getByLabel("Kode 6 digit").fill(MOCK_TOTP_CODE);
+  await page.getByRole("button", { name: "Verifikasi" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Katalog Belajar" })).toBeVisible();
+}
+
 test.describe("Katalog Belajar: perubahan Admin berlaku di halaman publik", () => {
+  test("roadmap dan latihan yang dinonaktifkan tidak bisa dibuka, lalu diaktifkan kembali", async ({ page, browser }) => {
+    test.slow();
+    await openVerifiedCatalog(page);
+    // Titik awal yang pasti (data katalog di server bertahan antar-run lokal).
+    await setItem(page, ROADMAP.title, true, "Siapkan status uji");
+    await setItem(page, CHALLENGE.title, true, "Siapkan status uji");
+
+    // Playground dan Roadmap dilihat akun pelajar di tab terpisah.
+    const guest = await (await newTestContext(browser)).newPage();
+    await mockSupabase(guest, { accounts: [LEARNER] });
+    await signInWithMock(guest, LEARNER, "/");
+    await guest.goto("/playground");
+    await expect(guest.getByRole("heading", { name: CHALLENGE.title })).toBeVisible();
+
+    await setItem(page, ROADMAP.title, false, "Jalur API sedang disusun ulang");
+    await setItem(page, CHALLENGE.title, false, "Soal sedang diperbaiki");
+    const row = page.getByRole("main").getByRole("row").or(page.getByRole("main").getByRole("listitem")).filter({ hasText: CHALLENGE.title }).first();
+    await expect(row).toContainText("Nonaktif");
+
+    // Roadmap tampil Segera hadir dan halamannya tidak bisa dibuka.
+    await guest.goto("/roadmap");
+    await expect(guest.getByRole("article").filter({ hasText: ROADMAP.title })).toContainText("Segera hadir");
+    expect((await guest.goto(`/roadmap/${ROADMAP.id}`))?.status()).toBe(404);
+
+    // Latihan hilang dari Playground dan halamannya tidak bisa dibuka.
+    await guest.goto("/playground");
+    await expect(guest.getByRole("heading", { name: "Kuis QA Fundamental" })).toBeVisible();
+    await expect(guest.getByRole("heading", { name: CHALLENGE.title })).toHaveCount(0);
+    expect((await guest.goto(`/playground/${CHALLENGE.slug}`))?.status()).toBe(404);
+
+    // Tercatat di Log Aktivitas Admin.
+    await page.goto("/admin/log?aksi=catalog_item_update");
+    await page.getByRole("button", { name: `Lihat rincian Ubah status roadmap atau latihan: ${CHALLENGE.title}` }).first().click();
+    const detail = page.getByRole("dialog");
+    await expect(detail).toContainText("Soal sedang diperbaiki");
+    await expect(detail).toContainText("Aktif");
+    await expect(detail).toContainText("Nonaktif");
+    await page.keyboard.press("Escape");
+
+    await setItem(page, ROADMAP.title, true, "Kembalikan status uji");
+    await setItem(page, CHALLENGE.title, true, "Kembalikan status uji");
+    expect((await guest.goto(`/roadmap/${ROADMAP.id}`))?.status()).toBe(200);
+    expect((await guest.goto(`/playground/${CHALLENGE.slug}`))?.status()).toBe(200);
+  });
+
   test("course Segera hadir dibuka lalu ditutup kembali", async ({ page, browser }) => {
     test.slow();
     await mockSupabase(page, { accounts: [ADMIN] });

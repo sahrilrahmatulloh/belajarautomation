@@ -8,8 +8,7 @@ import { Eye, ImagePlus, Plus, Trash2, X } from "lucide-react";
 
 import ContentArticleView from "@/components/content/ContentArticleView";
 import { useMaintenance } from "@/components/maintenance/useMaintenance";
-import { CHALLENGES } from "@/data/challenges";
-import { getCourses } from "@/lib/catalog";
+import { getChallenges, getCourses } from "@/lib/catalog";
 import { getContentRepository, runContentAction } from "@/lib/content";
 import { collectVideos, countWords, readingMinutes } from "@/lib/content/document";
 import { validateImage } from "@/lib/content/imageUpload";
@@ -29,7 +28,7 @@ const EMPTY_BODY: ContentNode = { type: "doc", content: [{ type: "paragraph" }] 
 // Pilihan ajakan dibaca saat dipakai, agar mengikuti status katalog terbaru (PRD FR-16 G).
 const ctaOptions = () => ({
   course: getCourses().filter((course) => course.availability === "available").map((course) => ({ slug: course.slug, title: course.title })),
-  practice: CHALLENGES.map((challenge) => ({ slug: challenge.slug, title: challenge.title })),
+  practice: getChallenges().map((challenge) => ({ slug: challenge.slug, title: challenge.title })),
 });
 
 function SavedStatus({ savedAt, error }: { savedAt: number | null; error: string }) {

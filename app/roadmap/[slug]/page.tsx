@@ -4,6 +4,7 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import RoadmapDetailPage from "@/components/roadmap/RoadmapDetailPage";
 
 import { ROADMAPS } from "@/data/roadmap";
+import { getRoadmaps } from "@/lib/catalog";
 import { loadCatalog } from "@/lib/catalogServer";
 
 interface RoadmapPageProps {
@@ -22,10 +23,11 @@ export default async function RoadmapPage({
   params,
 }: RoadmapPageProps) {
   const { slug } = await params;
-  // Status course di roadmap mengikuti katalog di database (PRD FR-16 G).
+  // Status course di roadmap dan status roadmap mengikuti katalog di database (PRD FR-16 G).
+  // Roadmap yang dinonaktifkan Admin menjadi "Segera hadir" dan tidak bisa dibuka.
   await loadCatalog();
 
-  const roadmap = ROADMAPS.find(
+  const roadmap = getRoadmaps().find(
     (item) => item.id === slug && item.status === "active"
   );
 

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { CHALLENGES } from "@/data/challenges";
 import { COURSES } from "@/data/courses";
-import { getCourses } from "@/lib/catalog";
+import { getChallenges, getCourses } from "@/lib/catalog";
 import { RANKS } from "@/data/ranks";
 import { AchievementDbData, computeAchievements, fromDbData } from "@/lib/achievements";
 import { useRealProgress } from "@/lib/realProgress";
@@ -197,7 +197,8 @@ export function buildCatalogNotifications(now = Date.now()): Notification[] {
       ? [note({ id: `course-baru-${course.slug}`, group: "content", title: "Course baru tersedia", body: course.title, href: `/learn/${course.slug}`, createdAt: at(course.releasedAt) })]
       : []
   );
-  const challenges = CHALLENGES.flatMap((challenge) =>
+  // Latihan yang dinonaktifkan Admin tidak diumumkan (PRD FR-16 G).
+  const challenges = getChallenges().flatMap((challenge) =>
     released(challenge.releasedAt)
       ? [note({ id: `latihan-baru-${challenge.slug}`, group: "content", title: "Latihan baru tersedia", body: `${challenge.title} sekarang bisa dicoba di Playground.`, href: `/playground/${challenge.slug}`, createdAt: at(challenge.releasedAt) })]
       : []

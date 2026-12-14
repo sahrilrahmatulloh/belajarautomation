@@ -6,6 +6,7 @@ import { expect, test } from "../fixtures/auth";
 import { notification } from "../fixtures/notify";
 import { MOCK_TOTP_CODE, MockAccount, MockModerationFlag, MockPublicUser, mockSupabase, signInWithMock, uniqueMockAccount } from "../fixtures/supabaseMock";
 import { LeaderboardPage } from "../pages/LeaderboardPage";
+import { NotificationsPage } from "../pages/NotificationsPage";
 
 // Moderasi akun sungguhan (PRD FR-16 D): penandaan otomatis dari database (lonjakan XP harian dan
 // lesson selesai terlalu cepat), lalu Admin mengabaikan, mengoreksi XP, atau menyembunyikan akun
@@ -146,6 +147,34 @@ test.describe("Admin: Moderasi akun sungguhan", () => {
     await page.goto("/admin/log");
     await expect(page.getByRole("button", { name: `Lihat rincian Sembunyikan dari leaderboard: ${SARI.name}` })).toBeVisible();
     await expect(page.getByRole("button", { name: `Lihat rincian Tampilkan kembali di leaderboard: ${SARI.name}` })).toBeVisible();
+  });
+
+  test("Dashboard dan notifikasi Admin menampilkan akun yang ditandai sampai ditindaklanjuti", async ({ page }) => {
+    await openModeration(page);
+
+    await page.goto("/admin");
+    const card = page.getByRole("link", { name: /Ditandai Moderasi/ });
+    await expect(card).toContainText("2");
+    await card.click();
+    await expect(page).toHaveURL("/admin/moderasi?status=terbuka");
+    await expect(page.getByLabel("Filter status")).toHaveValue("terbuka");
+
+    const notifications = new NotificationsPage(page);
+    await notifications.goto();
+    await expect(notifications.item("Akun ditandai Moderasi")).toHaveCount(2);
+    await expect(notifications.item("Akun ditandai Moderasi").filter({ hasText: `${SARI.name}: Lonjakan XP harian.` })).toBeVisible();
+
+    // Setelah diabaikan, penandaan itu tidak lagi muncul di Dashboard maupun notifikasi.
+    await page.goto("/admin/moderasi");
+    await page.getByRole("button", { name: `Abaikan ${BUDI.name}` }).click();
+    await page.getByRole("dialog", { name: "Abaikan penandaan ini?" }).getByRole("button", { name: "Abaikan" }).click();
+    await expect(notification(page, "Penandaan diabaikan.").last()).toBeVisible();
+
+    await page.goto("/admin");
+    await expect(page.getByRole("link", { name: /Ditandai Moderasi/ })).toContainText("1");
+    await notifications.goto();
+    await expect(notifications.item("Akun ditandai Moderasi")).toHaveCount(1);
+    await expect(notifications.item("Akun ditandai Moderasi")).toContainText(SARI.name);
   });
 
   test("detail pengguna tanpa tindakan moderasi menampilkan keterangan", async ({ page }) => {

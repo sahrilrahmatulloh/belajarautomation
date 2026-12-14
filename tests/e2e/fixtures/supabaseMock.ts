@@ -367,6 +367,7 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
             active_users: people.length,
             memberships: { pro: tiers.filter((tier) => tier === "pro").length, premium: tiers.filter((tier) => tier === "premium").length },
             total_xp: totals.reduce((sum, xp) => sum + xp, 0),
+            flagged_accounts: new Set(moderationFlags.filter((flag) => flag.status === "terbuka").map((flag) => flag.userId)).size,
             rank_counts: rankCounts,
             recent_actions: [...corrections.entries()].flatMap(([userId, items]) =>
               items.map((item) => ({ action: "xp_correction", reason: item.reason, created_at: item.created_at, target_name: find(userId)?.display_name ?? null, admin_name: me.name }))

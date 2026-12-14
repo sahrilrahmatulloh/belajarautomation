@@ -94,6 +94,26 @@ test.describe("Admin: Katalog Belajar akun sungguhan", () => {
     await expect(row(page, "Python untuk Tester")).toContainText("Gratis");
   });
 
+  test("roadmap dan latihan bisa dinonaktifkan dengan alasan dan penjelasan efeknya", async ({ page }) => {
+    // Mengubah status sungguhan ada di catalog-public-flow.spec.ts (berjalan setelah test lain).
+    await openCatalog(page);
+    const section = page.getByRole("region", { name: "Roadmap dan Latihan" });
+    await expect(section).toContainText("Roadmap nonaktif tampil Segera hadir");
+    await expect(row(page, "Kuis Git & GitHub")).toContainText("Aktif");
+
+    await page.getByRole("button", { name: "Nonaktifkan Kuis Git & GitHub", exact: true }).click();
+    let dialog = page.getByRole("dialog", { name: "Nonaktifkan Kuis Git & GitHub?" });
+    await expect(dialog).toContainText("Latihan disembunyikan dari Playground");
+    await expect(dialog.getByRole("button", { name: "Nonaktifkan" })).toBeDisabled();
+    await dialog.getByRole("button", { name: "Batal" }).click();
+
+    await page.getByRole("button", { name: "Nonaktifkan Fundamental", exact: true }).click();
+    dialog = page.getByRole("dialog", { name: "Nonaktifkan Fundamental?" });
+    await expect(dialog).toContainText("Roadmap tampil Segera hadir dan halamannya tidak bisa dibuka.");
+    await dialog.getByRole("button", { name: "Batal" }).click();
+    await expect(row(page, "Kuis Git & GitHub")).toContainText("Aktif");
+  });
+
   for (const colorScheme of ["light", "dark"] as const) {
     test.describe(`aksesibilitas mode ${colorScheme === "light" ? "terang" : "gelap"}`, () => {
       test.use({ colorScheme });

@@ -19,6 +19,9 @@
 // - POST /rest/v1/rpc/admin_set_course_catalog : service role saja; logika seperti
 //   supabase/migrations/20261216090000_course_catalog.sql (tanpa pemeriksaan peran, yang sudah
 //   dilakukan Server Action lewat has_role).
+// - GET  /rest/v1/catalog_items         : status roadmap dan latihan yang diubah Admin (dibaca tamu).
+// - POST /rest/v1/rpc/admin_set_catalog_item : service role saja; seperti
+//   supabase/migrations/20261221090000_catalog_items_flag_stats.sql.
 // - GET  /__test/audit-log?admin=<id>   : khusus test, log Admin yang dicatat fungsi di atas, untuk
 //   digabung dengan log di tiruan browser (tests/e2e/fixtures/supabaseMock.ts).
 // - POST /rest/v1/rpc/admin_announcements, admin_save_announcement, admin_cancel_announcement :
@@ -47,6 +50,8 @@ let nextTransactionId = 1;
 const publishedArticles = new Map();
 // Status katalog course per slug (tabel course_catalog).
 const courseCatalog = new Map();
+// Status roadmap dan latihan per "kind:id" (tabel catalog_items).
+const catalogItems = new Map();
 // Log Admin dari fungsi yang dijalankan server (tabel admin_audit_logs).
 const auditLog = [];
 // Pengumuman Admin (tabel announcements), masing-masing dengan scope test.
@@ -217,6 +222,32 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === "/rest/v1/course_catalog" && req.method === "GET") {
     return send(res, 200, [...courseCatalog.values()]);
+  }
+
+  if (url.pathname === "/rest/v1/catalog_items" && req.method === "GET") {
+    return send(res, 200, [...catalogItems.values()]);
+  }
+
+  if (url.pathname === "/rest/v1/rpc/admin_set_catalog_item" && req.method === "POST") {
+    if (!isServiceRole) return send(res, 401, { code: "42501", message: "permission denied" });
+    const body = await readBody(req);
+    const reason = String(body.p_reason ?? "").trim();
+    if (reason.length < 5) return send(res, 400, { code: "P0001", message: "alasan_wajib" });
+    if (body.p_before === body.p_active) return send(res, 400, { code: "P0001", message: "status_sama" });
+    const row = { kind: body.p_kind, item_id: body.p_id, active: body.p_active };
+    catalogItems.set(`${row.kind}:${row.item_id}`, row);
+    auditLog.push({
+      id: 100000 + auditLog.length,
+      action: "catalog_item_update",
+      reason,
+      details: { kind: body.p_kind, item_id: body.p_id, judul: body.p_title, before: body.p_before, after: body.p_active },
+      created_at: new Date().toISOString(),
+      admin_id: body.p_admin,
+      target_user: null,
+      target_name: null,
+      target_username: null,
+    });
+    return send(res, 200, row);
   }
 
   if (url.pathname === "/rest/v1/rpc/admin_set_course_catalog" && req.method === "POST") {

@@ -8,6 +8,7 @@ import {
   Clock3,
   Crown,
   FilePen,
+  Flag,
   FlaskConical,
   Hourglass,
   Inbox,
@@ -95,7 +96,7 @@ export default function RealAdminDashboard() {
 
       <section aria-labelledby="dashboard-pengguna">
         <SectionTitle id="dashboard-pengguna" title="Pengguna" />
-        <div className="mt-3 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
           <Link href="/admin/pengguna" className="rounded-xl transition-shadow hover:shadow-md">
             <RoleStatCard as="div" label="Total Pengguna" value={value(stats?.total_users)} detail={`${value(stats?.active_users)} akun aktif`} icon={Users} iconStyle="bg-brand-blue/10 text-brand-blue" />
           </Link>
@@ -113,6 +114,9 @@ export default function RealAdminDashboard() {
             />
           </Link>
           <RoleStatCard label="Total XP Terkumpul" value={value(stats?.total_xp)} detail="Dari semua pengguna" icon={Sparkles} iconStyle="bg-violet-500/10 text-violet-600 dark:text-violet-300" />
+          <Link href="/admin/moderasi?status=terbuka" className="rounded-xl transition-shadow hover:shadow-md">
+            <RoleStatCard as="div" label="Ditandai Moderasi" value={value(stats?.flagged_accounts)} detail="Pola XP tidak wajar, perlu ditinjau" icon={Flag} iconStyle="bg-rose-500/10 text-rose-600 dark:text-rose-300" />
+          </Link>
         </div>
       </section>
 

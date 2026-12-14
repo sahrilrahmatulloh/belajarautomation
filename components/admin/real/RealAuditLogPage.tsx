@@ -50,7 +50,7 @@ function targetLabel(entry: AdminAuditEntry) {
   const judul = typeof entry.details.judul === "string" ? entry.details.judul : null;
   const person = entry.target_name ?? (entry.target_user ? "-" : "Akun dihapus");
   if (entry.action === "content_assign_reviewer") return judul ? `${judul} (Reviewer: ${person})` : person;
-  if (entry.action.startsWith("content_") || entry.action.startsWith("announcement_") || entry.action === "catalog_course_update") return judul ?? person;
+  if (entry.action.startsWith("content_") || entry.action.startsWith("announcement_") || entry.action === "catalog_course_update" || entry.action === "catalog_item_update") return judul ?? person;
   if (entry.action.startsWith("maintenance_")) {
     const after = entry.details.after as { start_at?: string } | null;
     return after?.start_at ? `Maintenance ${formatDateTime(after.start_at)} WIB` : "Maintenance";
@@ -111,6 +111,14 @@ function detailLines(entry: AdminAuditEntry): [string, string][] {
         ["Course", String(d.judul ?? d.course_slug ?? "-")],
         ["Sebelum", describe(before)],
         ["Sesudah", describe(after)],
+      ];
+    }
+    case "catalog_item_update": {
+      const status = (active: unknown, kind: unknown) => (active === true ? "Aktif" : kind === "roadmap" ? "Nonaktif (Segera hadir)" : "Nonaktif");
+      return [
+        [d.kind === "roadmap" ? "Roadmap" : "Latihan", String(d.judul ?? d.item_id ?? "-")],
+        ["Sebelum", status(d.before, d.kind)],
+        ["Sesudah", status(d.after, d.kind)],
       ];
     }
     case "announcement_draft":

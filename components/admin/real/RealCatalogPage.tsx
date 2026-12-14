@@ -2,14 +2,25 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil } from "lucide-react";
+import { Pencil, Power, PowerOff } from "lucide-react";
 
 import IconAction from "@/components/common/IconAction";
 import SearchField from "@/components/filters/SearchField";
 import { CHALLENGES } from "@/data/challenges";
 import { ROADMAPS } from "@/data/roadmap";
-import { updateCourseCatalogAction } from "@/app/admin/katalog/actions";
-import { applyCatalog, CatalogOverrides, getCatalogOverridesSnapshot, setCatalogOverrides } from "@/lib/catalog";
+import { updateCatalogItemAction, updateCourseCatalogAction } from "@/app/admin/katalog/actions";
+import {
+  applyCatalog,
+  CatalogItemKind,
+  catalogItemKey,
+  CatalogItemOverrides,
+  CatalogOverrides,
+  getCatalogItemOverridesSnapshot,
+  getCatalogOverridesSnapshot,
+  inactiveChallengeSlugs,
+  setCatalogItemOverrides,
+  setCatalogOverrides,
+} from "@/lib/catalog";
 import { freeXpTotal, MASTER_XP } from "@/lib/content/catalogRules";
 import { isDev } from "@/lib/env";
 import { matchesKeyword } from "@/lib/filters";
@@ -30,7 +41,40 @@ const AVAILABILITY_LABELS = { available: "Tersedia", "coming-soon": "Segera hadi
 const CONTENT_LABELS = { ready: "Siap", draft: "Draf" };
 const ACCESS_LABELS = { free: "Gratis", premium: "Premium" };
 
-type ItemRow = { id: string; title: string; detail: string; status: string };
+// canActivate: roadmap yang belum aktif di repository belum bisa diaktifkan.
+type ItemRow = { kind: CatalogItemKind; id: string; title: string; detail: string; active: boolean; canActivate: boolean };
+
+function ItemDialog({ item, onSaved, onClose }: { item: ItemRow; onSaved: (items: CatalogItemOverrides) => void; onClose: () => void }) {
+  const [error, setError] = useState("");
+  const next = !item.active;
+
+  const save = async (reason: string) => {
+    const result = await updateCatalogItemAction(item.kind, item.id, next, reason);
+    if (!result.ok) return setError(result.message);
+    onSaved(result.items);
+  };
+
+  const effect =
+    item.kind === "roadmap"
+      ? next
+        ? "Roadmap kembali bisa dibuka di halaman Roadmap."
+        : "Roadmap tampil Segera hadir dan halamannya tidak bisa dibuka."
+      : next
+        ? "Latihan kembali tampil di Playground dan bisa dikerjakan."
+        : "Latihan disembunyikan dari Playground, halamannya tidak bisa dibuka, dan jawabannya tidak dinilai. XP yang sudah didapat tetap.";
+
+  return (
+    <ReasonDialog
+      title={`${next ? "Aktifkan" : "Nonaktifkan"} ${item.title}?`}
+      description={`${effect} Perubahan tercatat di Log Aktivitas Admin.`}
+      confirmLabel={next ? "Aktifkan" : "Nonaktifkan"}
+      isDestructive={!next}
+      error={error}
+      onConfirm={(reason) => void save(reason)}
+      onClose={onClose}
+    />
+  );
+}
 
 const stateOf = (course: Course): CourseCatalogState => ({ availability: course.availability, contentStatus: course.contentStatus, access: course.access });
 
@@ -78,17 +122,19 @@ function CourseDialog({ course, onSaved, onClose }: { course: Course; onSaved: (
   );
 }
 
-// Katalog Belajar untuk akun sungguhan (PRD FR-16 G). Status course disimpan di database dan
+// Katalog Belajar untuk akun sungguhan (PRD FR-16 G). Status course, roadmap, dan latihan disimpan di database dan
 // langsung dipakai seluruh situs; aturan perubahan ditegakkan di server dan database.
 export default function RealCatalogPage() {
   const router = useRouter();
   const { values, search, setSearch, setFilters } = useCatalogFilters(FILTER_KEYS);
   const [overrides, setOverrides] = useState<CatalogOverrides>(() => getCatalogOverridesSnapshot());
+  const [items, setItems] = useState<CatalogItemOverrides>(() => getCatalogItemOverridesSnapshot());
   const [editing, setEditing] = useState<Course | null>(null);
+  const [editingItem, setEditingItem] = useState<ItemRow | null>(null);
 
   const allCourses = applyCatalog(overrides);
   const ruleOverrides = Object.fromEntries(allCourses.map((course) => [course.slug, stateOf(course)]));
-  const freeXp = freeXpTotal(ruleOverrides);
+  const freeXp = freeXpTotal(ruleOverrides, inactiveChallengeSlugs(items));
   const isEnough = freeXp >= MASTER_XP;
 
   const courses = allCourses.filter(
@@ -108,9 +154,32 @@ export default function RealCatalogPage() {
     router.refresh();
   };
 
-  const items: ItemRow[] = [
-    ...ROADMAPS.map((roadmap) => ({ id: `roadmap:${roadmap.id}`, title: roadmap.title, detail: "Roadmap", status: roadmap.status === "active" ? "Aktif" : "Nonaktif" })),
-    ...CHALLENGES.map((challenge) => ({ id: `latihan:${challenge.slug}`, title: challenge.title, detail: "Latihan Playground", status: "Aktif" })),
+  const itemSaved = (next: CatalogItemOverrides) => {
+    const item = editingItem;
+    setItems(next);
+    setCatalogItemOverrides(next);
+    setEditingItem(null);
+    if (item) notify.success(`${item.title} ${item.active ? "dinonaktifkan" : "diaktifkan"}.`);
+    router.refresh();
+  };
+
+  const itemRows: ItemRow[] = [
+    ...ROADMAPS.map((roadmap) => ({
+      kind: "roadmap" as const,
+      id: roadmap.id,
+      title: roadmap.title,
+      detail: "Roadmap",
+      active: roadmap.status === "active" && items[catalogItemKey("roadmap", roadmap.id)] !== false,
+      canActivate: roadmap.status === "active",
+    })),
+    ...CHALLENGES.map((challenge) => ({
+      kind: "latihan" as const,
+      id: challenge.slug,
+      title: challenge.title,
+      detail: "Latihan Playground",
+      active: items[catalogItemKey("latihan", challenge.slug)] !== false,
+      canActivate: true,
+    })),
   ];
 
   const courseColumns: AdminColumn<Course>[] = [
@@ -127,14 +196,29 @@ export default function RealCatalogPage() {
   const itemColumns: AdminColumn<ItemRow>[] = [
     { header: "Nama", cell: (item) => item.title },
     { header: "Jenis", cell: (item) => item.detail },
-    { header: "Status", cell: (item) => item.status },
+    { header: "Status", cell: (item) => (item.active ? "Aktif" : item.kind === "roadmap" ? "Nonaktif (Segera hadir)" : "Nonaktif") },
+    {
+      header: "Aksi",
+      cell: (item) =>
+        item.active || item.canActivate ? (
+          <IconAction
+            label={`${item.active ? "Nonaktifkan" : "Aktifkan"} ${item.title}`}
+            tooltip={item.active ? "Nonaktifkan" : "Aktifkan"}
+            icon={item.active ? PowerOff : Power}
+            tone={item.active ? "destructive" : "default"}
+            onClick={() => setEditingItem(item)}
+          />
+        ) : (
+          <span className="text-xs text-muted-foreground">Belum siap di repository</span>
+        ),
+    },
   ];
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5">
       <header>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Katalog Belajar</h1>
-        <p className="mt-1 text-muted-foreground">Status katalog, status konten, dan tingkat akses course.</p>
+        <p className="mt-1 text-muted-foreground">Status katalog, status konten, dan tingkat akses course, serta status roadmap dan latihan.</p>
       </header>
 
       <section aria-labelledby="xp-gratis" className="rounded-2xl border border-border bg-card p-5">
@@ -146,7 +230,7 @@ export default function RealCatalogPage() {
           <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (freeXp / MASTER_XP) * 100)}%` }} />
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
-          {isEnough ? "Rank Master bisa dicapai dari materi gratis." : "Masih di bawah batas rank Master, jadi course gratis tidak bisa dijadikan premium."} Dihitung dari modul course (XP per modul dan bonus course, PRD FR-05) dan latihan yang sudah ada.
+          {isEnough ? "Rank Master bisa dicapai dari materi gratis." : "Masih di bawah batas rank Master, jadi course gratis tidak bisa dijadikan premium."} Dihitung dari modul course (XP per modul dan bonus course, PRD FR-05) dan latihan yang aktif.
         </p>
       </section>
 
@@ -178,12 +262,15 @@ export default function RealCatalogPage() {
       <section aria-labelledby="roadmap-latihan" className="space-y-3">
         <div>
           <h2 id="roadmap-latihan" className="text-lg font-bold">Roadmap dan Latihan</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Status roadmap dan latihan Playground masih diatur lewat file di repository.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Roadmap nonaktif tampil Segera hadir dan tidak bisa dibuka. Latihan nonaktif disembunyikan dari Playground dan tidak dinilai; latihan tidak bisa dinonaktifkan bila XP materi gratis yang sudah mencapai batas rank Master menjadi kurang dari batas itu.
+          </p>
         </div>
-        <AdminList label="roadmap dan latihan" rows={items} columns={itemColumns} rowKey={(item) => item.id} />
+        <AdminList label="roadmap dan latihan" rows={itemRows} columns={itemColumns} rowKey={(item) => catalogItemKey(item.kind, item.id)} />
       </section>
 
       {editing && <CourseDialog course={editing} onSaved={saved} onClose={() => setEditing(null)} />}
+      {editingItem && <ItemDialog item={editingItem} onSaved={itemSaved} onClose={() => setEditingItem(null)} />}
     </div>
   );
 }

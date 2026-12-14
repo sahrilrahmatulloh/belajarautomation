@@ -1,6 +1,4 @@
-import { CHALLENGES } from "@/data/challenges";
-import { getCourses } from "@/lib/catalog";
-import { ROADMAPS } from "@/data/roadmap";
+import { findActiveChallenge, getCourses, getRoadmaps } from "@/lib/catalog";
 import { ArticleCta } from "@/types/Article";
 
 export interface ResolvedArticleCta {
@@ -28,7 +26,8 @@ export function resolveArticleCta(cta: ArticleCta): ResolvedArticleCta | undefin
   }
 
   if (cta.type === "practice") {
-    const challenge = CHALLENGES.find((item) => item.slug === cta.slug);
+    // Latihan yang dinonaktifkan Admin tidak diajak (PRD FR-16 G).
+    const challenge = findActiveChallenge(cta.slug);
     if (!challenge) return undefined;
     return {
       href: `/playground/${challenge.slug}`,
@@ -48,7 +47,8 @@ export function resolveArticleCta(cta: ArticleCta): ResolvedArticleCta | undefin
     };
   }
 
-  const roadmap = ROADMAPS.find((item) => item.id === cta.slug);
+  // Roadmap yang dinonaktifkan Admin tidak diajak karena halamannya tidak bisa dibuka.
+  const roadmap = getRoadmaps().find((item) => item.id === cta.slug && item.status === "active");
   return (
     roadmap && {
       href: `/roadmap/${roadmap.id}`,

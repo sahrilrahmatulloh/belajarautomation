@@ -8,7 +8,7 @@ import FilterPanel from "@/components/filters/FilterPanel";
 import FilterResultBar from "@/components/filters/FilterResultBar";
 import SearchField from "@/components/filters/SearchField";
 import { COURSE_CATEGORIES } from "@/data/courseCategories";
-import { CHALLENGES } from "@/data/challenges";
+import { getChallenges } from "@/lib/catalog";
 import {
   getCategoryOptions,
   LEVEL_OPTIONS,
@@ -23,11 +23,6 @@ import { CHALLENGE_TYPES } from "./challengeTypes";
 
 const FILTER_KEYS = ["q", "kategori", "level", "jenis"] as const;
 
-// Hanya kategori yang punya latihan, mengikuti urutan Learning Center.
-const categoryOptions = getCategoryOptions(
-  COURSE_CATEGORIES,
-  CHALLENGES.map((challenge) => challenge.category)
-);
 
 const typeOptions = [
   { value: "", label: "Semua" },
@@ -36,6 +31,13 @@ const typeOptions = [
 
 export default function ChallengeGrid() {
   const { values, search, setSearch, setFilters, reset } = useCatalogFilters(FILTER_KEYS);
+  // Latihan yang dinonaktifkan Admin disembunyikan (PRD FR-16 G).
+  const challenges = getChallenges();
+  // Hanya kategori yang punya latihan, mengikuti urutan Learning Center.
+  const categoryOptions = getCategoryOptions(
+    COURSE_CATEGORIES,
+    challenges.map((challenge) => challenge.category)
+  );
 
   const category = validFilterValue(values.kategori, categoryOptions);
   const level = validFilterValue(values.level, LEVEL_OPTIONS);
@@ -43,14 +45,14 @@ export default function ChallengeGrid() {
 
   const filteredChallenges = useMemo(
     () =>
-      CHALLENGES.filter(
+      challenges.filter(
         (challenge) =>
           matchesKeyword(search, challenge.title, challenge.description) &&
           (!category || toFilterSlug(challenge.category) === category) &&
           (!level || challenge.difficulty.toLowerCase() === level) &&
           (!type || CHALLENGE_TYPES[challenge.type].value === type)
       ),
-    [search, category, level, type]
+    [challenges, search, category, level, type]
   );
 
   const hasActiveFilter = Boolean(search.trim() || category || level || type);

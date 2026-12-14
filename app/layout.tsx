@@ -7,7 +7,7 @@ import SplashScreen from "@/components/common/SplashScreen";
 import Toaster from "@/components/common/Toaster";
 import MaintenanceGate from "@/components/maintenance/MaintenanceGate";
 import CatalogProvider from "@/components/providers/CatalogProvider";
-import { getCatalogOverrides } from "@/lib/catalogServer";
+import { getCatalogItemOverrides, getCatalogOverrides } from "@/lib/catalogServer";
 import { isProduction } from "@/lib/env";
 import { SITE_URL } from "@/lib/siteUrl";
 import { SPLASH_INIT_SCRIPT } from "@/lib/splash";
@@ -28,7 +28,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   // Status katalog course dari database, dipakai komponen browser (PRD FR-16 G).
-  const catalog = await getCatalogOverrides();
+  const [catalog, catalogItems] = await Promise.all([getCatalogOverrides(), getCatalogItemOverrides()]);
 
   return (
     <html lang="id" suppressHydrationWarning>
@@ -39,7 +39,7 @@ export default async function RootLayout({
         <SplashScreen />
         <ThemeProvider>
           <TooltipProvider>
-            <CatalogProvider overrides={catalog}>
+            <CatalogProvider overrides={catalog} items={catalogItems}>
               <MaintenanceGate>{children}</MaintenanceGate>
             </CatalogProvider>
           </TooltipProvider>
