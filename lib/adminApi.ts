@@ -100,6 +100,45 @@ export interface AdminAuditLogFilters {
   page: number;
 }
 
+// Pengumuman Admin (PRD FR-16 H). Peran pelajar disimpan sebagai "student" di database.
+export type AnnouncementTargetType = "semua" | "membership" | "peran";
+export type AnnouncementMode = "draf" | "kirim" | "jadwal";
+
+export interface AdminAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  href: string;
+  group: "content" | "system";
+  target_type: AnnouncementTargetType;
+  target_value: string | null;
+  status: "draf" | "terjadwal" | "terkirim" | "dibatalkan";
+  scheduled_at: string | null;
+  sent_at: string | null;
+  created_by: string | null;
+  created_by_name: string | null;
+  created_at: string;
+}
+
+// Jumlah akun aktif per target, untuk perkiraan penerima.
+export type AnnouncementAudience = Record<"semua" | MembershipTier | "student" | "creator" | "reviewer" | "admin", number>;
+
+export interface AdminAnnouncementsData {
+  rows: AdminAnnouncement[];
+  audience: AnnouncementAudience;
+}
+
+export interface AnnouncementDraft {
+  title: string;
+  body: string;
+  href: string;
+  group: "content" | "system";
+  targetType: AnnouncementTargetType;
+  targetValue: string | null;
+  // ISO; hanya untuk mode jadwal.
+  scheduledAt: string | null;
+}
+
 const MESSAGES: Record<string, string> = {
   bukan_admin: "Sesi Admin belum terverifikasi. Muat ulang halaman lalu masukkan kode authenticator.",
   alasan_wajib: "Alasan wajib diisi, minimal 5 karakter.",
@@ -117,6 +156,17 @@ const MESSAGES: Record<string, string> = {
   bukan_creator_target: "Kesepakatan hanya bisa dicatat untuk pengguna berperan Creator.",
   tanggal_tidak_valid: "Tanggal kesepakatan wajib diisi dan tidak boleh melewati hari ini.",
   dokumen_wajib: "Tautan atau keterangan dokumen wajib diisi, maksimal 500 karakter.",
+  judul_wajib: "Judul pengumuman wajib diisi.",
+  isi_wajib: "Isi pengumuman wajib diisi.",
+  teks_terlalu_panjang: "Judul maksimal 120 karakter dan isi maksimal 1.000 karakter.",
+  tautan_tidak_valid: "Tautan tujuan harus halaman internal yang tersedia, mis. /learn.",
+  target_tidak_valid: "Pilih target pengumuman.",
+  jadwal_wajib: "Waktu kirim wajib diisi.",
+  jadwal_lewat: "Waktu kirim harus di masa depan.",
+  pengumuman_tidak_ditemukan: "Pengumuman tidak ditemukan. Muat ulang halaman.",
+  bukan_draf: "Hanya draf yang dapat diubah. Muat ulang halaman.",
+  bukan_terjadwal: "Hanya pengumuman terjadwal yang dapat dibatalkan.",
+  sudah_terkirim: "Pengumuman ini sudah terkirim karena waktu jadwalnya sudah lewat.",
 };
 
 const FALLBACK = "Perubahan belum tersimpan. Coba lagi beberapa saat lagi.";
@@ -151,6 +201,20 @@ export const adminApi = {
       p_to: filters.to || null,
       p_page: filters.page,
     }),
+  announcements: () => call<AdminAnnouncementsData>("admin_announcements", {}),
+  saveAnnouncement: (id: string | null, draft: AnnouncementDraft, mode: AnnouncementMode) =>
+    call<AdminAnnouncement>("admin_save_announcement", {
+      p_id: id,
+      p_title: draft.title,
+      p_body: draft.body,
+      p_href: draft.href,
+      p_group: draft.group,
+      p_target_type: draft.targetType,
+      p_target_value: draft.targetValue,
+      p_mode: mode,
+      p_scheduled_at: mode === "jadwal" ? draft.scheduledAt : null,
+    }),
+  cancelAnnouncement: (id: string) => call<AdminAnnouncement>("admin_cancel_announcement", { p_id: id }),
   recordAgreement: (userId: string, signedOn: string, document: string) =>
     call<AdminCreatorAgreement>("admin_record_agreement", { p_user: userId, p_signed_on: signedOn, p_document: document }),
 };
@@ -166,6 +230,18 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   content_publish: "Terbitkan konten",
   content_takedown: "Tarik konten dari website",
   catalog_course_update: "Ubah katalog course",
+  announcement_draft: "Simpan draf pengumuman",
+  announcement_send: "Kirim pengumuman",
+  announcement_schedule: "Jadwalkan pengumuman",
+  announcement_cancel: "Batalkan pengumuman",
 };
 
 export const TIER_LABEL: Record<MembershipTier, string> = { basic: "Basic", pro: "Pro", premium: "Premium" };
+
+const ANNOUNCEMENT_ROLE_LABEL: Record<string, string> = { student: "Pelajar", creator: "Creator", reviewer: "Reviewer", admin: "Admin" };
+
+export function announcementTargetLabel(type: string, value: string | null) {
+  if (type === "membership") return `Membership ${TIER_LABEL[value as MembershipTier] ?? value}`;
+  if (type === "peran") return `Peran ${ANNOUNCEMENT_ROLE_LABEL[value ?? ""] ?? value}`;
+  return "Semua pengguna";
+}

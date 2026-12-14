@@ -85,9 +85,11 @@ export function useNotifications() {
     userId ? buildRoleNotifications(activeRole, userId, await repository.listStatusEvents(), await repository.listContents()) : []
   );
 
-  // Pengumuman Admin hanya sampai ke pengguna yang sesuai targetnya (PRD FR-16 H).
+  // Pengumuman Admin hanya sampai ke pengguna yang sesuai targetnya (PRD FR-16 H). Akun sungguhan
+  // menerimanya dari database lewat notifikasi aktivitas; simulasi di browser hanya untuk akun demo.
   const accountId = session?.userId;
-  const announcements = useContentData(`pengumuman-${accountId}`, async (repository) => {
+  const announcements = useContentData(`pengumuman-${isReal ? "db" : accountId}`, async (repository) => {
+    if (isReal) return [];
     const [items, users] = await Promise.all([repository.listAnnouncements(), repository.listUsers()]);
     return announcementsToNotifications(items, users.find((user) => user.id === accountId));
   });

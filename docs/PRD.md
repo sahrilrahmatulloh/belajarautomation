@@ -1,9 +1,14 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.59  
+**Versi:** 2.60  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.60
+- Pengumuman memakai database untuk akun sungguhan: Admin menyimpan draf, mengirim sekarang, menjadwalkan (waktu WIB), dan membatalkan jadwal; setiap aksi tercatat di Log Aktivitas Admin. Perkiraan penerima dihitung dari akun aktif sesuai target (FR-16 H).
+- Pengumuman terjadwal terkirim otomatis begitu waktunya tiba, tanpa tombol simulasi. Pembatalan hanya bisa sebelum waktu kirim (FR-16 H).
+- Pengguna akun sungguhan menerima pengumuman dari database sesuai membership dan perannya, di semua perangkat, dan tetap mengikuti preferensi notifikasi. Pengumuman yang terkirim sebelum akun dibuat tidak ditampilkan (4.4).
 
 ### Perubahan di Versi 2.59
 - Status katalog course (status katalog, status konten, dan tingkat akses) disimpan di database dan diubah Admin dari Katalog Belajar untuk akun sungguhan. Perubahan langsung berlaku di halaman Belajar, Roadmap, Playground, ajakan artikel, dan notifikasi "Course baru tersedia", serta tercatat di Log Aktivitas Admin (FR-16 G).
@@ -1824,7 +1829,7 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 - Admin tidak pernah melihat kata sandi pengguna dan tidak dapat mengubah status pembayaran yang berasal dari payment gateway.
 - Data historis (transaksi, XP, riwayat status) tidak dihapus; perubahan dilakukan dengan catatan koreksi.
 - Seluruh tanggal dan jam di Panel Admin, termasuk filter rentang tanggal, "hari ini", dan pengelompokan di Laporan, memakai zona waktu WIB (Asia/Jakarta).
-- Untuk akun sungguhan, Dashboard, Pengguna dan Peran (termasuk koreksi XP, membership, peran, dan kesepakatan Creator), Log Aktivitas Admin, serta Katalog Belajar memakai data database di semua lingkungan, dijaga peran Admin dan verifikasi dua langkah.
+- Untuk akun sungguhan, Dashboard, Pengguna dan Peran (termasuk koreksi XP, membership, peran, dan kesepakatan Creator), Log Aktivitas Admin, Katalog Belajar, serta Pengumuman memakai data database di semua lingkungan, dijaga peran Admin dan verifikasi dua langkah.
 - Halaman Panel Admin lainnya masih memakai data dummy dan hanya tampil di DEV (FR-15 "Tahap antarmuka dengan data dummy"); di luar DEV halaman itu menampilkan halaman informasi. Aksi yang membutuhkan backend atau payment gateway diberi keterangan "Simulasi".
 
 ### Navigasi
@@ -1903,6 +1908,12 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 - Kirim sekarang atau jadwalkan. Pengumuman terjadwal dapat dibatalkan sebelum terkirim.
 - Pratinjau sebelum dikirim dan riwayat pengumuman (Draf, Terjadwal, Terkirim, Dibatalkan).
 - Pengumuman tunduk pada preferensi notifikasi pengguna (Bagian 4.4).
+- Waktu jadwal diisi dalam WIB dan harus di masa depan. Pengumuman terjadwal terkirim otomatis begitu waktunya tiba; setelah itu tidak bisa dibatalkan.
+- Hanya draf yang dapat diubah. Pengumuman yang terkirim tidak bisa ditarik; yang dibatalkan tetap ada di riwayat.
+- Tautan tujuan hanya halaman internal yang tersedia. Tanpa tautan, pengumuman dibuka di modal (Bagian 4.4).
+- Target peran memilih Creator, Reviewer, atau Admin; semua akun sudah berperan pelajar, jadi pengumuman untuk semua pelajar memakai target semua pengguna. Membership dan peran penerima dibaca saat pengumuman ditampilkan.
+- Pengumuman hanya sampai ke akun yang dibuat sebelum pengumuman terkirim, dan mengikuti batas penyimpanan 90 hari.
+- Akun demo DEV tetap memakai simulasi pengumuman per browser.
 
 ### I. Laporan
 - Pengguna baru, pengguna aktif 7 dan 30 hari, penjualan per paket dan produk, course yang paling banyak dimulai dan diselesaikan, serta konten terbit.
@@ -2064,11 +2075,11 @@ Notifikasi akun sungguhan dibuat dari aktivitasnya di database, sehingga sama di
 | eBook atau project baru | Semua | eBook atau project baru | Konten baru | Detail produk | Fase 5 |
 | Pembayaran berhasil, gagal, atau tertunda; kredit terpakai | Pembeli | Sesuai status | Transaksi | Detail transaksi | Fase 5 (Midtrans) |
 | Syarat achievement terpenuhi | Pengguna | Achievement diperoleh (nama achievement) | Progres belajar | Profil, tab Pencapaian | Tersedia |
-| Admin mengirim pengumuman | Sesuai target | Judul pengumuman | Sesuai pilihan Admin | Modal atau tautan | Fase 7; sebelumnya simulasi di browser Admin |
+| Admin mengirim pengumuman | Sesuai target | Judul pengumuman | Sesuai pilihan Admin | Modal atau tautan | Tersedia |
 | Admin menjadwalkan, mengubah, atau membatalkan maintenance | Semua | Jadwal maintenance, Maintenance dibatalkan | Akun dan sistem | Modal | Fase 7; sebelumnya simulasi di browser Admin |
 | Notifikasi peran (Creator, Reviewer, Admin) | Sesuai peran | Lihat FR-15 | Khusus role | Halaman kerja peran | Tersedia di DEV |
 
-- Notifikasi akun sungguhan dibuat ulang dari tabel yang sudah ada (riwayat XP, membership, peran, profil, dan riwayat status konten), tanpa tabel notifikasi. Status dibaca dan preferensi masih per browser sampai tabel `notifications` tersedia di Fase 7.
+- Notifikasi akun sungguhan dibuat ulang dari tabel yang sudah ada (riwayat XP, membership, peran, profil, riwayat status konten, dan pengumuman Admin), tanpa tabel notifikasi. Status dibaca dan preferensi masih per browser sampai tabel `notifications` tersedia di Fase 7.
 - Tanggal rilis course dan latihan diisi di data katalog saat konten dibuka (`releasedAt`, format YYYY-MM-DD). Konten awal tidak perlu diisi.
 
 Notifikasi mengikuti mode aktif (FR-15): di mode peran hanya tampil notifikasi Khusus role serta Akun dan sistem; kelompok lain tampil di Mode Belajar.
