@@ -21,6 +21,12 @@
 //   dilakukan Server Action lewat has_role).
 // - GET  /__test/audit-log?admin=<id>   : khusus test, log Admin yang dicatat fungsi di atas, untuk
 //   digabung dengan log di tiruan browser (tests/e2e/fixtures/supabaseMock.ts).
+// - POST /rest/v1/rpc/admin_announcements, admin_save_announcement, admin_cancel_announcement :
+//   pengumuman Admin seperti supabase/migrations/20261217090000_announcements.sql. Peran Admin dan
+//   aal2 diperiksa tiruan browser, yang meneruskan nama Admin lewat header x-test-admin-name.
+// - POST /rest/v1/rpc/my_announcements  : pengumuman terkirim untuk pengguna; membership dan peran
+//   dikirim tiruan browser lewat header x-test-tier dan x-test-roles.
+//   Pengumuman dipisah per header x-test-scope agar test paralel tidak saling melihat.
 // Jalankan: node tests/e2e/mock-supabase-server.mjs (otomatis lewat playwright.config.ts).
 import http from "node:http";
 
@@ -36,6 +42,18 @@ const publishedArticles = new Map();
 const courseCatalog = new Map();
 // Log Admin dari fungsi yang dijalankan server (tabel admin_audit_logs).
 const auditLog = [];
+// Pengumuman Admin (tabel announcements), masing-masing dengan scope test.
+const announcements = [];
+
+// Jadwal yang waktunya lewat dianggap terkirim pada waktu jadwalnya.
+function effectiveAnnouncement(item) {
+  const due = item.status === "terjadwal" && Date.parse(item.scheduled_at) <= Date.now();
+  const row = { ...item };
+  delete row.scope;
+  return due ? { ...row, status: "terkirim", sent_at: item.scheduled_at } : row;
+}
+
+const ANNOUNCEMENT_TARGETS = { semua: [null], membership: ["basic", "pro", "premium"], peran: ["student", "creator", "reviewer", "admin"] };
 
 function userState(id) {
   if (!users.has(id)) {
@@ -225,6 +243,89 @@ const server = http.createServer(async (req, res) => {
       target_username: null,
     });
     return send(res, 200, row);
+  }
+
+  if (url.pathname.startsWith("/rest/v1/rpc/") && url.pathname.includes("announcement")) {
+    const payload = decodeJwt(token);
+    if (!payload) return send(res, 401, { code: "42501", message: "permission denied" });
+    const scope = String(req.headers["x-test-scope"] ?? "");
+    const inScope = announcements.filter((item) => item.scope === scope);
+    const body = await readBody(req);
+    const fail = (message) => send(res, 400, { code: "P0001", message });
+    const logAnnouncement = (action, item, extra = {}) =>
+      auditLog.push({
+        id: 100000 + auditLog.length,
+        action,
+        reason: null,
+        details: { announcement_id: item.id, judul: item.title, target_type: item.target_type, target_value: item.target_value, scheduled_at: item.scheduled_at, ...extra },
+        created_at: new Date().toISOString(),
+        admin_id: payload.sub,
+        target_user: null,
+        target_name: null,
+        target_username: null,
+      });
+
+    if (url.pathname === "/rest/v1/rpc/admin_announcements") {
+      const rows = inScope.map(effectiveAnnouncement).sort((a, b) => b.created_at.localeCompare(a.created_at));
+      return send(res, 200, { rows, audience: {} });
+    }
+
+    if (url.pathname === "/rest/v1/rpc/admin_save_announcement") {
+      const mode = body.p_mode;
+      const title = String(body.p_title ?? "").trim();
+      const text = String(body.p_body ?? "").trim();
+      const href = String(body.p_href ?? "").trim();
+      if (!["draf", "kirim", "jadwal"].includes(mode)) return fail("isian_tidak_valid");
+      if (!title) return fail("judul_wajib");
+      if (mode !== "draf" && !text) return fail("isi_wajib");
+      if (href && !/^\/([^/\s][^\s]*)?$/.test(href)) return fail("tautan_tidak_valid");
+      if (!(ANNOUNCEMENT_TARGETS[body.p_target_type] ?? []).includes(body.p_target_value ?? null)) return fail("target_tidak_valid");
+      if (mode === "jadwal" && !body.p_scheduled_at) return fail("jadwal_wajib");
+      if (mode === "jadwal" && Date.parse(body.p_scheduled_at) <= Date.now()) return fail("jadwal_lewat");
+      const existing = body.p_id ? inScope.find((item) => item.id === body.p_id) : undefined;
+      if (body.p_id && !existing) return fail("pengumuman_tidak_ditemukan");
+      if (existing && existing.status !== "draf") return fail("bukan_draf");
+      const now = new Date().toISOString();
+      const fields = {
+        title,
+        body: text,
+        href,
+        group: body.p_group,
+        target_type: body.p_target_type,
+        target_value: body.p_target_value ?? null,
+        status: mode === "kirim" ? "terkirim" : mode === "jadwal" ? "terjadwal" : "draf",
+        scheduled_at: mode === "jadwal" ? new Date(body.p_scheduled_at).toISOString() : null,
+        sent_at: mode === "kirim" ? now : null,
+      };
+      const item = existing
+        ? Object.assign(existing, fields)
+        : { id: crypto.randomUUID(), scope, ...fields, created_by: payload.sub, created_by_name: String(req.headers["x-test-admin-name"] ?? ""), created_at: now };
+      if (!existing) announcements.push(item);
+      logAnnouncement(mode === "kirim" ? "announcement_send" : mode === "jadwal" ? "announcement_schedule" : "announcement_draft", item, { edited_draft: Boolean(existing) });
+      return send(res, 200, effectiveAnnouncement(item));
+    }
+
+    if (url.pathname === "/rest/v1/rpc/admin_cancel_announcement") {
+      const item = inScope.find((entry) => entry.id === body.p_id);
+      if (!item) return fail("pengumuman_tidak_ditemukan");
+      if (effectiveAnnouncement(item).status === "terkirim" && item.status === "terjadwal") return fail("sudah_terkirim");
+      if (item.status !== "terjadwal") return fail("bukan_terjadwal");
+      item.status = "dibatalkan";
+      logAnnouncement("announcement_cancel", item);
+      return send(res, 200, effectiveAnnouncement(item));
+    }
+
+    if (url.pathname === "/rest/v1/rpc/my_announcements") {
+      const tier = String(req.headers["x-test-tier"] ?? "basic");
+      const roles = String(req.headers["x-test-roles"] ?? "student").split(",");
+      const rows = inScope
+        .map(effectiveAnnouncement)
+        .filter((item) => item.status === "terkirim")
+        .filter((item) => item.target_type === "semua" || (item.target_type === "membership" ? item.target_value === tier : roles.includes(item.target_value)))
+        .sort((a, b) => b.sent_at.localeCompare(a.sent_at))
+        .map((item) => ({ id: item.id, title: item.title, body: item.body, href: item.href, group: item.group, sent_at: item.sent_at }));
+      return send(res, 200, rows);
+    }
   }
 
   if (url.pathname === "/auth/v1/user" && req.method === "GET") {

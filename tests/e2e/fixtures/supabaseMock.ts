@@ -91,6 +91,9 @@ interface MockOptions {
   people?: MockPerson[];
   // Creator yang sudah punya kesepakatan tercatat (syarat terbit).
   agreements?: string[];
+  // Pengumuman Admin disimpan di server tiruan per scope. Isi nilai yang sama di konteks Admin dan
+  // pengguna agar pengumuman yang dikirim Admin sampai; bawaannya unik per mock.
+  announcementScope?: string;
 }
 
 export interface MockPublicUser {
@@ -161,6 +164,7 @@ function json(body: unknown, status = 200) {
 // diterima, agar test bisa memeriksa isi yang dikirim aplikasi.
 export async function mockSupabase(page: Page, options: MockOptions = {}) {
   const accounts = options.accounts ?? [MOCK_STUDENT];
+  const announcementScope = options.announcementScope ?? crypto.randomUUID();
   const requests: Request[] = [];
   let signedIn: MockAccount | null = null;
   // Tingkat sesi: aal2 setelah kode authenticator diverifikasi (PRD 8.3).
@@ -296,6 +300,27 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
           target_name: target.display_name,
           target_username: target.username,
         });
+
+      // Pengumuman (PRD FR-16 H) disimpan di server tiruan; perkiraan penerima dihitung di sini.
+      if (path.includes("announcement")) {
+        const headers = { ...request.headers(), "x-test-scope": announcementScope, "x-test-admin-name": me.name };
+        if (path !== "/rest/v1/rpc/admin_announcements") return route.continue({ headers });
+        const response = await route.fetch({ headers });
+        const data = (await response.json()) as { rows: unknown[]; audience: Record<string, number> };
+        const rows = people.map(rowOf);
+        const count = (match: (row: (typeof rows)[number]) => boolean) => rows.filter(match).length;
+        data.audience = {
+          semua: rows.length,
+          basic: count((row) => row.tier === "basic"),
+          pro: count((row) => row.tier === "pro"),
+          premium: count((row) => row.tier === "premium"),
+          student: rows.length,
+          creator: count((row) => row.roles.includes("creator")),
+          reviewer: count((row) => row.roles.includes("reviewer")),
+          admin: count((row) => row.roles.includes("admin")),
+        };
+        return route.fulfill(json(data));
+      }
 
       if (path === "/rest/v1/rpc/admin_dashboard_stats") {
         const thresholds = (body?.p_rank_thresholds as number[] | undefined) ?? [0];
@@ -446,6 +471,19 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
         log("membership_revoke", person, {});
         return route.fulfill(json(tierOf(person.user_id)));
       }
+    }
+
+    // Pengumuman terkirim untuk pengguna yang login, sesuai membership dan perannya.
+    if (path === "/rest/v1/rpc/my_announcements") {
+      if (!signedIn) return route.fulfill(dbError("tidak_login"));
+      return route.continue({
+        headers: {
+          ...request.headers(),
+          "x-test-scope": announcementScope,
+          "x-test-tier": tierOf(signedIn.id, signedIn.membership) ?? "basic",
+          "x-test-roles": (rolesById.get(signedIn.id) ?? signedIn.roles ?? ["student"]).join(","),
+        },
+      });
     }
 
     if (path === "/rest/v1/rpc/update_profile") {

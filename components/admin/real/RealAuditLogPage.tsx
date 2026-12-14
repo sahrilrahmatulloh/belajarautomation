@@ -9,7 +9,7 @@ import ListPagination from "@/components/common/ListPagination";
 import { EditorDialog } from "@/components/creator/studio/EditorDialogs";
 import SearchField from "@/components/filters/SearchField";
 import { ROLE_LABELS } from "@/data/navigation";
-import { ADMIN_ACTION_LABEL, AdminAuditEntry, AdminAuditLogPage, adminApi } from "@/lib/adminApi";
+import { ADMIN_ACTION_LABEL, AdminAuditEntry, AdminAuditLogPage, adminApi, announcementTargetLabel } from "@/lib/adminApi";
 import { formatNumber } from "@/lib/format";
 import { useCatalogFilters } from "@/lib/useUrlFilters";
 
@@ -48,7 +48,7 @@ function targetLabel(entry: AdminAuditEntry) {
   const judul = typeof entry.details.judul === "string" ? entry.details.judul : null;
   const person = entry.target_name ?? (entry.target_user ? "-" : "Akun dihapus");
   if (entry.action === "content_assign_reviewer") return judul ? `${judul} (Reviewer: ${person})` : person;
-  if (entry.action.startsWith("content_") || entry.action === "catalog_course_update") return judul ?? person;
+  if (entry.action.startsWith("content_") || entry.action.startsWith("announcement_") || entry.action === "catalog_course_update") return judul ?? person;
   return person;
 }
 
@@ -106,6 +106,17 @@ function detailLines(entry: AdminAuditEntry): [string, string][] {
         ["Sebelum", describe(before)],
         ["Sesudah", describe(after)],
       ];
+    }
+    case "announcement_draft":
+    case "announcement_send":
+    case "announcement_schedule":
+    case "announcement_cancel": {
+      const lines: [string, string][] = [
+        ["Pengumuman", String(d.judul ?? "-")],
+        ["Target", announcementTargetLabel(String(d.target_type ?? "semua"), (d.target_value as string | null) ?? null)],
+      ];
+      if (typeof d.scheduled_at === "string") lines.push(["Jadwal kirim", `${formatDateTime(d.scheduled_at)} WIB`]);
+      return lines;
     }
     default:
       return Object.entries(d).map(([key, value]) => [key, typeof value === "string" ? value : JSON.stringify(value)]);
