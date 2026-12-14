@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CHALLENGES } from "@/data/challenges";
 import { COURSES } from "@/data/courses";
 import { RANKS } from "@/data/ranks";
+import { AchievementDbData, computeAchievements, fromDbData } from "@/lib/achievements";
 import { useRealProgress } from "@/lib/realProgress";
 import { useSession } from "@/lib/session";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -13,6 +14,7 @@ import { Notification } from "@/types/Notification";
 // Notifikasi akun sungguhan yang dibuat dari aktivitas di database (PRD 4.4), bukan data dummy:
 // - Progres belajar: course selesai, lulus latihan pertama kali, dan naik rank, dari xp_transactions.
 // - Transaksi: membership aktif, dicabut, atau berakhir, dari membership_grants.
+// - Progres belajar: achievement diperoleh, dihitung dari get_achievement_data (PRD FR-14).
 // - Akun dan sistem: selamat datang, peran baru, dan koreksi XP oleh Admin.
 // Semua tabel dibaca lewat RLS (hanya baris milik sendiri), jadi notifikasi sama di setiap
 // perangkat. Status dibaca masih per browser sampai tabel notifikasi tersedia (Fase 7).
@@ -47,6 +49,8 @@ export interface ActivityData {
   grants: GrantRow[];
   roles: RoleRow[];
   joinedAt: string | null;
+  // Riwayat untuk achievement; kosong bila fungsi database belum tersedia.
+  achievements?: AchievementDbData | null;
 }
 
 const TIER_NAME = { pro: "Pro", premium: "Premium" } as const;
@@ -146,8 +150,18 @@ function accountNotifications(data: ActivityData): Notification[] {
   return notifications;
 }
 
+// Achievement diperoleh: penunjuk ke tab Pencapaian; badge tetap hanya di profil (PRD 4.4, FR-14).
+function achievementNotifications(data: ActivityData): Notification[] {
+  if (!data.achievements) return [];
+  return computeAchievements(fromDbData(data.achievements)).flatMap(({ achievement, earnedAt }) =>
+    earnedAt
+      ? [note({ id: `achievement-${achievement.id}`, group: "progress", title: "Achievement diperoleh", body: `Kamu memperoleh achievement ${achievement.name}.`, href: "/profile?tab=pencapaian", createdAt: earnedAt })]
+      : []
+  );
+}
+
 export function buildActivityNotifications(data: ActivityData, now = Date.now()): Notification[] {
-  return [...learningNotifications(data), ...membershipNotifications(data.grants, now), ...accountNotifications(data)];
+  return [...learningNotifications(data), ...achievementNotifications(data), ...membershipNotifications(data.grants, now), ...accountNotifications(data)];
 }
 
 // Course dan latihan baru (grup Konten baru), dari tanggal rilis di data katalog. Untuk semua akun.
@@ -193,11 +207,12 @@ export function useActivityNotifications(): Notification[] | null {
     if (!userId || !client) return;
     let active = true;
     (async () => {
-      const [xp, grants, roles, profile] = await Promise.all([
+      const [xp, grants, roles, profile, achievements] = await Promise.all([
         client.from("xp_transactions").select("id, source_type, source_id, xp, created_at").order("created_at", { ascending: false }).limit(XP_LIMIT),
         client.from("membership_grants").select("id, tier, starts_at, ends_at, revoked_at").eq("user_id", userId),
         client.from("user_roles").select("role, created_at").eq("user_id", userId),
         client.from("profiles").select("created_at").eq("id", userId).maybeSingle(),
+        client.rpc("get_achievement_data"),
       ]);
       if (!active) return;
       setLoaded({
@@ -209,6 +224,7 @@ export function useActivityNotifications(): Notification[] | null {
           grants: (grants.data ?? []) as GrantRow[],
           roles: (roles.data ?? []) as RoleRow[],
           joinedAt: (profile.data as { created_at?: string } | null)?.created_at ?? null,
+          achievements: achievements.error ? null : (achievements.data as AchievementDbData | null),
         },
       });
     })();

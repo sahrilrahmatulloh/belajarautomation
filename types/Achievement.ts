@@ -6,20 +6,50 @@ export type AchievementCategory =
   | "Konsistensi"
   | "Milestone";
 
-// Nama ikon lucide-react yang dipakai badge achievement.
+// Nama ikon lucide-react yang dipakai badge achievement (sementara, sampai desain badge final).
 export type AchievementIcon =
   | "Footprints"
-  | "GraduationCap"
+  | "Sparkles"
+  | "BookMarked"
   | "BookOpen"
-  | "BrainCircuit"
-  | "Bug"
+  | "Library"
+  | "GraduationCap"
+  | "Layers"
+  | "Medal"
+  | "ShieldCheck"
+  | "Globe"
   | "ClipboardList"
+  | "FileWarning"
+  | "Bug"
+  | "BugOff"
+  | "ListChecks"
   | "Bot"
+  | "Crosshair"
+  | "Drama"
+  | "GitBranch"
+  | "Code"
+  | "FileCode"
   | "Swords"
   | "Target"
+  | "CircleHelp"
+  | "BrainCircuit"
+  | "BadgeCheck"
+  | "Star"
+  | "Zap"
+  | "Dumbbell"
+  | "Shapes"
+  | "Trophy"
   | "Flame"
+  | "CalendarCheck"
+  | "Rocket"
+  | "Timer"
+  | "Sunrise"
+  | "Moon"
+  | "CalendarDays"
+  | "TrendingUp"
+  | "Crown"
   | "Map"
-  | "Crown";
+  | "Mountain";
 
 export interface Achievement {
   id: string;

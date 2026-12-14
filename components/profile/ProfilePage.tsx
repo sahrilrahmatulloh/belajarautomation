@@ -6,6 +6,7 @@ import { getPublicProfile } from "@/data/dummy/publicProfiles";
 import { DUMMY_PROFILE } from "@/data/dummy/profile";
 import { useAccountStats, useLessonProgress } from "@/lib/lessonProgress";
 import { useSession } from "@/lib/session";
+import { useRealAchievements } from "@/lib/useAchievements";
 import { useAppearance } from "@/lib/useAppearance";
 import { useXpHistory } from "@/lib/xpHistory";
 
@@ -45,7 +46,15 @@ export default function ProfilePage() {
   const history = useXpHistory();
   const historyReady = history.isLoaded && stats.isLoaded;
 
-  const earnedAchievements = profile.achievements.filter((state) => state.earned).length;
+  // Achievement akun sungguhan dihitung dari riwayatnya (PRD FR-14); akun demo dari data dummy.
+  const realAchievements = useRealAchievements(isRealAccount);
+  const achievements = isRealAccount ? realAchievements : profile.achievements;
+  const earnedAchievements = (achievements ?? []).filter((state) => state.earned).length;
+  const achievementsLoading = (
+    <section aria-label="Achievement" className="flex h-full min-h-56 items-center justify-center rounded-2xl border border-border bg-card p-5">
+      <p role="status" className="text-sm text-muted-foreground">Memuat achievement...</p>
+    </section>
+  );
 
   // Ringkasan (PRD FR-13, v2.46): empat kartu berukuran sama, 2×2 di layar lebar dan
   // bertumpuk di mobile. Statistik angka tetap ada di dashboard.
@@ -61,7 +70,7 @@ export default function ProfilePage() {
         )}
       </div>
       <div>
-        <AchievementSummary states={profile.achievements} href="/profile?tab=pencapaian" />
+        {achievements ? <AchievementSummary states={achievements} href="/profile?tab=pencapaian" /> : achievementsLoading}
       </div>
       <div>
         <RankProgressCard xp={xp} />
@@ -105,7 +114,11 @@ export default function ProfilePage() {
           panels={{
             ringkasan: summary,
             aktivitas: <ProfileActivity />,
-            pencapaian: <ProfileAchievements states={profile.achievements} />,
+            pencapaian: achievements ? (
+              <ProfileAchievements states={achievements} />
+            ) : (
+              <p role="status" className="py-10 text-center text-sm text-muted-foreground">Memuat achievement...</p>
+            ),
           }}
           customization={<ProfileCustomization />}
         />

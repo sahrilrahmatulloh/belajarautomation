@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import { DEFAULT_AVATAR_ID, getAvatar } from "@/data/avatars";
-import { ACHIEVEMENTS } from "@/data/achievements";
 import { PublicProfile } from "@/data/dummy/publicProfiles";
 import { DEFAULT_THEME_ID, getTheme } from "@/data/themes";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useRealAchievements } from "@/lib/useAchievements";
 
 import PublicProfilePage from "./PublicProfilePage";
 
@@ -31,8 +31,6 @@ interface PublicProfileDbRow {
 function toPublicProfile(row: PublicProfileDbRow): PublicProfile {
   const avatar = getAvatar(row.avatar_id ?? DEFAULT_AVATAR_ID) ?? getAvatar(DEFAULT_AVATAR_ID)!;
   const theme = getTheme(row.theme_id ?? DEFAULT_THEME_ID) ?? getTheme(DEFAULT_THEME_ID)!;
-  // Achievement belum dihitung di backend; semua ditampilkan belum diperoleh.
-  const achievements = ACHIEVEMENTS.map((achievement) => ({ achievement, earned: undefined, progress: undefined }));
   return {
     username: row.username,
     displayName: row.display_name || row.username,
@@ -46,7 +44,8 @@ function toPublicProfile(row: PublicProfileDbRow): PublicProfile {
     isCurrentUser: row.is_current_user,
     lessons: row.lessons_completed,
     challenges: row.challenges_completed,
-    achievements,
+    // Diisi dari get_achievement_data (useRealAchievements).
+    achievements: [],
   };
 }
 
@@ -54,6 +53,8 @@ type State = { status: "loading" } | { status: "missing" } | { status: "ready"; 
 
 export default function RealPublicProfile({ username }: { username: string }) {
   const [state, setState] = useState<State>({ status: "loading" });
+  // Achievement dihitung dari riwayat pengguna (PRD FR-14); kosong bila profil ditutup.
+  const achievements = useRealAchievements(true, username);
 
   useEffect(() => {
     const client = getSupabaseBrowserClient();
@@ -73,7 +74,7 @@ export default function RealPublicProfile({ username }: { username: string }) {
     };
   }, [username]);
 
-  if (state.status === "loading") {
+  if (state.status === "loading" || (state.status === "ready" && !achievements)) {
     return (
       <p role="status" className="py-16 text-center text-sm text-muted-foreground">
         Memuat profil...
@@ -92,5 +93,5 @@ export default function RealPublicProfile({ username }: { username: string }) {
     );
   }
 
-  return <PublicProfilePage profile={state.profile} />;
+  return <PublicProfilePage profile={{ ...state.profile, achievements: achievements ?? [] }} />;
 }

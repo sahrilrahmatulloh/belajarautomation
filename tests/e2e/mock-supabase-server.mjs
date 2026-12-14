@@ -13,6 +13,8 @@
 //   yang berjalan setelah test lain agar jumlah artikel file di blog.spec tidak berubah.
 // - POST/DELETE /__test/blog-articles   : khusus test, menambah atau menghapus artikel terbit.
 // - POST /__test/xp-transaction         : khusus test, menambah baris riwayat XP (mis. koreksi Admin).
+// - POST /rest/v1/rpc/get_achievement_data : riwayat lesson, percobaan, dan XP milik pengguna dari token.
+// - POST /__test/history                : khusus test, menambah riwayat lesson dan percobaan bertanggal.
 // Jalankan: node tests/e2e/mock-supabase-server.mjs (otomatis lewat playwright.config.ts).
 import http from "node:http";
 
@@ -125,6 +127,23 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { ok: true });
   }
 
+  // Khusus test: menambah riwayat lesson dan percobaan latihan dengan waktu tertentu, untuk
+  // achievement yang bergantung pada hari dan jam (mis. 3 hari berturut-turut).
+  if (url.pathname === "/__test/history" && req.method === "POST") {
+    const body = await readBody(req);
+    if (typeof body.user !== "string") return send(res, 400, { message: "user wajib diisi" });
+    const state = userState(body.user);
+    for (const lesson of body.lessons ?? []) {
+      const key = `${lesson.course}/${lesson.lesson}`;
+      if (!state.lessons.has(key)) state.lessonsCompleted += 1;
+      state.lessons.set(key, lesson.at);
+    }
+    for (const attempt of body.attempts ?? []) {
+      state.attempts.push({ slug: attempt.slug, type: attempt.type, score: attempt.score, passed: Boolean(attempt.passed), at: attempt.at });
+    }
+    return send(res, 200, { ok: true });
+  }
+
   // Khusus test: artikel terbit untuk blog.
   if (url.pathname === "/__test/blog-articles" && req.method === "POST") {
     const body = await readBody(req);
@@ -163,6 +182,21 @@ const server = http.createServer(async (req, res) => {
     const payload = decodeJwt(token);
     if (!payload) return send(res, 401, { code: "42501", message: "permission denied" });
     return send(res, 200, progressOf(payload.sub));
+  }
+
+  // Data achievement milik pengguna dari token (migrasi 20261214090000_achievement_data.sql).
+  if (url.pathname === "/rest/v1/rpc/get_achievement_data") {
+    const payload = decodeJwt(token);
+    if (!payload) return send(res, 401, { code: "42501", message: "permission denied" });
+    const state = userState(payload.sub);
+    return send(res, 200, {
+      lessons: [...state.lessons].map(([key, at]) => {
+        const [course_slug, lesson_slug] = key.split("/");
+        return { course_slug, lesson_slug, completed_at: at };
+      }),
+      attempts: state.attempts.map((item) => ({ challenge_slug: item.slug, challenge_type: item.type, score: item.score, passed: item.passed, created_at: item.at })),
+      xp: state.transactions.map((item) => ({ xp: item.xp, created_at: item.created_at })),
+    });
   }
 
   if (url.pathname === "/rest/v1/xp_transactions" && req.method === "GET") {
@@ -209,7 +243,7 @@ const server = http.createServer(async (req, res) => {
     const body = await readBody(req);
     const state = userState(body.p_user);
     const firstPass = Boolean(body.p_passed) && !state.attempts.some((item) => item.slug === body.p_slug && item.passed);
-    state.attempts.push({ slug: body.p_slug, score: body.p_score, passed: Boolean(body.p_passed), at: new Date().toISOString() });
+    state.attempts.push({ slug: body.p_slug, type: String(body.p_type), score: body.p_score, passed: Boolean(body.p_passed), at: new Date().toISOString() });
     let awarded = 0;
     if (firstPass) {
       state.challengesCompleted += 1;
