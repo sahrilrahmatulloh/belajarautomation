@@ -96,6 +96,16 @@ interface MockOptions {
   announcementScope?: string;
   // Penandaan Moderasi awal (dibuat trigger database pada akun sungguhan).
   moderationFlags?: MockModerationFlag[];
+  // Data Laporan (dihitung database pada akun sungguhan); tanggal dibaca sebagai WIB.
+  report?: MockReport;
+}
+
+export interface MockReport {
+  joinedAt: string[];
+  active7: number;
+  active30: number;
+  courses: { slug: string; startedAt: string[]; completedAt: string[] }[];
+  published: { title: string; at: string }[];
 }
 
 export interface MockModerationFlag {
@@ -394,6 +404,23 @@ export async function mockSupabase(page: Page, options: MockOptions = {}) {
       const flagOf = (id: unknown) => moderationFlags.find((flag) => flag.id === Number(id));
       const recordModeration = (userId: string, flagId: number | null, kind: string, actionReason: string | null, amount: number | null = null) =>
         moderationActions.push({ id: moderationActions.length + 1, user_id: userId, flag_id: flagId, kind, reason: actionReason, amount, created_at: new Date().toISOString(), admin_name: me.name });
+
+      if (path === "/rest/v1/rpc/admin_report") {
+        const data = options.report ?? { joinedAt: [], active7: 0, active30: 0, courses: [], published: [] };
+        const wib = (iso: string) => new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 10);
+        const from = typeof body?.p_from === "string" ? body.p_from : null;
+        const to = typeof body?.p_to === "string" ? body.p_to : null;
+        const inRange = (iso: string) => (!from || wib(iso) >= from) && (!to || wib(iso) <= to);
+        const courses = data.courses
+          .map((course) => ({ course_slug: course.slug, started: course.startedAt.filter(inRange).length, completed: course.completedAt.filter(inRange).length }))
+          .filter((course) => course.started > 0 || course.completed > 0)
+          .sort((a, b) => b.started - a.started || b.completed - a.completed);
+        const published = data.published
+          .map((item, index) => ({ id: index + 1, content_id: `konten-${index + 1}`, title: item.title, type: "artikel", published_at: item.at }))
+          .filter((item) => inRange(item.published_at))
+          .sort((a, b) => b.published_at.localeCompare(a.published_at));
+        return route.fulfill(json({ new_users: data.joinedAt.filter(inRange).length, active_7d: data.active7, active_30d: data.active30, courses, published }));
+      }
 
       if (path === "/rest/v1/rpc/admin_moderation") {
         const flags = moderationFlags.map((flag) => {
