@@ -62,8 +62,10 @@ export default function LoginForm() {
 
   // Selama maintenance Aktif hanya Admin yang dapat masuk (PRD FR-16 K). Pengguna lain diberi
   // tahu alasan dan perkiraan selesainya.
-  const blockedByMaintenance = (roles: Session["roles"]) =>
-    maintenance.current && maintenance.isActiveNow() && !roles.includes("admin") ? maintenanceLoginNotice(maintenance.current) : null;
+  const blockedByMaintenance = (roles: Session["roles"]) => {
+    const current = maintenance.getCurrent();
+    return current && maintenance.isActiveNow() && !roles.includes("admin") ? maintenanceLoginNotice(current) : null;
+  };
 
   const finish = (role: Session["role"]) => {
     // Popup promosi tampil di halaman pertama setelah login (PRD 4.7).
@@ -99,6 +101,7 @@ export default function LoginForm() {
 
     const account = await loadSupabaseAccount(result.data);
     if (account.status === "deactivated") return fail(DEACTIVATED_MESSAGE);
+    if (account.status === "maintenance") return fail(maintenanceLoginNotice(account.window));
     if (account.status === "missing") {
       sessionActions.signOut();
       return fail("Data akun tidak dapat dimuat. Coba lagi beberapa saat lagi.");

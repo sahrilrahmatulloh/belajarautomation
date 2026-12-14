@@ -5,8 +5,10 @@ import type { User } from "@supabase/supabase-js";
 
 import { DUMMY_ACCOUNTS } from "@/data/dummy/accounts";
 import { isDemoLoginEnabled, isSupabaseConfigured } from "@/lib/auth/mode";
+import { getActiveMaintenanceWindow } from "@/lib/maintenanceStatus";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Session } from "@/types/Auth";
+import { MaintenanceWindow } from "@/types/Maintenance";
 import { UserRole } from "@/types/Role";
 
 // Sesi aplikasi berasal dari dua sumber:
@@ -126,6 +128,8 @@ function toSession(user: User, row: AccountRow): Session {
 export type AccountLoadResult =
   | { status: "ok"; session: Session }
   | { status: "deactivated" }
+  // Maintenance sedang Aktif dan akun bukan Admin (PRD FR-16 K).
+  | { status: "maintenance"; window: MaintenanceWindow }
   | { status: "missing" };
 
 // Membaca profil dan peran akun yang sedang login. Akun nonaktif langsung dikeluarkan.
@@ -144,6 +148,15 @@ export async function loadSupabaseAccount(user: User): Promise<AccountLoadResult
   }
 
   const session = toSession(user, row);
+  // Selama maintenance Aktif hanya Admin yang dapat masuk; server juga menutup halaman (proxy.ts).
+  if (!session.roles.includes("admin")) {
+    const active = await getActiveMaintenanceWindow();
+    if (active) {
+      await client.auth.signOut();
+      setSupabaseSession(null);
+      return { status: "maintenance", window: active };
+    }
+  }
   loadedUserId = user.id;
   setSupabaseSession(session);
   return { status: "ok", session };

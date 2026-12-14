@@ -38,6 +38,8 @@ const CATALOG_LABELS: Record<string, string> = {
   premium: "Premium",
 };
 
+const MAINTENANCE_STATUS: Record<string, string> = { terjadwal: "Terjadwal", selesai: "Selesai", dibatalkan: "Dibatalkan" };
+
 const actionLabel = (action: string) => ADMIN_ACTION_LABEL[action] ?? action;
 const roleLabel = (role: unknown) => ROLE_LABELS[role as keyof typeof ROLE_LABELS] ?? (role === "student" ? "Pelajar" : String(role));
 const roleList = (roles: unknown) => (Array.isArray(roles) && roles.length > 0 ? roles.map(roleLabel).join(", ") : "-");
@@ -49,6 +51,10 @@ function targetLabel(entry: AdminAuditEntry) {
   const person = entry.target_name ?? (entry.target_user ? "-" : "Akun dihapus");
   if (entry.action === "content_assign_reviewer") return judul ? `${judul} (Reviewer: ${person})` : person;
   if (entry.action.startsWith("content_") || entry.action.startsWith("announcement_") || entry.action === "catalog_course_update") return judul ?? person;
+  if (entry.action.startsWith("maintenance_")) {
+    const after = entry.details.after as { start_at?: string } | null;
+    return after?.start_at ? `Maintenance ${formatDateTime(after.start_at)} WIB` : "Maintenance";
+  }
   return person;
 }
 
@@ -116,6 +122,23 @@ function detailLines(entry: AdminAuditEntry): [string, string][] {
         ["Target", announcementTargetLabel(String(d.target_type ?? "semua"), (d.target_value as string | null) ?? null)],
       ];
       if (typeof d.scheduled_at === "string") lines.push(["Jadwal kirim", `${formatDateTime(d.scheduled_at)} WIB`]);
+      return lines;
+    }
+    case "maintenance_schedule":
+    case "maintenance_update":
+    case "maintenance_cancel":
+    case "maintenance_end": {
+      type Snapshot = { start_at?: string; estimated_end_at?: string; prep_minutes?: number; message?: string; status?: string } | null;
+      const describe = (state: Snapshot) =>
+        state?.start_at && state.estimated_end_at
+          ? `${formatDateTime(state.start_at)} sampai sekitar ${formatDateTime(state.estimated_end_at)} WIB, Persiapan ${state.prep_minutes} menit · ${MAINTENANCE_STATUS[state.status ?? ""] ?? state.status}`
+          : "-";
+      const before = d.before as Snapshot;
+      const after = d.after as Snapshot;
+      const lines: [string, string][] = [];
+      if (before) lines.push(["Sebelum", describe(before)]);
+      lines.push([before ? "Sesudah" : "Jadwal", describe(after)]);
+      if (after?.message) lines.push(["Pesan", after.message]);
       return lines;
     }
     default:

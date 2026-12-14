@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, supabasePublishableKey, supabaseUrl } from "./env";
 
@@ -10,9 +11,10 @@ export function hasSupabaseSessionCookie(request: NextRequest): boolean {
 // Menyegarkan token sesi Supabase sebelum halaman dirender, lalu menulis
 // cookie baru ke browser. Tamu tanpa cookie sesi dilewati tanpa memanggil
 // Supabase, agar halaman publik tetap secepat halaman statis (PRD 8.2).
-export async function updateSupabaseSession(request: NextRequest): Promise<NextResponse> {
+// client dikembalikan agar proxy bisa memeriksa hak pengguna (mis. selama maintenance).
+export async function updateSupabaseSession(request: NextRequest): Promise<{ response: NextResponse; client: SupabaseClient | null }> {
   let response = NextResponse.next({ request });
-  if (!isSupabaseConfigured || !hasSupabaseSessionCookie(request)) return response;
+  if (!isSupabaseConfigured || !hasSupabaseSessionCookie(request)) return { response, client: null };
 
   const supabase = createServerClient(supabaseUrl, supabasePublishableKey, {
     cookies: {
@@ -36,5 +38,5 @@ export async function updateSupabaseSession(request: NextRequest): Promise<NextR
     // Supabase tidak terjangkau: halaman tetap dimuat, sesi dicoba lagi di permintaan berikutnya.
   }
 
-  return response;
+  return { response, client: supabase };
 }

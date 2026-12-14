@@ -139,6 +139,28 @@ export interface AnnouncementDraft {
   scheduledAt: string | null;
 }
 
+// Mode Maintenance (PRD FR-16 K). Tahap dihitung dari waktu (lib/maintenanceRules).
+export interface AdminMaintenanceWindow {
+  id: string;
+  start_at: string;
+  estimated_end_at: string;
+  prep_minutes: number;
+  message: string;
+  status: "terjadwal" | "selesai" | "dibatalkan";
+  created_by: string | null;
+  created_by_name: string | null;
+  created_at: string;
+  ended_at: string | null;
+  ended_by_name: string | null;
+}
+
+export interface MaintenanceDraft {
+  startAt: string;
+  estimatedEndAt: string;
+  prepMinutes: number;
+  message: string;
+}
+
 const MESSAGES: Record<string, string> = {
   bukan_admin: "Sesi Admin belum terverifikasi. Muat ulang halaman lalu masukkan kode authenticator.",
   alasan_wajib: "Alasan wajib diisi, minimal 5 karakter.",
@@ -167,6 +189,16 @@ const MESSAGES: Record<string, string> = {
   bukan_draf: "Hanya draf yang dapat diubah. Muat ulang halaman.",
   bukan_terjadwal: "Hanya pengumuman terjadwal yang dapat dibatalkan.",
   sudah_terkirim: "Pengumuman ini sudah terkirim karena waktu jadwalnya sudah lewat.",
+  persiapan_tidak_valid: "Lama Persiapan harus 5, 10, 20, 30, atau 60 menit.",
+  mulai_wajib: "Waktu mulai wajib diisi.",
+  mulai_terlalu_cepat: "Waktu mulai paling cepat saat ini ditambah lama Persiapan.",
+  selesai_tidak_valid: "Perkiraan selesai harus setelah waktu mulai.",
+  pesan_wajib: "Pesan untuk pengguna wajib diisi, maksimal 500 karakter.",
+  maintenance_tidak_ditemukan: "Jadwal maintenance tidak ditemukan. Muat ulang halaman.",
+  maintenance_sudah_berakhir: "Jadwal ini sudah selesai atau dibatalkan. Muat ulang halaman.",
+  maintenance_aktif: "Maintenance yang sedang Aktif tidak dapat diubah atau dibatalkan. Akhiri maintenance bila perbaikan selesai.",
+  maintenance_sudah_dijadwalkan: "Sudah ada maintenance yang dijadwalkan. Ubah atau batalkan jadwal itu lebih dulu.",
+  maintenance_belum_aktif: "Hanya maintenance yang sedang Aktif yang dapat diakhiri.",
 };
 
 const FALLBACK = "Perubahan belum tersimpan. Coba lagi beberapa saat lagi.";
@@ -215,6 +247,21 @@ export const adminApi = {
       p_scheduled_at: mode === "jadwal" ? draft.scheduledAt : null,
     }),
   cancelAnnouncement: (id: string) => call<AdminAnnouncement>("admin_cancel_announcement", { p_id: id }),
+  maintenanceWindows: () => call<AdminMaintenanceWindow[]>("admin_maintenance_windows", {}),
+  saveMaintenance: (id: string | null, draft: MaintenanceDraft, reason: string, notice: { title: string; body: string }) =>
+    call<AdminMaintenanceWindow>("admin_save_maintenance", {
+      p_id: id,
+      p_start_at: draft.startAt,
+      p_estimated_end_at: draft.estimatedEndAt,
+      p_prep_minutes: draft.prepMinutes,
+      p_message: draft.message,
+      p_reason: reason,
+      p_notice_title: notice.title,
+      p_notice_body: notice.body,
+    }),
+  cancelMaintenance: (id: string, reason: string, notice: { title: string; body: string }) =>
+    call<AdminMaintenanceWindow>("admin_cancel_maintenance", { p_id: id, p_reason: reason, p_notice_title: notice.title, p_notice_body: notice.body }),
+  endMaintenance: (id: string, reason: string) => call<AdminMaintenanceWindow>("admin_end_maintenance", { p_id: id, p_reason: reason }),
   recordAgreement: (userId: string, signedOn: string, document: string) =>
     call<AdminCreatorAgreement>("admin_record_agreement", { p_user: userId, p_signed_on: signedOn, p_document: document }),
 };
@@ -234,6 +281,10 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   announcement_send: "Kirim pengumuman",
   announcement_schedule: "Jadwalkan pengumuman",
   announcement_cancel: "Batalkan pengumuman",
+  maintenance_schedule: "Jadwalkan maintenance",
+  maintenance_update: "Ubah jadwal maintenance",
+  maintenance_cancel: "Batalkan maintenance",
+  maintenance_end: "Akhiri maintenance",
 };
 
 export const TIER_LABEL: Record<MembershipTier, string> = { basic: "Basic", pro: "Pro", premium: "Premium" };
