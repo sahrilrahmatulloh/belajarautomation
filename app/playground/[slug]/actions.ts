@@ -1,7 +1,7 @@
 "use server";
 
 import { CHALLENGE_DETAILS } from "@/data/challengeDetails";
-import { CHALLENGES } from "@/data/challenges";
+import { findActiveChallenge } from "@/lib/catalog";
 import { loadCatalog } from "@/lib/catalogServer";
 import { canAccessChallengeCourse } from "@/lib/challengeAccess";
 import { recordChallengeAttempt } from "@/lib/xp/record";
@@ -21,11 +21,12 @@ import {
 const MAX_ANSWER_LENGTH = 5000;
 const MAX_LOCATOR_MATCHES = 1000;
 
-// Mengembalikan null bila latihan tidak ada, jenisnya berbeda, atau tidak bisa diakses.
+// Mengembalikan null bila latihan tidak ada, dinonaktifkan Admin, jenisnya berbeda, atau tidak bisa
+// diakses. Jawaban latihan nonaktif tidak dinilai dan tidak memberi XP.
 async function findDetail<T extends ChallengeDetail>(slug: unknown, type: T["type"]) {
-  // Tingkat akses course dari katalog di database (PRD FR-16 G).
+  // Tingkat akses course dan status latihan dari katalog di database (PRD FR-16 G).
   await loadCatalog();
-  const challenge = CHALLENGES.find((item) => item.slug === slug);
+  const challenge = typeof slug === "string" ? findActiveChallenge(slug) : undefined;
   if (!challenge || !canAccessChallengeCourse(challenge.courseSlug)) return null;
   const detail = CHALLENGE_DETAILS.find((item) => item.slug === slug);
   return detail?.type === type ? (detail as T) : null;

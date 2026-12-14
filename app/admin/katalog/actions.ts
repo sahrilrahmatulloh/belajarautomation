@@ -2,9 +2,11 @@
 
 import { revalidateTag } from "next/cache";
 
+import { CHALLENGES } from "@/data/challenges";
 import { COURSES } from "@/data/courses";
-import { applyCatalog, canBeAvailable, CatalogOverrides } from "@/lib/catalog";
-import { CATALOG_CACHE_TAG, readCatalogOverrides } from "@/lib/catalogServer";
+import { ROADMAPS } from "@/data/roadmap";
+import { applyCatalog, canBeAvailable, CatalogItemKind, catalogItemKey, CatalogItemOverrides, CatalogOverrides, inactiveChallengeSlugs } from "@/lib/catalog";
+import { CATALOG_CACHE_TAG, readCatalogItemOverrides, readCatalogOverrides } from "@/lib/catalogServer";
 import { freeXpTotal, isRequiredFree, MASTER_XP } from "@/lib/content/catalogRules";
 import { isDev } from "@/lib/env";
 import { formatNumber } from "@/lib/format";
@@ -24,6 +26,7 @@ const MESSAGES: Record<string, string> = {
   alasan_wajib: "Alasan wajib diisi, minimal 5 karakter.",
   isian_tidak_valid: "Isian tidak valid. Muat ulang halaman lalu coba lagi.",
   course_sudah_dipelajari: "Course gratis tidak bisa dijadikan premium karena sudah ada pengguna yang mempelajarinya.",
+  status_sama: "Status sudah berubah. Muat ulang halaman lalu coba lagi.",
 };
 const FALLBACK = "Perubahan belum tersimpan. Coba lagi beberapa saat lagi.";
 
@@ -43,7 +46,7 @@ async function verifiedAdminId() {
 }
 
 // Menolak perubahan yang melanggar aturan katalog; null bila boleh.
-function ruleViolation(slug: string, current: CourseCatalogState, change: CourseCatalogState, overrides: CatalogOverrides) {
+function ruleViolation(slug: string, current: CourseCatalogState, change: CourseCatalogState, overrides: CatalogOverrides, inactiveChallenges: ReadonlySet<string>) {
   const course = COURSES.find((item) => item.slug === slug);
   if (!course) return "Course tidak ditemukan.";
 
@@ -57,7 +60,7 @@ function ruleViolation(slug: string, current: CourseCatalogState, change: Course
   if (current.access === "free" && change.access === "premium") {
     if (isRequiredFree(slug)) return "Course fondasi wajib gratis.";
     const ruleOverrides = Object.fromEntries(Object.entries(overrides).map(([key, entry]) => [key, { availability: entry.availability, contentStatus: entry.contentStatus, access: entry.access }]));
-    const afterChange = freeXpTotal({ ...ruleOverrides, [slug]: change });
+    const afterChange = freeXpTotal({ ...ruleOverrides, [slug]: change }, inactiveChallenges);
     if (afterChange < MASTER_XP) {
       return `Perubahan ditolak: XP dari materi gratis menjadi ${formatNumber(afterChange)}, kurang dari batas rank Master (${formatNumber(MASTER_XP)}).`;
     }
@@ -82,13 +85,13 @@ export async function updateCourseCatalogAction(slug: string, change: CourseCata
   const service = getSupabaseAdminClient();
   if (!service) return { ok: false, message: FALLBACK };
 
-  const overrides = await readCatalogOverrides();
-  if (!overrides) return { ok: false, message: FALLBACK };
+  const [overrides, items] = await Promise.all([readCatalogOverrides(), readCatalogItemOverrides()]);
+  if (!overrides || !items) return { ok: false, message: FALLBACK };
   const course = applyCatalog(overrides).find((item) => item.slug === slug);
   if (!course) return { ok: false, message: "Course tidak ditemukan." };
   const current: CourseCatalogState = { availability: course.availability, contentStatus: course.contentStatus, access: course.access };
 
-  const violation = ruleViolation(slug, current, change, overrides);
+  const violation = ruleViolation(slug, current, change, overrides, inactiveChallengeSlugs(items));
   if (violation) return { ok: false, message: violation };
 
   const { data, error } = await service.rpc("admin_set_course_catalog", {
@@ -110,4 +113,61 @@ export async function updateCourseCatalogAction(slug: string, change: CourseCata
     ok: true,
     overrides: { ...overrides, [slug]: { availability: saved.availability, contentStatus: saved.content_status, access: saved.access, releasedAt: saved.released_at } },
   };
+}
+
+export type CatalogItemActionResult = { ok: true; items: CatalogItemOverrides } | { ok: false; message: string };
+
+// Mengaktifkan atau menonaktifkan roadmap dan latihan Playground (PRD FR-16 G). Roadmap nonaktif
+// menjadi "Segera hadir"; latihan nonaktif disembunyikan dan jawabannya tidak dinilai. Roadmap yang
+// belum aktif di repository tidak bisa diaktifkan, dan latihan tidak bisa dinonaktifkan bila XP
+// materi gratis yang sudah mencapai batas rank Master menjadi kurang dari batas itu.
+export async function updateCatalogItemAction(kind: CatalogItemKind, id: string, active: boolean, reason: string): Promise<CatalogItemActionResult> {
+  if ((kind !== "roadmap" && kind !== "latihan") || typeof id !== "string" || typeof active !== "boolean" || typeof reason !== "string") {
+    return { ok: false, message: MESSAGES.isian_tidak_valid };
+  }
+  const roadmap = kind === "roadmap" ? ROADMAPS.find((item) => item.id === id) : undefined;
+  const challenge = kind === "latihan" ? CHALLENGES.find((item) => item.slug === id) : undefined;
+  const title = roadmap?.title ?? challenge?.title;
+  if (!title) return { ok: false, message: kind === "roadmap" ? "Roadmap tidak ditemukan." : "Latihan tidak ditemukan." };
+  if (roadmap && roadmap.status !== "active" && active) return { ok: false, message: "Roadmap belum siap di repository, jadi belum bisa diaktifkan." };
+
+  const adminId = await verifiedAdminId();
+  if (!adminId) return { ok: false, message: MESSAGES.bukan_admin };
+  const service = getSupabaseAdminClient();
+  if (!service) return { ok: false, message: FALLBACK };
+
+  const [overrides, items] = await Promise.all([readCatalogOverrides(), readCatalogItemOverrides()]);
+  if (!overrides || !items) return { ok: false, message: FALLBACK };
+  const key = catalogItemKey(kind, id);
+  const before = items[key] ?? (roadmap ? roadmap.status === "active" : true);
+  // Status di database sudah sesuai (tampilan Admin memakai cache lama): segarkan cache saja.
+  if (before === active) {
+    revalidateTag(CATALOG_CACHE_TAG, { expire: 0 });
+    return { ok: true, items };
+  }
+
+  if (challenge && !active) {
+    const ruleOverrides = Object.fromEntries(applyCatalog(overrides).map((course) => [course.slug, { availability: course.availability, contentStatus: course.contentStatus, access: course.access }]));
+    const beforeChange = freeXpTotal(ruleOverrides, inactiveChallengeSlugs(items));
+    const afterChange = freeXpTotal(ruleOverrides, inactiveChallengeSlugs({ ...items, [key]: false }));
+    // Hanya mencegah XP materi gratis turun melewati batas; selama masih di bawah batas, latihan
+    // yang bermasalah tetap bisa dinonaktifkan.
+    if (beforeChange >= MASTER_XP && afterChange < MASTER_XP) {
+      return { ok: false, message: `Perubahan ditolak: XP dari materi gratis menjadi ${formatNumber(afterChange)}, kurang dari batas rank Master (${formatNumber(MASTER_XP)}).` };
+    }
+  }
+
+  const { error } = await service.rpc("admin_set_catalog_item", {
+    p_admin: adminId,
+    p_kind: kind,
+    p_id: id,
+    p_title: title,
+    p_before: before,
+    p_active: active,
+    p_reason: reason,
+  });
+  if (error) return { ok: false, message: MESSAGES[error.message] ?? FALLBACK };
+
+  revalidateTag(CATALOG_CACHE_TAG, { expire: 0 });
+  return { ok: true, items: { ...items, [key]: active } };
 }

@@ -1,6 +1,10 @@
+import { CHALLENGES } from "@/data/challenges";
 import { COURSE_DETAILS } from "@/data/courseDetails";
 import { COURSES } from "@/data/courses";
+import { ROADMAPS } from "@/data/roadmap";
+import { Challenge } from "@/types/Challenge";
 import { Course, CourseAccess, CourseAvailability, CourseContentStatus } from "@/types/Course";
+import { Roadmap } from "@/types/Roadmap";
 
 // Status katalog course (PRD FR-16 G). Sumber kebenarannya tabel course_catalog di database;
 // file data/courses.ts menjadi data awal untuk course yang belum pernah diubah Admin, dan
@@ -77,4 +81,54 @@ export function getCourses(): Course[] {
 
 export function findCourse(slug: string): Course | undefined {
   return currentCourses.find((course) => course.slug === slug);
+}
+
+// Status roadmap dan latihan Playground (PRD FR-16 G), dari tabel catalog_items. Kunci
+// "roadmap:<id>" atau "latihan:<slug>", nilai true bila aktif; item yang belum pernah diubah Admin
+// memakai status di data/roadmap.ts dan data/challenges.ts.
+export type CatalogItemKind = "roadmap" | "latihan";
+export type CatalogItemOverrides = Record<string, boolean>;
+
+export const catalogItemKey = (kind: CatalogItemKind, id: string) => `${kind}:${id}`;
+
+let currentItemsKey = "{}";
+let currentItems: CatalogItemOverrides = {};
+let currentRoadmaps: Roadmap[] = ROADMAPS;
+let currentChallenges: Challenge[] = CHALLENGES;
+
+// Roadmap yang belum aktif di repository (belum siap) tidak bisa diaktifkan dari database.
+export function applyRoadmapItems(items: CatalogItemOverrides): Roadmap[] {
+  return ROADMAPS.map((roadmap) => (roadmap.status === "active" && items[catalogItemKey("roadmap", roadmap.id)] === false ? { ...roadmap, status: "coming-soon" } : roadmap));
+}
+
+export function inactiveChallengeSlugs(items: CatalogItemOverrides): Set<string> {
+  return new Set(CHALLENGES.filter((challenge) => items[catalogItemKey("latihan", challenge.slug)] === false).map((challenge) => challenge.slug));
+}
+
+export function setCatalogItemOverrides(items: CatalogItemOverrides) {
+  const key = JSON.stringify(items);
+  if (key === currentItemsKey) return;
+  currentItemsKey = key;
+  currentItems = items;
+  currentRoadmaps = applyRoadmapItems(items);
+  const inactive = inactiveChallengeSlugs(items);
+  currentChallenges = CHALLENGES.filter((challenge) => !inactive.has(challenge.slug));
+}
+
+export function getCatalogItemOverridesSnapshot(): CatalogItemOverrides {
+  return currentItems;
+}
+
+// Roadmap dengan status setelah perubahan Admin; yang dinonaktifkan menjadi "Segera hadir".
+export function getRoadmaps(): Roadmap[] {
+  return currentRoadmaps;
+}
+
+// Latihan Playground yang aktif; yang dinonaktifkan Admin disembunyikan.
+export function getChallenges(): Challenge[] {
+  return currentChallenges;
+}
+
+export function findActiveChallenge(slug: string): Challenge | undefined {
+  return currentChallenges.find((challenge) => challenge.slug === slug);
 }

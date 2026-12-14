@@ -65,6 +65,8 @@ export interface AdminDashboardStats {
   active_users: number;
   memberships: { pro: number; premium: number };
   total_xp: number;
+  // Akun dengan penandaan Moderasi yang masih terbuka (PRD FR-16 A, D).
+  flagged_accounts: number;
   // Jumlah pengguna per rank, urut sama dengan RANKS di data/ranks.ts.
   rank_counts: number[];
   recent_actions: { action: string; reason: string | null; created_at: string; target_name: string | null; admin_name: string | null }[];
@@ -342,6 +344,7 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   content_publish: "Terbitkan konten",
   content_takedown: "Tarik konten dari website",
   catalog_course_update: "Ubah katalog course",
+  catalog_item_update: "Ubah status roadmap atau latihan",
   announcement_draft: "Simpan draf pengumuman",
   announcement_send: "Kirim pengumuman",
   announcement_schedule: "Jadwalkan pengumuman",

@@ -36,10 +36,11 @@ function courseXp(courseSlug: string) {
 }
 
 // Total XP dari course dan latihan gratis, memakai modul course dan latihan yang ada di data.
-export function freeXpTotal(overrides: Record<string, CatalogOverride>) {
+// Latihan yang dinonaktifkan Admin (inactiveChallenges) tidak dihitung.
+export function freeXpTotal(overrides: Record<string, CatalogOverride>, inactiveChallenges: ReadonlySet<string> = new Set()) {
   const isFree = (courseSlug: string) => courseCatalogState(courseSlug, overrides)?.access === "free";
   const fromCourses = COURSES.filter((course) => isFree(course.slug)).reduce((total, course) => total + courseXp(course.slug), 0);
-  const fromChallenges = CHALLENGES.filter((challenge) => isFree(challenge.courseSlug)).reduce(
+  const fromChallenges = CHALLENGES.filter((challenge) => isFree(challenge.courseSlug) && !inactiveChallenges.has(challenge.slug)).reduce(
     (total, challenge) => total + (challenge.type === "quiz" ? XP_PER_QUIZ : XP_PER_CHALLENGE),
     0
   );

@@ -1,9 +1,15 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.63  
+**Versi:** 2.64  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.64
+- Dashboard Admin akun sungguhan menampilkan jumlah akun yang ditandai Moderasi dan masih perlu ditinjau, dari database, dengan tautan ke Moderasi (FR-16 A).
+- Notifikasi Admin "Akun ditandai Moderasi" aktif untuk akun sungguhan: satu per penandaan yang masih terbuka, dan hilang setelah diabaikan atau ditangani (4.4, FR-16 D).
+- Status roadmap dan latihan Playground disimpan di database dan diubah Admin dari Katalog Belajar dengan alasan wajib, tercatat di Log Aktivitas Admin. Roadmap nonaktif tampil "Segera hadir" dan halamannya tidak bisa dibuka. Latihan nonaktif disembunyikan dari Playground dan ajakan artikel, halamannya tidak bisa dibuka, dan jawabannya tidak dinilai; XP yang sudah didapat tetap (FR-16 G).
+- Latihan tidak bisa dinonaktifkan bila XP materi gratis yang sudah mencapai batas rank Master menjadi kurang dari batas itu; selama masih di bawah batas, latihan tetap bisa dinonaktifkan. Latihan nonaktif tidak dihitung di indikator XP materi gratis (FR-16 G).
 
 ### Perubahan di Versi 2.63
 - Laporan memakai database untuk akun sungguhan: pengguna baru, pengguna aktif 7 dan 30 hari, course dimulai dan diselesaikan, serta konten terbit, dengan rentang tanggal WIB dan ekspor CSV (FR-16 I).
@@ -1819,6 +1825,7 @@ Dashboard, Semua Konten (tugaskan reviewer, terbitkan, tarik), dan Kelola Peran 
 - Creator: konten diminta revisi, disetujui, diterbitkan, atau ditarik.
 - Reviewer: konten baru ditugaskan kepadanya, kiriman ulang dari konten yang pernah ia review, dan konten baru di antrean yang belum ditugaskan.
 - Admin: konten baru menunggu review yang belum ditugaskan, konten baru Disetujui dan siap diterbitkan, serta review yang menunggu lebih dari 3 hari. Notifikasi Admin hanya tampil selama kontennya masih perlu ditindaklanjuti.
+- Admin juga menerima "Akun ditandai Moderasi", satu per penandaan yang masih terbuka; notifikasi hilang setelah penandaan diabaikan atau ditangani. Untuk akun sungguhan dibaca dari database.
 - Setiap jenis dapat dimatikan di Pengaturan peran masing-masing. Notifikasi peran tampil di lingkungan yang menyediakan halaman kerja peran (saat ini DEV).
 
 **Fase berikutnya**
@@ -1862,7 +1869,7 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 
 ### A. Dashboard
 - Konten: jumlah per status, Menunggu Review yang belum ditugaskan, review yang menunggu lebih dari 3 hari, dan konten Disetujui yang siap diterbitkan.
-- Pengguna: total pengguna dan akun aktif, pengguna baru 7 hari terakhir, membership aktif (Pro dan Premium), total XP terkumpul, sebaran pengguna per rank, dan akun yang ditandai Moderasi.
+- Pengguna: total pengguna dan akun aktif, pengguna baru 7 hari terakhir, membership aktif (Pro dan Premium), total XP terkumpul, sebaran pengguna per rank, dan akun yang ditandai Moderasi (penandaan masih terbuka, membuka Moderasi dengan saringan Perlu ditinjau).
 - Aksi Admin terbaru: lima aksi terakhir dari Log Aktivitas Admin.
 - Bagian yang belum punya data asli di backend memakai angka contoh dengan label "Data contoh" yang jelas, tidak dapat diklik, dan hanya tampil di DEV dan UAT. Di Production, label dan angka contoh tidak boleh ada.
 - Transaksi: transaksi hari ini, transaksi menunggu pembayaran, dan permintaan refund.
@@ -1914,7 +1921,11 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
   - Course `free` tidak dapat diubah menjadi `premium` setelah ada pengguna yang mempelajarinya.
   - Perubahan yang membuat total XP dari materi gratis kurang dari batas rank Master ditolak.
 - Indikator total XP dari materi gratis dibandingkan batas rank Master.
-- Daftar roadmap dan latihan Playground beserta statusnya. Untuk saat ini status keduanya hanya ditampilkan dan diubah lewat file di repository.
+- Daftar roadmap dan latihan Playground beserta statusnya (Aktif atau Nonaktif). Mengaktifkan dan menonaktifkan memakai alasan wajib dan tercatat di Log Aktivitas Admin.
+  - Roadmap nonaktif tampil "Segera hadir" di halaman Roadmap, halamannya tidak bisa dibuka, dan tidak diajak dari artikel maupun halaman course. Roadmap yang di repository belum aktif tidak bisa diaktifkan dari Panel Admin.
+  - Latihan nonaktif disembunyikan dari Playground, ajakan artikel, dan notifikasi "Latihan baru tersedia"; halamannya tidak bisa dibuka dan jawabannya tidak dinilai. XP dan riwayat yang sudah didapat tetap.
+  - Latihan tidak bisa dinonaktifkan bila XP materi gratis yang sudah mencapai batas rank Master menjadi kurang dari batas itu. Selama XP materi gratis masih di bawah batas, latihan yang bermasalah tetap bisa dinonaktifkan. Latihan nonaktif tidak dihitung di indikator XP materi gratis.
+- Status roadmap dan latihan untuk akun sungguhan disimpan di database (tabel `catalog_items`); item yang belum pernah diubah Admin memakai status di repository.
 - Status course untuk akun sungguhan disimpan di database (tabel `course_catalog`). File data di repository menjadi data awal untuk course yang belum pernah diubah Admin dan cadangan bila database tidak bisa dihubungi; `docs/CURRICULUM.md` tetap menjadi acuan rencana kurikulum.
 - Perubahan status course langsung berlaku di seluruh situs: halaman statis disegarkan setelah Admin menyimpan, tanpa build ulang. Course yang dibuka dari "Segera hadir" mendapat tanggal tersedia hari itu (WIB) untuk notifikasi "Course baru tersedia".
 - Course hanya bisa dijadikan Tersedia bila sudah punya daftar lesson.

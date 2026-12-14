@@ -2,7 +2,7 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 
-import { CatalogEntry, CatalogOverrides, getCourses, setCatalogOverrides } from "@/lib/catalog";
+import { CatalogEntry, CatalogItemOverrides, catalogItemKey, CatalogOverrides, getCourses, setCatalogItemOverrides, setCatalogOverrides } from "@/lib/catalog";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { Course } from "@/types/Course";
 
@@ -49,9 +49,30 @@ export const getCatalogOverrides = unstable_cache(async () => (await readCatalog
   revalidate: REVALIDATE_SECONDS,
 });
 
+// Status roadmap dan latihan (tabel catalog_items), tanpa cache, untuk Admin yang akan mengubahnya.
+export async function readCatalogItemOverrides(): Promise<CatalogItemOverrides | null> {
+  const client = createSupabasePublicClient();
+  if (!client) return {};
+  const { data, error } = await client.from("catalog_items").select("kind, item_id, active");
+  if (error || !data) {
+    console.error("Status roadmap dan latihan tidak terbaca:", error?.message);
+    return null;
+  }
+  return Object.fromEntries((data as { kind: "roadmap" | "latihan"; item_id: string; active: boolean }[]).map((row) => [catalogItemKey(row.kind, row.item_id), row.active]));
+}
+
+// Tag cache sama dengan katalog course, jadi satu revalidasi menyegarkan keduanya.
+export const getCatalogItemOverrides = unstable_cache(async () => (await readCatalogItemOverrides()) ?? {}, ["catalog-items"], {
+  tags: [CATALOG_CACHE_TAG],
+  revalidate: REVALIDATE_SECONDS,
+});
+
 // Dipanggil di awal halaman server yang memakai status course, sebelum komponen di bawahnya
-// dirender, agar getCourses() di halaman itu memakai status dari database.
+// dirender, agar getCourses(), getRoadmaps(), dan getChallenges() di halaman itu memakai status
+// dari database.
 export async function loadCatalog(): Promise<Course[]> {
-  setCatalogOverrides(await getCatalogOverrides());
+  const [overrides, items] = await Promise.all([getCatalogOverrides(), getCatalogItemOverrides()]);
+  setCatalogOverrides(overrides);
+  setCatalogItemOverrides(items);
   return getCourses();
 }

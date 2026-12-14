@@ -1,6 +1,6 @@
 import { BOOKS } from "@/data/books";
-import { CHALLENGES } from "@/data/challenges";
 import { COURSES } from "@/data/courses";
+import { getChallenges } from "@/lib/catalog";
 import { Notification } from "@/types/Notification";
 
 export const UNAVAILABLE_PARAM = "pesan";
@@ -28,10 +28,11 @@ const STATIC_ROUTES = new Set([
 ]);
 
 // Halaman detail yang isinya bergantung pada data.
-const DETAIL_ROUTES: Record<string, { slug: string }[]> = {
-  learn: COURSES,
-  playground: CHALLENGES,
-  ebooks: BOOKS,
+// Latihan yang dinonaktifkan Admin tidak lagi menjadi tujuan yang tersedia (PRD FR-16 G).
+const DETAIL_ROUTES: Record<string, () => { slug: string }[]> = {
+  learn: () => COURSES,
+  playground: getChallenges,
+  ebooks: () => BOOKS,
 };
 
 // Halaman peran: keberadaan kontennya diperiksa oleh halaman itu sendiri.
@@ -42,7 +43,7 @@ export function isAvailableHref(href: string) {
   if (STATIC_ROUTES.has(path) || ROLE_ROUTE.test(path)) return true;
 
   const [, section, slug, ...rest] = path.split("/");
-  return rest.length === 0 && Boolean(DETAIL_ROUTES[section]?.some((item) => item.slug === slug));
+  return rest.length === 0 && Boolean(DETAIL_ROUTES[section]?.().some((item) => item.slug === slug));
 }
 
 // Tujuan klik notifikasi. Halaman yang sudah tidak ada diarahkan ke halaman notifikasi

@@ -10,6 +10,7 @@ import { buildRoleNotifications } from "@/lib/content/roleNotifications";
 import { isDev } from "@/lib/env";
 import { useNotificationPreferences } from "@/lib/notificationPreferences";
 import { useRankUpNotifications } from "@/lib/rankUpNotifications";
+import { useModerationNotifications } from "@/lib/moderationNotifications";
 import { useRoleNotificationPreferences } from "@/lib/roleNotificationPreferences";
 import { useSession } from "@/lib/session";
 import { getVisibleNotificationGroups, useViewMode } from "@/lib/viewMode";
@@ -85,6 +86,9 @@ export function useNotifications() {
     userId ? buildRoleNotifications(activeRole, userId, await repository.listStatusEvents(), await repository.listContents()) : []
   );
 
+  // Akun ditandai Moderasi: dari database, untuk Admin akun sungguhan di Mode Admin.
+  const moderation = useModerationNotifications(isReal && isRoleMode && activeRole === "admin");
+
   // Pengumuman Admin hanya sampai ke pengguna yang sesuai targetnya (PRD FR-16 H). Akun sungguhan
   // menerimanya dari database lewat notifikasi aktivitas; simulasi di browser hanya untuk akun demo.
   const accountId = session?.userId;
@@ -107,14 +111,14 @@ export function useNotifications() {
     const isRecent = (item: Notification) => now - Date.parse(item.createdAt) <= RETENTION_MS;
     const own = isReal ? (activity ?? []) : [...DUMMY_NOTIFICATIONS, ...localRankUps];
     const catalog = buildCatalogNotifications(now).filter(isRecent);
-    return [...own, ...catalog, ...(roleNotifications ?? []), ...(announcements ?? [])]
+    return [...own, ...catalog, ...(roleNotifications ?? []), ...moderation, ...(announcements ?? [])]
       .filter((item) => !isReal || isRecent(item))
       .filter((item) => getVisibleNotificationGroups(isRoleMode).includes(item.group))
       .filter((item) => !mutedGroups.includes(item.group))
       .filter((item) => !item.kind || rolePreferences[item.kind] !== false)
       .map((item) => ({ ...item, read: item.read || readSet.has(item.id) }))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [readIdList, isReal, activity, localRankUps, roleNotifications, announcements, mutedGroups, isRoleMode, rolePreferences, now]);
+  }, [readIdList, isReal, activity, localRankUps, roleNotifications, moderation, announcements, mutedGroups, isRoleMode, rolePreferences, now]);
 }
 
 export const notificationActions = {
