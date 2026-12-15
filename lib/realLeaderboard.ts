@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 
 import { DEFAULT_AVATAR_ID } from "@/data/avatars";
-import { CURRENT_USER_ID, Participant } from "@/lib/leaderboard";
+import { CURRENT_USER_ID, Participant, ServerPositions } from "@/lib/leaderboard";
 import { useSession } from "@/lib/session";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-// Leaderboard akun Supabase (PRD FR-06), dari fungsi database get_leaderboard.
+// Leaderboard akun Supabase (PRD FR-06), dari fungsi database get_leaderboard yang membaca
+// snapshot berkala: 50 teratas Global dan rank pengguna, ditambah posisi pengguna sendiri.
 // Akun demo dan tamu memakai data dummy (lib/leaderboard.ts).
 
 interface LeaderboardDbRow {
@@ -18,6 +19,11 @@ interface LeaderboardDbRow {
   total_xp: number;
   show_on_leaderboard: boolean;
   is_current_user: boolean;
+  // Hanya pada baris pengguna sendiri.
+  global_position: number | null;
+  rank_position: number | null;
+  global_total: number | null;
+  rank_total: number | null;
 }
 
 export interface RealLeaderboard {
@@ -25,9 +31,10 @@ export interface RealLeaderboard {
   currentUser: Participant | null;
   showCurrentUser: boolean;
   pool: (Participant & { showOnLeaderboard: boolean })[];
+  positions: ServerPositions | null;
 }
 
-const LOADING: RealLeaderboard = { status: "loading", currentUser: null, showCurrentUser: true, pool: [] };
+const LOADING: RealLeaderboard = { status: "loading", currentUser: null, showCurrentUser: true, pool: [], positions: null };
 
 // Mengembalikan null untuk akun demo dan tamu.
 export function useRealLeaderboard(): RealLeaderboard | null {
@@ -59,6 +66,13 @@ export function useRealLeaderboard(): RealLeaderboard | null {
         status: "ready",
         currentUser: own ? toParticipant(own) : null,
         showCurrentUser: own?.show_on_leaderboard ?? true,
+        positions:
+          own && own.global_position !== null && own.rank_position !== null
+            ? {
+                global: { position: own.global_position, total: own.global_total ?? 0 },
+                rank: { position: own.rank_position, total: own.rank_total ?? 0 },
+              }
+            : null,
         pool: rows.filter((row) => !row.is_current_user).map((row) => ({ ...toParticipant(row), showOnLeaderboard: true })),
       });
     });

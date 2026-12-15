@@ -42,6 +42,32 @@ test.describe("Leaderboard akun Supabase", () => {
     await expect(profile.main.getByRole("img", { name: "Avatar Oyen" })).toBeVisible();
   });
 
+  test("posisi di luar 50 besar diambil dari snapshot server, lengkap dengan jumlah peserta", async ({ page }) => {
+    // Server hanya mengirim 50 teratas; 60 peserta lain ber-XP di atas pengguna (PRD FR-06, 7.9).
+    const crowd: MockPublicUser[] = Array.from({ length: 60 }, (_, index) => ({
+      id: `00000000-0000-4000-8000-0000000001${String(index).padStart(2, "0")}`,
+      username: `peserta_${index}`,
+      name: `Peserta ${index}`,
+      totalXp: 100 + index,
+    }));
+    await mockSupabase(page, { others: crowd });
+    await signInWithMock(page, MOCK_STUDENT);
+    const leaderboard = new LeaderboardPage(page);
+    await leaderboard.goto();
+
+    for (const tab of [leaderboard.rankTab, leaderboard.globalTab]) {
+      await tab.click();
+      await expect(leaderboard.positionCard).toContainText("#61");
+      await expect(leaderboard.jumpButton).toHaveCount(0);
+      await expect(page.getByText(/dari 50 teratas · 61 peserta/)).toBeVisible();
+      // 10 peringkat teratas di halaman 1, ditambah baris pengguna yang disematkan di bawahnya.
+      await expect(leaderboard.topList).toHaveCount(11);
+      await expect(leaderboard.topList.last()).toContainText(MOCK_STUDENT.name);
+      await expect(leaderboard.topList.last()).toContainText("61");
+      await expect(leaderboard.topList.first()).toContainText("Peserta 59");
+    }
+  });
+
   test("profil akun yang tidak ada menampilkan Profil tidak ditemukan", async ({ page }) => {
     await mockSupabase(page, { others: OTHERS });
     await signInWithMock(page, MOCK_STUDENT);
