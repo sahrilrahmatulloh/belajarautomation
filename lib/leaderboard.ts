@@ -31,6 +31,13 @@ export interface Participant {
 
 export const CURRENT_USER_ID = "current-user";
 
+// Posisi pengguna dari snapshot server (akun sungguhan), dipakai bila ia di luar daftar 50 teratas
+// yang dikirim. total: jumlah peserta lain yang tampil.
+export interface ServerPositions {
+  global: { position: number; total: number };
+  rank: { position: number; total: number };
+}
+
 function toRows(participants: Participant[]): LeaderboardRow[] {
   return [...participants]
     .sort((a, b) => b.totalXp - a.totalXp || a.displayName.localeCompare(b.displayName))
@@ -61,7 +68,8 @@ export function getLeaderboard(
   // XP setelah koreksi Admin, per id pengguna.
   xpOverrides: Readonly<Record<string, number>> = {},
   // Peserta lain. Bawaan data dummy; akun Supabase memakai hasil get_leaderboard.
-  pool: readonly (Participant & { showOnLeaderboard: boolean })[] = DUMMY_LEADERBOARD_USERS
+  pool: readonly (Participant & { showOnLeaderboard: boolean })[] = DUMMY_LEADERBOARD_USERS,
+  server: ServerPositions | null = null
 ) {
   const currentRank = getRank(currentUser.totalXp);
   const inTab = (participant: Participant) =>
@@ -72,12 +80,22 @@ export function getLeaderboard(
     .filter(inTab);
 
   const rowsWithUser = toRows([...others, currentUser]);
-  const currentUserRow = rowsWithUser.find((row) => row.isCurrentUser)!;
+  let currentUserRow = rowsWithUser.find((row) => row.isCurrentUser)!;
   const publicRows = showCurrentUser ? rowsWithUser : toRows(others);
+  let total = publicRows.length;
+
+  // Server hanya mengirim 50 teratas, jadi posisi di luar itu diambil dari snapshot.
+  if (server) {
+    const fromServer = tab === "global" ? server.global : server.rank;
+    if (currentUserRow.position > LEADERBOARD_LIMIT) {
+      currentUserRow = { ...currentUserRow, position: Math.max(fromServer.position, LEADERBOARD_LIMIT + 1) };
+    }
+    total = Math.max(total, fromServer.total + (showCurrentUser ? 1 : 0));
+  }
 
   return {
     top: publicRows.slice(0, LEADERBOARD_LIMIT),
-    total: publicRows.length,
+    total,
     currentUser: currentUserRow,
     isCurrentUserInTop: showCurrentUser && currentUserRow.position <= LEADERBOARD_LIMIT,
   };

@@ -9,6 +9,13 @@
 - Isi lesson disimpan di database (tabel `lesson_contents`) dan dimasukkan lewat skrip impor `npm run import:lessons` yang aman dijalankan berulang. Halaman lesson tetap dibuat saat build dan membaca isinya dari database; lesson yang belum diimpor masih dibaca dari file repo selama masa peralihan (6.3, FR-15 "Peralihan ke database").
 - Lesson draf di database hanya terbaca di DEV dan UAT; Production hanya membaca lesson terbit (FR-02).
 
+### Perubahan di Versi 2.67
+- Leaderboard akun sungguhan dibaca dari snapshot yang diperbarui paling lama setiap 5 menit, bukan mengurutkan seluruh pengguna setiap kali dibuka. Hanya 50 teratas yang dikirim ke browser; posisi pengguna di luar 50 besar dan jumlah peserta diambil dari snapshot (FR-06, 7.9, 8.2).
+- XP dan posisi pengguna sendiri memakai XP terbarunya. Nama, avatar, dan akun yang disembunyikan Admin langsung berlaku; XP peserta lain mengikuti snapshot berikutnya (FR-06).
+
+### Perubahan di Versi 2.66
+- Jawaban latihan yang belum dikirim dan waktu mulai pengerjaan akun sungguhan disimpan di akun (database), sehingga pengerjaan bisa dilanjutkan di perangkat lain dengan sisa waktu yang sama. Draf dan waktu yang sudah ada di browser dipindahkan ke akun saat masuk. Akun demo dan tamu tetap menyimpannya di browser (FR-04, FR-16 K, 7.5).
+
 ### Perubahan di Versi 2.65
 - Status dibaca dan preferensi notifikasi akun sungguhan disimpan di akun (database), sehingga berlaku di semua perangkat. Status dibaca dan preferensi yang sudah ada di browser dipindahkan ke akun saat pertama masuk. Akun demo tetap menyimpannya di browser (4.4).
 - Pilihan notifikasi di Pengaturan Creator, Reviewer, dan Admin akun sungguhan juga tersimpan di akun (FR-15).
@@ -797,6 +804,7 @@ Ketentuan:
 | Locator Challenge | 30 menit |
 
 - Waktu mulai berjalan saat halaman latihan dibuka dan tetap berjalan bila halaman dimuat ulang atau ditinggalkan.
+- Untuk akun sungguhan, waktu mulai dan jawaban yang belum dikirim tersimpan di akun, sehingga pengerjaan bisa dilanjutkan di perangkat lain dengan sisa waktu yang sama. Draf yang tidak berubah lebih dari 30 hari dihapus.
 - Sisa waktu ditampilkan dalam format menit:detik, menempel di bagian atas saat halaman digulir. Satu menit terakhir ditandai warna merah dan alert "Sisa waktu 1 menit."
 - Saat waktu habis, jawaban yang sudah diisi langsung dikirim dan dinilai seperti biasa, disertai alert "Waktu habis. Jawabanmu dikirim otomatis."
   - Kuis: soal yang belum dijawab dihitung salah dan tampil "Tidak dijawab" di pembahasan.
@@ -993,6 +1001,7 @@ Leaderboard memiliki 2 tab:
 
 Ketentuan:
 - Kedua tab diurutkan berdasarkan total XP.
+- Peringkat dibaca dari snapshot yang diperbarui paling lama setiap 5 menit (7.9). XP dan posisi pengguna sendiri memakai XP terbarunya; XP peserta lain mengikuti snapshot berikutnya.
 - Tidak ada periode mingguan atau bulanan; peringkat bersifat sepanjang waktu.
 - Rank pengguna ditentukan dari total XP sesuai batas di FR-05. Saat pengguna naik rank, label dan isi tab rank otomatis berubah ke rank baru.
 - Tab rank memberi kesempatan bersaing yang adil dengan pengguna di tahap belajar yang sama.
@@ -1998,7 +2007,7 @@ Menutup situs sementara untuk perbaikan tanpa membuat pengguna kehilangan pekerj
 - Halaman yang tertutup dijawab server dengan kode 503 beserta perkiraan waktu kembali, agar mesin pencari menganggap penutupan bersifat sementara.
 
 **Perlindungan pekerjaan pengguna**
-- Jawaban kuis dan latihan tersimpan setiap kali satu soal dijawab, bukan hanya saat dikirim.
+- Jawaban kuis dan latihan tersimpan setiap kali satu soal dijawab, bukan hanya saat dikirim. Untuk akun sungguhan tersimpan di akun (database); akun demo dan tamu di browser.
 - Jawaban yang dikirim saat maintenance Aktif disimpan di perangkat dan dikirim otomatis setelah maintenance selesai, dengan pesan "Jawabanmu aman dan akan dikirim setelah maintenance selesai."
 - Batas waktu kuis berhenti selama maintenance; sisa waktu tetap sama saat dilanjutkan.
 - Percobaan yang terpotong maintenance tidak dihitung sebagai percobaan, tidak tercatat gagal, dan tidak mengurangi XP.
@@ -2417,7 +2426,7 @@ Mencatat perubahan XP beserta sumber aktivitasnya.
 Menyimpan definisi rank, aturan progresinya, warna identitas, dan aset emblem tameng.
 
 ## 7.9 LeaderboardSnapshot
-Menyimpan snapshot peringkat jika strategi leaderboard membutuhkan riwayat atau periode tertentu.
+Menyimpan snapshot peringkat yang diperbarui berkala: XP, rank, serta posisi Global dan per rank setiap peserta, beserta jumlah peserta per rank.
 
 ## 7.10 EbookProduct
 Menyimpan katalog eBook.

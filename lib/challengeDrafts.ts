@@ -2,23 +2,19 @@
 
 import { useSyncExternalStore } from "react";
 
+import { activeChallengeAccount, loadedChallengeAccount, StoredChallengeDraft, subscribeChallengeAccount, writeAccountDrafts } from "@/lib/challengeSessionState";
 import { useSession } from "@/lib/session";
 
 // Jawaban latihan yang belum dikirim, disimpan setiap kali jawaban berubah agar tidak hilang saat
-// maintenance (PRD FR-16 K). Disimpan per akun di localStorage; nantinya di backend (PRD 7.5).
+// maintenance (PRD FR-16 K). Akun sungguhan menyimpannya di database (lib/challengeSessionState.ts,
+// PRD 7.5); akun demo dan tamu per akun di localStorage.
 const STORAGE_KEY = "belajarautomation-challenge-drafts";
 const GUEST = "tamu";
 
-export interface ChallengeDraft {
-  state: unknown;
-  // Ringkasan untuk halaman maintenance, mis. "7 dari 10 soal terjawab".
-  summary: string;
-  updatedAt: string;
-  // Dikirim saat maintenance Aktif: dikirim otomatis setelah maintenance selesai.
-  pendingSubmit: boolean;
-  // Jadwal maintenance yang memotong pengerjaan, untuk ajakan melanjutkan.
-  interruptedBy: string | null;
-}
+// summary: ringkasan untuk halaman maintenance, mis. "7 dari 10 soal terjawab". pendingSubmit:
+// dikirim saat maintenance Aktif, lalu dikirim otomatis setelahnya. interruptedBy: jadwal
+// maintenance yang memotong pengerjaan, untuk ajakan melanjutkan.
+export type ChallengeDraft = StoredChallengeDraft;
 
 type AccountDrafts = Record<string, ChallengeDraft>;
 type Drafts = Record<string, AccountDrafts>;
@@ -38,9 +34,35 @@ function read(): Drafts {
   }
 }
 
-function getSnapshot() {
+function getLocalSnapshot() {
   if (cache === null) cache = read();
   return cache;
+}
+
+// Draf akun sungguhan dari database menggantikan milik akun itu di browser.
+let merged: { local: Drafts; account: AccountDrafts; key: string; value: Drafts } | null = null;
+
+function getSnapshot(): Drafts {
+  const local = getLocalSnapshot();
+  const active = activeChallengeAccount();
+  if (!active) return local;
+  const { key, drafts: account } = active;
+  if (merged?.local !== local || merged.account !== account || merged.key !== key) {
+    merged = { local, account, key, value: { ...local, [key]: account } };
+  }
+  return merged.value;
+}
+
+export function readLocalChallengeDrafts(key: string) {
+  return getLocalSnapshot()[key] ?? {};
+}
+
+export function removeLocalChallengeDrafts(key: string) {
+  const all = getLocalSnapshot();
+  if (!all[key]) return;
+  const next = { ...all };
+  delete next[key];
+  write(next);
 }
 
 function write(next: Drafts) {
@@ -55,6 +77,7 @@ function write(next: Drafts) {
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
+  const unsubscribeAccount = subscribeChallengeAccount(listener);
 
   const onStorage = (event: StorageEvent) => {
     if (event.key === STORAGE_KEY) {
@@ -66,12 +89,18 @@ function subscribe(listener: () => void) {
 
   return () => {
     listeners.delete(listener);
+    unsubscribeAccount();
     window.removeEventListener("storage", onStorage);
   };
 }
 
 function updateAccount(account: string, change: (drafts: AccountDrafts) => AccountDrafts) {
-  const all = getSnapshot();
+  const stored = loadedChallengeAccount(account);
+  if (stored) {
+    writeAccountDrafts(change(stored.drafts));
+    return;
+  }
+  const all = getLocalSnapshot();
   write({ ...all, [account]: change(all[account] ?? {}) });
 }
 
