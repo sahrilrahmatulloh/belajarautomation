@@ -52,7 +52,13 @@ async function queryLesson(courseSlug: string, lessonSlug: string): Promise<Less
   return { content: row.body, status: row.status, author: row.author || DEFAULT_AUTHOR, sources: row.sources ?? [] };
 }
 
-const getDatabaseLesson = unstable_cache(queryLesson, ["lesson-content"], { tags: [LESSON_CACHE_TAG], revalidate: REVALIDATE_SECONDS });
+// Kunci cache memuat project Supabase dan mode draf, supaya cache build satu lingkungan (mis. DEV)
+// tidak terbawa ke build lain yang memakai folder .next/cache yang sama (mis. build e2e).
+const getDatabaseLesson = unstable_cache(
+  queryLesson,
+  ["lesson-content", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", showsDraftLearning ? "draft" : "published"],
+  { tags: [LESSON_CACHE_TAG], revalidate: REVALIDATE_SECONDS },
+);
 
 // Isi lesson dari content/lessons/<course>/<lesson>.mdx; keabsahan frontmatter dijamin oleh
 // npm run check:lessons sebelum build.
