@@ -29,7 +29,7 @@ export default async function Page({ params }: LessonRouteProps) {
     notFound();
   }
 
-  const lessonContent = getLessonContent(slug, lesson);
+  const lessonContent = await getLessonContent(slug, lesson);
 
   return (
     <DashboardLayout>
