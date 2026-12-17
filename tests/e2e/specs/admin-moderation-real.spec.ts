@@ -8,8 +8,8 @@ import { MOCK_TOTP_CODE, MockAccount, MockModerationFlag, MockPublicUser, mockSu
 import { LeaderboardPage } from "../pages/LeaderboardPage";
 import { NotificationsPage } from "../pages/NotificationsPage";
 
-// Moderasi akun sungguhan (PRD FR-16 D): penandaan otomatis dari database (lonjakan XP harian dan
-// lesson selesai terlalu cepat), lalu Admin mengabaikan, mengoreksi XP, atau menyembunyikan akun
+// Moderasi akun sungguhan (PRD FR-16 D): penandaan otomatis dari database (lonjakan XP harian,
+// lesson selesai terlalu cepat, dan hasil MeowType di atas batas WPM), lalu Admin mengabaikan, mengoreksi XP, atau menyembunyikan akun
 // dari leaderboard. Semua tindakan tercatat di riwayat moderasi dan Log Aktivitas Admin.
 
 const SARI: MockPublicUser = { id: "00000000-0000-4000-8000-0000000000e1", username: "sari_qa", name: "Sari Wulandari", totalXp: 650 };
@@ -75,6 +75,17 @@ test.describe("Admin: Moderasi akun sungguhan", () => {
     await page.getByLabel("Filter alasan").selectOption("");
     await page.getByLabel("Filter status").selectOption("diabaikan");
     await expect(main(page)).toContainText("Tidak ada akun yang cocok.");
+  });
+
+  test("hasil MeowType di atas batas WPM tampil sebagai penandaan tersendiri", async ({ page }) => {
+    const meowtype: MockModerationFlag = { id: 3, userId: BUDI.id, reason: "meowtype-tidak-wajar", flagDay: "2026-12-12", detail: { wpm: 214, max_wpm: 180 } };
+    await openModeration(page, newAdmin(), [...FLAGS, meowtype]);
+    await expect(main(page)).toContainText("Hasil MeowType 214 WPM (batas 180 WPM), tanpa XP.");
+
+    await page.getByLabel("Filter alasan").selectOption({ label: "Hasil MeowType tidak wajar" });
+    await expect(page.getByRole("button", { name: `Abaikan ${BUDI.name}` })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: `Abaikan ${SARI.name}` })).toHaveCount(0);
+    await expect(main(page)).not.toContainText("6 lesson berturut-turut");
   });
 
   test("mengabaikan penandaan menutupnya dan tercatat di log", async ({ page }) => {

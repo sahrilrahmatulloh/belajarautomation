@@ -9,7 +9,7 @@ import ListPagination from "@/components/common/ListPagination";
 import { EditorDialog } from "@/components/creator/studio/EditorDialogs";
 import SearchField from "@/components/filters/SearchField";
 import { ROLE_LABELS } from "@/data/navigation";
-import { ADMIN_ACTION_LABEL, AdminAuditEntry, AdminAuditLogPage, adminApi, announcementTargetLabel } from "@/lib/adminApi";
+import { ADMIN_ACTION_LABEL, AdminAuditEntry, AdminAuditLogPage, adminApi, announcementTargetLabel, MODERATION_REASON_LABEL, ModerationReason } from "@/lib/adminApi";
 import { formatNumber } from "@/lib/format";
 import { useCatalogFilters } from "@/lib/useUrlFilters";
 
@@ -133,9 +133,15 @@ function detailLines(entry: AdminAuditEntry): [string, string][] {
       return lines;
     }
     case "moderation_ignore": {
-      const detail = (d.detail ?? {}) as { xp?: number; lessons?: number; avg_seconds?: number };
-      const reason = d.flag_reason === "lesson-terlalu-cepat" ? "Lesson terlalu cepat" : "Lonjakan XP harian";
-      const pattern = d.flag_reason === "lesson-terlalu-cepat" ? `${detail.lessons ?? 0} lesson, rata-rata ${detail.avg_seconds ?? 0} detik` : `${formatNumber(detail.xp ?? 0)} XP dalam sehari`;
+      const detail = (d.detail ?? {}) as { xp?: number; lessons?: number; avg_seconds?: number; wpm?: number };
+      const flagReason = String(d.flag_reason ?? "lonjakan-xp") as ModerationReason;
+      const reason = MODERATION_REASON_LABEL[flagReason] ?? MODERATION_REASON_LABEL["lonjakan-xp"];
+      const pattern =
+        flagReason === "lesson-terlalu-cepat"
+          ? `${detail.lessons ?? 0} lesson, rata-rata ${detail.avg_seconds ?? 0} detik`
+          : flagReason === "meowtype-tidak-wajar"
+            ? `MeowType ${formatNumber(detail.wpm ?? 0)} WPM`
+            : `${formatNumber(detail.xp ?? 0)} XP dalam sehari`;
       return [
         ["Penandaan", reason],
         ["Pola", pattern],

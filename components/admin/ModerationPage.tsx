@@ -22,7 +22,7 @@ import { useAdminData } from "./useAdminData";
 const FILTER_KEYS = ["status", "alasan"] as const;
 const selectClass = "h-11 w-full rounded-lg border border-input bg-background px-3 text-sm font-medium dark:bg-card";
 
-const REASON_LABELS: Record<ModerationReason, string> = { "lonjakan-xp": "Lonjakan XP harian", "lesson-terlalu-cepat": "Lesson terlalu cepat" };
+const REASON_LABELS: Record<ModerationReason, string> = { "lonjakan-xp": "Lonjakan XP harian", "lesson-terlalu-cepat": "Lesson terlalu cepat", "meowtype-tidak-wajar": "Hasil MeowType tidak wajar" };
 const STATUS_LABELS: Record<ModerationFlagStatus, string> = { terbuka: "Perlu ditinjau", diabaikan: "Diabaikan", ditangani: "Ditangani" };
 
 // Tombol aksi Moderasi: ikon dan teks, dengan nama aksesibel yang menyebut akun.

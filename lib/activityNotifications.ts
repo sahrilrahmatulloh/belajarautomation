@@ -25,7 +25,7 @@ import { Notification } from "@/types/Notification";
 
 export interface XpRow {
   id: number;
-  source_type: "lesson" | "module" | "course" | "quiz" | "challenge" | "correction";
+  source_type: "lesson" | "module" | "course" | "quiz" | "challenge" | "correction" | "meowtype";
   source_id: string;
   xp: number;
   created_at: string;

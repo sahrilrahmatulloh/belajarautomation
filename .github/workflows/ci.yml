@@ -30,6 +30,9 @@ jobs:
       # Migrasi, RLS, dan fungsi database di Postgres tiruan (PGlite), tanpa Supabase sungguhan.
       - run: npm run test:db
 
+      # Fungsi murni tanpa database, mis. penilaian MeowType.
+      - run: npm run test:unit
+
       - run: npx playwright install --with-deps chromium
 
       # Build berjalan di sini lewat webServer pada playwright.config.ts.

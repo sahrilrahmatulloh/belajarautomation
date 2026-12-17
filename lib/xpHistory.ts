@@ -30,7 +30,7 @@ export interface XpHistory {
 
 interface XpTransactionRow {
   id: number;
-  source_type: "lesson" | "module" | "course" | "quiz" | "challenge" | "correction";
+  source_type: "lesson" | "module" | "course" | "quiz" | "challenge" | "correction" | "meowtype";
   source_id: string;
   xp: number;
   created_at: string;
@@ -76,6 +76,9 @@ function toEntry(row: XpTransactionRow, today: Date): ActivityEntry {
       const type: ActivityType = row.source_type === "quiz" ? "quiz" : "challenge";
       return { ...base, type, title, challengeSlug: row.source_id };
     }
+    case "meowtype":
+      // source_id: sesi/<id sesi> (migrasi 20261228090000).
+      return { ...base, type: "meowtype", title: "MeowType" };
     case "correction":
       // Penyesuaian otomatis saat aturan XP berubah ke per modul (migrasi 20261115090000).
       if (row.source_id === "aturan-xp-per-modul") return { ...base, type: "correction", title: "Penyesuaian aturan XP per modul" };

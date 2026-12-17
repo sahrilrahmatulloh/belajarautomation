@@ -145,9 +145,9 @@ export interface MockReport {
 export interface MockModerationFlag {
   id: number;
   userId: string;
-  reason: "lonjakan-xp" | "lesson-terlalu-cepat";
+  reason: "lonjakan-xp" | "lesson-terlalu-cepat" | "meowtype-tidak-wajar";
   flagDay: string;
-  detail: { xp?: number; lessons?: number; avg_seconds?: number };
+  detail: { xp?: number; lessons?: number; avg_seconds?: number; wpm?: number; max_wpm?: number };
 }
 
 export interface MockPublicUser {

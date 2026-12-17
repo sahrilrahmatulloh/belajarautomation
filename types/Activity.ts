@@ -8,7 +8,9 @@ export type ActivityType =
   | "achievement"
   | "rank_up"
   // Koreksi XP oleh Admin (PRD FR-16 D); bisa bernilai negatif.
-  | "correction";
+  | "correction"
+  // Game mengetik MeowType (PRD FR-04 B); hanya menambah total XP.
+  | "meowtype";
 
 export interface ActivityEntry {
   id: string;
