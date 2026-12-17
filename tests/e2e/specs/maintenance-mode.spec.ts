@@ -127,7 +127,7 @@ test.describe("Pengguna selama maintenance", () => {
   });
 
   test("menit terakhir menampilkan peringatan yang lebih menonjol", async ({ page }) => {
-    await page.goto("/playground");
+    await page.goto("/meowtype");
     await scheduleMaintenance(page);
     await simulateMaintenance(page, "menit-terakhir");
     await dismissPopup(page, "Maintenance segera dimulai");
@@ -262,7 +262,7 @@ test.describe("Aksesibilitas", () => {
       test.use({ colorScheme, role: "user" });
 
       test("banner Persiapan, menit terakhir, dan halaman maintenance tanpa pelanggaran", async ({ page }) => {
-        await page.goto("/playground");
+        await page.goto("/meowtype");
         await scheduleMaintenance(page);
         await simulateMaintenance(page, "persiapan");
         await expect(popup(page)).toBeVisible();

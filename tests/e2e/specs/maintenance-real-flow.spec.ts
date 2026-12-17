@@ -93,6 +93,28 @@ test.describe("Mode Maintenance akun sungguhan", () => {
     await expect(page.getByRole("button", { name: /^Lihat rincian Jadwalkan maintenance/ })).toBeVisible();
   });
 
+  test("sejak Persiapan, game MeowType baru tidak dapat dimulai", async ({ page, browser, request }) => {
+    const scope = crypto.randomUUID();
+    const maintenance = await openAdmin(page, scope);
+    await maintenance.scheduleEarliest(10, "Pembaruan MeowType.");
+    await expect(maintenance.current).toContainText("Tahap: Terjadwal");
+
+    const learner = await openLearner(browser, scope);
+    await learner.goto("/meowtype");
+    await learner.getByRole("dialog").getByRole("button", { name: "Mengerti" }).click();
+    // Sebelum Persiapan, game masih bisa dimulai.
+    await learner.getByRole("main").getByRole("button", { name: "Mulai", exact: true }).click();
+    await expect(learner.getByRole("textbox", { name: "Ketik kode di sini" })).toBeVisible();
+    await learner.getByRole("button", { name: "Keluar" }).click();
+
+    await shiftStart(request, 3 * 60_000);
+    await learner.reload();
+    await learner.getByRole("dialog").getByRole("button", { name: "Mengerti" }).click();
+    await learner.getByRole("main").getByRole("button", { name: "Mulai", exact: true }).click();
+    await expect(notification(learner, "MeowType tidak dapat dimulai karena maintenance akan segera berlangsung.")).toBeVisible();
+    await expect(learner.getByRole("textbox", { name: "Ketik kode di sini" })).toHaveCount(0);
+  });
+
   test("selama Aktif server menjawab 503 untuk selain Admin, lalu Admin mengakhirinya", async ({ page, browser, request }) => {
     test.slow();
     const scope = crypto.randomUUID();

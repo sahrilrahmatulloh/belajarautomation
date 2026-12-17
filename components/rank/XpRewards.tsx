@@ -1,5 +1,6 @@
 import { Sparkles } from "lucide-react";
 
+import { MEOWTYPE_RULES } from "@/data/meowtype";
 import { XP_REWARDS } from "@/data/xp";
 
 // Cara mendapatkan XP (PRD FR-05, Sistem XP).
@@ -22,6 +23,14 @@ export default function XpRewards() {
               <span className="shrink-0 font-semibold tabular-nums">+{reward.xp} XP</span>
             </li>
           ))}
+          {/* Game mengetik (PRD FR-04 B, FR-05): nilai terbaik harian, dibatasi per minggu dan total. */}
+          <li className="flex items-center justify-between gap-3 py-2">
+            <span className="text-muted-foreground">
+              Bermain MeowType: nilai terbaik setiap hari, maksimal {MEOWTYPE_RULES.weeklyXpCap} XP per minggu dan{" "}
+              {MEOWTYPE_RULES.lifetimeXpCap} XP sepanjang waktu
+            </span>
+            <span className="shrink-0 font-semibold tabular-nums">0–{MEOWTYPE_RULES.maxScore} XP</span>
+          </li>
         </ul>
         <p className="mt-3 text-xs text-muted-foreground">
           XP hanya diberikan saat aktivitas diselesaikan pertama kali. Mengulang lesson, kuis, atau challenge tetap

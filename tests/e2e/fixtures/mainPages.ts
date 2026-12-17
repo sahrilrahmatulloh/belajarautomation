@@ -11,7 +11,7 @@ import { LearnPage } from "../pages/LearnPage";
 import { LessonPage } from "../pages/LessonPage";
 import { MeowBankPage } from "../pages/MeowBankPage";
 import { NotificationsPage } from "../pages/NotificationsPage";
-import { PlaygroundPage } from "../pages/PlaygroundPage";
+import { MeowTypePage } from "../pages/MeowTypePage";
 import { ProfilePage } from "../pages/ProfilePage";
 import { PublicProfilePage } from "../pages/PublicProfilePage";
 import { RoadmapPage } from "../pages/RoadmapPage";
@@ -37,7 +37,7 @@ export const MAIN_PAGES: { name: string; open: (page: Page) => Promise<BasePage>
   { name: "Belajar", open: (page) => open(new LearnPage(page), (p) => p.courseTitles.first()) },
   { name: "Lesson", open: (page) => open(new LessonPage(page, "playwright", "apa-itu-playwright"), (p) => p.writingNotice) },
   { name: "Roadmap", open: (page) => open(new RoadmapPage(page), (p) => p.cards.first()) },
-  { name: "Playground", open: (page) => open(new PlaygroundPage(page), (p) => p.gameNotice) },
+  { name: "MeowType", open: (page) => open(new MeowTypePage(page), (p) => p.startButton) },
   { name: "MeowBank (demo)", open: (page) => open(new MeowBankPage(page), (p) => p.heading) },
   {
     name: "Pengerjaan Kuis",

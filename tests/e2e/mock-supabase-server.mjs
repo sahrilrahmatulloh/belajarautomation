@@ -18,6 +18,9 @@
 // - POST /__test/xp-transaction         : khusus test, menambah baris riwayat XP (mis. koreksi Admin).
 // - POST /rest/v1/rpc/get_achievement_data : riwayat lesson, percobaan, dan XP milik pengguna dari token.
 // - POST /__test/history                : khusus test, menambah riwayat lesson dan percobaan bertanggal.
+// - POST /__test/meowtype-session       : khusus test, menambah sesi MeowType selesai (mis. kuota penuh).
+// - POST /rest/v1/rpc/start_typing_session, finish_typing_session, GET /rest/v1/typing_sessions :
+//   sesi MeowType (service role); POST /rest/v1/rpc/get_my_meowtype : ringkasan dari token.
 // - GET  /rest/v1/course_catalog        : status katalog course yang diubah Admin (dibaca tamu).
 // - POST /rest/v1/rpc/admin_set_course_catalog : service role saja; logika seperti
 //   supabase/migrations/20261216090000_course_catalog.sql (tanpa pemeriksaan peran, yang sudah
@@ -92,9 +95,33 @@ const ANNOUNCEMENT_TARGETS = { semua: [null], membership: ["basic", "pro", "prem
 
 function userState(id) {
   if (!users.has(id)) {
-    users.set(id, { lessons: new Map(), attempts: [], xp: new Set(), transactions: [], totalXp: 0, lessonsCompleted: 0, challengesCompleted: 0 });
+    users.set(id, { lessons: new Map(), attempts: [], xp: new Set(), transactions: [], totalXp: 0, lessonsCompleted: 0, challengesCompleted: 0, typing: [] });
   }
   return users.get(id);
+}
+
+// MeowType (migrasi 20261228090000_meowtype.sql): hari dan minggu (Senin) WIB sebagai nomor hari.
+const wibDay = (time) => Math.floor((time + 7 * 3_600_000) / 86_400_000);
+const wibWeek = (time) => wibDay(time) - ((wibDay(time) + 3) % 7);
+
+function meowtypeLedger(state, now) {
+  const done = state.typing.filter((item) => item.status === "selesai");
+  return {
+    dayBest: Math.max(0, ...done.filter((item) => wibDay(item.finishedAt) === wibDay(now)).map((item) => item.score)),
+    weekXp: done.filter((item) => wibDay(item.finishedAt) >= wibWeek(now)).reduce((sum, item) => sum + item.xp, 0),
+    lifetimeXp: done.reduce((sum, item) => sum + item.xp, 0),
+  };
+}
+
+const beats = (a, b) => !b || a.score > b.score || (a.score === b.score && (a.wpm > b.wpm || (a.wpm === b.wpm && a.accuracy > b.accuracy)));
+
+function meowtypeRecords(state) {
+  const best = new Map();
+  for (const item of state.typing.filter((row) => row.status === "selesai")) {
+    const key = `${item.mode}/${item.language}/${item.level}`;
+    if (beats(item, best.get(key))) best.set(key, item);
+  }
+  return [...best.values()].map(({ mode, language, level, score, wpm, accuracy }) => ({ mode, language, level, score, wpm, accuracy }));
 }
 
 function decodeJwt(token) {
@@ -562,6 +589,74 @@ const server = http.createServer(async (req, res) => {
     const limit = Number(url.searchParams.get("limit") ?? 1000);
     const rows = [...userState(payload.sub).transactions].reverse().slice(0, limit);
     return send(res, 200, rows);
+  }
+
+  // Khusus test: riwayat MeowType selesai dengan XP tertentu, mis. kuota minggu ini sudah penuh.
+  if (url.pathname === "/__test/meowtype-session" && req.method === "POST") {
+    const body = await readBody(req);
+    if (typeof body.user !== "string") return send(res, 400, { message: "user wajib diisi" });
+    const state = userState(body.user);
+    const at = body.finishedAt ? Date.parse(body.finishedAt) : Date.now();
+    const xp = Number(body.xp ?? 0);
+    state.typing.push({ id: `lama-${state.typing.length}`, mode: body.mode ?? "code-sprint", language: body.language ?? "javascript", level: body.level ?? "mudah", score: Number(body.score ?? 0), wpm: Number(body.wpm ?? 0), accuracy: Number(body.accuracy ?? 0), xp, status: "selesai", startedAt: at, finishedAt: at });
+    if (xp > 0) addXp(state, "meowtype", `sesi/lama-${state.typing.length}`, xp);
+    return send(res, 200, { ok: true });
+  }
+
+  if (url.pathname === "/rest/v1/rpc/start_typing_session") {
+    if (!isServiceRole) return send(res, 401, { code: "42501", message: "permission denied" });
+    const body = await readBody(req);
+    const state = userState(body.p_user);
+    const now = Date.now();
+    if (state.typing.filter((item) => item.startedAt > now - 60_000).length >= Number(body.p_max_per_minute)) return send(res, 200, { error: "terlalu-sering" });
+    const id = crypto.randomUUID();
+    state.typing.push({ id, text_id: body.p_text_id, mode: body.p_mode, language: body.p_language, level: body.p_level, time_limit_seconds: body.p_time_limit, status: "berjalan", startedAt: now });
+    return send(res, 200, { id, started_at: new Date(now).toISOString() });
+  }
+
+  if (url.pathname === "/rest/v1/typing_sessions" && req.method === "GET") {
+    if (!isServiceRole) return send(res, 401, { code: "42501", message: "permission denied" });
+    const id = (url.searchParams.get("id") ?? "").replace(/^eq\./, "");
+    const user = (url.searchParams.get("user_id") ?? "").replace(/^eq\./, "");
+    const row = userState(user).typing.find((item) => item.id === id);
+    return send(res, 200, row ? [{ id: row.id, text_id: row.text_id, mode: row.mode, language: row.language, level: row.level, time_limit_seconds: row.time_limit_seconds, status: row.status }] : []);
+  }
+
+  if (url.pathname === "/rest/v1/rpc/finish_typing_session") {
+    if (!isServiceRole) return send(res, 401, { code: "42501", message: "permission denied" });
+    const body = await readBody(req);
+    const state = userState(body.p_user);
+    const session = state.typing.find((item) => item.id === body.p_session);
+    if (!session) return send(res, 400, { code: "P0001", message: "sesi_tidak_ditemukan", details: null, hint: null });
+    if (session.status !== "berjalan") return send(res, 400, { code: "P0001", message: "sesi_sudah_dikirim", details: null, hint: null });
+    const now = Date.now();
+    let reason = body.p_reject ?? null;
+    if (!reason && body.p_wpm > body.p_max_wpm) reason = "wpm-tidak-wajar";
+    const ledger = meowtypeLedger(state, now);
+    const recordBefore = meowtypeRecords(state).find((item) => item.mode === session.mode && item.language === session.language && item.level === session.level);
+    const room = Math.max(0, Math.min(body.p_weekly_cap - ledger.weekXp, body.p_lifetime_cap - ledger.lifetimeXp));
+    const awarded = reason ? 0 : Math.min(Math.max(0, body.p_score - ledger.dayBest), room);
+    Object.assign(session, { status: reason ? "ditolak" : "selesai", finishedAt: now, score: body.p_score, wpm: body.p_wpm, accuracy: body.p_accuracy, xp: awarded });
+    if (awarded > 0) addXp(state, "meowtype", `sesi/${session.id}`, awarded);
+    return send(res, 200, {
+      status: session.status,
+      reason,
+      xp_awarded: awarded,
+      day_best_before: ledger.dayBest,
+      day_best: reason ? ledger.dayBest : Math.max(ledger.dayBest, body.p_score),
+      week_xp: ledger.weekXp + awarded,
+      lifetime_xp: ledger.lifetimeXp + awarded,
+      personal_best: !reason && beats(session, recordBefore),
+      total_xp: state.totalXp,
+    });
+  }
+
+  if (url.pathname === "/rest/v1/rpc/get_my_meowtype") {
+    const payload = decodeJwt(token);
+    if (!payload) return send(res, 401, { code: "42501", message: "permission denied" });
+    const state = userState(payload.sub);
+    const ledger = meowtypeLedger(state, Date.now());
+    return send(res, 200, { week_xp: ledger.weekXp, lifetime_xp: ledger.lifetimeXp, today_best: ledger.dayBest, records: meowtypeRecords(state) });
   }
 
   if (url.pathname === "/rest/v1/rpc/record_lesson_completion") {

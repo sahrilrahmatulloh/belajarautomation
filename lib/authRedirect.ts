@@ -2,7 +2,8 @@
 const NEXT_PARAM = "next";
 
 // Halaman yang bisa dibuka tanpa login.
-const PUBLIC_PATHS = ["/blog"];
+// MeowType bisa dimainkan tamu tanpa XP (PRD FR-04 B).
+const PUBLIC_PATHS = ["/blog", "/meowtype"];
 
 export function isPublicPath(href: string) {
   return PUBLIC_PATHS.some((path) => href === path || href.startsWith(`${path}/`));

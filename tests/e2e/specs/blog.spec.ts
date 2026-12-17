@@ -77,7 +77,8 @@ test.describe("Blog tanpa login", () => {
   });
 
   test("halaman lain tetap mewajibkan login", async ({ page }) => {
-    for (const path of ["/", "/learn", "/playground", "/roadmap"]) {
+    // MeowType terbuka untuk tamu (PRD FR-04 B), jadi tidak termasuk.
+    for (const path of ["/", "/learn", "/leaderboard", "/roadmap"]) {
       await page.goto(path);
       await expect(page).toHaveURL("/login");
     }
