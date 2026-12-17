@@ -19,6 +19,8 @@
 // - POST /rest/v1/rpc/admin_set_course_catalog : service role saja; logika seperti
 //   supabase/migrations/20261216090000_course_catalog.sql (tanpa pemeriksaan peran, yang sudah
 //   dilakukan Server Action lewat has_role).
+// - GET  /rest/v1/lesson_contents       : isi lesson hasil impor. Tamu hanya melihat yang terbit,
+//   service role melihat draf juga. Berisi satu lesson contoh (DATABASE_LESSON) yang tidak punya file.
 // - GET  /rest/v1/catalog_items         : status roadmap dan latihan yang diubah Admin (dibaca tamu).
 // - POST /rest/v1/rpc/admin_set_catalog_item : service role saja; seperti
 //   supabase/migrations/20261221090000_catalog_items_flag_stats.sql.
@@ -48,6 +50,21 @@ const users = new Map();
 let nextTransactionId = 1;
 // Artikel terbit di view published_articles, per slug.
 const publishedArticles = new Map();
+// Isi lesson di database (tabel lesson_contents), per "course/lesson". Diisi sebelum build karena
+// halaman lesson dibuat saat build.
+const lessonContents = new Map([
+  [
+    "playwright/installation-setup",
+    {
+      course_slug: "playwright",
+      lesson_slug: "installation-setup",
+      status: "published",
+      author: "Rina Penulis",
+      sources: [{ title: "Dokumentasi Playwright", url: "https://playwright.dev/docs/intro" }],
+      body: "## Isi dari database\n\nLesson ini dibaca dari tabel lesson_contents, bukan dari file repo.\n",
+    },
+  ],
+]);
 // Status katalog course per slug (tabel course_catalog).
 const courseCatalog = new Map();
 // Status roadmap dan latihan per "kind:id" (tabel catalog_items).
@@ -214,6 +231,15 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, Boolean(payload && body.required_role === "admin" && payload.aal === "aal2"));
   }
   const isServiceRole = token === SERVICE_ROLE_KEY || req.headers.apikey === SERVICE_ROLE_KEY;
+
+  if (url.pathname === "/rest/v1/lesson_contents" && req.method === "GET") {
+    const course = url.searchParams.get("course_slug")?.replace(/^eq\./, "");
+    const lesson = url.searchParams.get("lesson_slug")?.replace(/^eq\./, "");
+    const rows = [...lessonContents.values()].filter(
+      (row) => (!course || row.course_slug === course) && (!lesson || row.lesson_slug === lesson) && (isServiceRole || row.status === "published")
+    );
+    return send(res, 200, rows);
+  }
 
   if (url.pathname === "/__test/audit-log" && req.method === "GET") {
     const admin = url.searchParams.get("admin");

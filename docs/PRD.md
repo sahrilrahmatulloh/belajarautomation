@@ -1,9 +1,13 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.67  
+**Versi:** 2.69  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.69
+- Isi lesson disimpan di database (tabel `lesson_contents`) dan dimasukkan lewat skrip impor `npm run import:lessons` yang aman dijalankan berulang. Halaman lesson tetap dibuat saat build dan membaca isinya dari database; lesson yang belum diimpor masih dibaca dari file repo selama masa peralihan (6.3, FR-15 "Peralihan ke database").
+- Lesson draf di database hanya terbaca di DEV dan UAT; Production hanya membaca lesson terbit (FR-02).
 
 ### Perubahan di Versi 2.67
 - Leaderboard akun sungguhan dibaca dari snapshot yang diperbarui paling lama setiap 5 menit, bukan mengurutkan seluruh pengguna setiap kali dibuka. Hanya 50 teratas yang dikirim ke browser; posisi pengguna di luar 50 besar dan jumlah peserta diambil dari snapshot (FR-06, 7.9, 8.2).
@@ -1766,6 +1770,7 @@ Ketentuan:
 Isi course, lesson, soal kuis, dan artikel disimpan di database (Bagian 6.3). Alur Creator, Reviewer, dan Admin di aplikasi sudah aktif di UAT dan Production saat rilis.
 - Seluruh konten yang sudah ada dipindahkan ke database lewat skrip impor.
 - Skrip impor aman dijalankan berulang: konten dengan slug yang sama diperbarui, bukan diduplikasi, dan slug tidak pernah berubah.
+- Tahap pertama: isi lesson (`npm run import:lessons`). Selama masa peralihan, lesson yang belum diimpor masih dibaca dari file repo. Soal kuis dan artikel file menyusul.
 - Sampai alur di aplikasi aktif di suatu lingkungan, konten baru di lingkungan itu tetap ditulis lewat Google Docs dan dimasukkan dengan skrip impor.
 
 ### Tahap antarmuka dengan data dummy

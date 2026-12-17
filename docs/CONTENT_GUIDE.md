@@ -155,6 +155,7 @@ Judul, modul, urutan, dan durasi lesson ada di `data/courseDetails.ts`. Lesson b
 4. **Periksa** dengan `npm run check:lessons` dan `npm run dev`, lalu buka `/learn/<slug-course>/<slug-lesson>`.
 5. **Buat pull request** ke `develop` memakai template konten.
 6. Setelah CI lulus, ubah `status` menjadi `published`, lalu merge.
+7. **Impor ke database** dengan `npm run import:lessons` (DEV) atau `npm run import:lessons -- .env.uat.local` (UAT). Isi baru tampil setelah build berikutnya.
 
 Setelah seluruh lesson satu course terbit dan ditinjau, ubah `contentStatus` course itu menjadi `ready` di `data/courses.ts`. `npm run check:lessons` menggagalkan build bila course `ready` masih punya lesson yang belum terbit. Sebelum rilis, course `available` yang belum `ready` diubah menjadi `coming-soon` (PRD FR-02).
 

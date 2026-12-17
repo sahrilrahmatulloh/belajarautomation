@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { expect, test } from "../fixtures/auth";
-import { LESSON_CONTENT, UNWRITTEN_LESSON } from "../fixtures/testData";
+import { DATABASE_LESSON, LESSON_CONTENT, UNWRITTEN_LESSON } from "../fixtures/testData";
 import { CourseDetailPage } from "../pages/CourseDetailPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { LessonPage } from "../pages/LessonPage";
@@ -154,6 +154,24 @@ test.describe("Lesson yang sudah punya isi", () => {
       });
     });
   }
+});
+
+// Isi lesson dibaca dari database (tabel lesson_contents, PRD 6.3); file repo hanya cadangan
+// selama masa peralihan.
+test.describe("Lesson dari database", () => {
+  test.use({ role: "user" });
+
+  test("isi, penulis, dan sumber dari database tampil walau lesson tidak punya file", async ({ page }) => {
+    const lesson = new LessonPage(page, DATABASE_LESSON.courseSlug, DATABASE_LESSON.lessonSlug);
+    await lesson.goto();
+    const main = page.getByRole("main");
+
+    await expect(lesson.writingNotice).toBeHidden();
+    await expect(main.getByRole("heading", { level: 2, name: DATABASE_LESSON.heading })).toBeVisible();
+    await expect(main.getByText("Lesson ini dibaca dari tabel lesson_contents")).toBeVisible();
+    await expect(main.getByText(`Oleh ${DATABASE_LESSON.author}`)).toBeVisible();
+    await expect(main.getByRole("region", { name: "Sumber" }).getByRole("link", { name: /Dokumentasi Playwright/ })).toBeVisible();
+  });
 });
 
 test.describe("Lesson bagi tamu", () => {
