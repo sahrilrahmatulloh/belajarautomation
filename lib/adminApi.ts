@@ -67,6 +67,11 @@ export interface AdminDashboardStats {
   total_xp: number;
   // Akun dengan penandaan Moderasi yang masih terbuka (PRD FR-16 A, D).
   flagged_accounts: number;
+  // Konten per status (tanpa versi yang sudah digantikan), Menunggu Review tanpa Reviewer, dan
+  // yang menunggu lebih dari 3 hari.
+  content_by_status: Record<"draf" | "menunggu-review" | "perlu-revisi" | "disetujui" | "terbit", number>;
+  unassigned_review: number;
+  long_waiting_review: number;
   // Jumlah pengguna per rank, urut sama dengan RANKS di data/ranks.ts.
   rank_counts: number[];
   recent_actions: { action: string; reason: string | null; created_at: string; target_name: string | null; admin_name: string | null }[];

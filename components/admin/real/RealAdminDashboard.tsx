@@ -34,10 +34,19 @@ import { formatNumber } from "@/lib/format";
 import { useSession } from "@/lib/session";
 
 // Dashboard Admin untuk akun sungguhan (PRD FR-16 A). Pengguna, membership, rank, dan aksi Admin
-// memakai data asli dari database. Konten dan transaksi belum punya backend, jadi memakai angka
-// contoh berlabel "Data contoh" (data/dummy/adminDashboard.ts, keputusan pemilik).
+// memakai data asli dari database, termasuk konten per status dan yang perlu perhatian. Transaksi
+// belum punya backend, jadi memakai angka contoh berlabel "Data contoh" (data/dummy/adminDashboard.ts,
+// keputusan pemilik).
 
 const sample = ADMIN_DASHBOARD_SAMPLE;
+
+const CONTENT_STATUS_CARDS = [
+  { status: "draf", label: "Draf", detail: "Masih di tangan Creator", icon: FilePen, iconStyle: "bg-muted text-muted-foreground" },
+  { status: "menunggu-review", label: "Menunggu Review", detail: "Di antrean Reviewer", icon: Inbox, iconStyle: "bg-amber-500/10 text-amber-600 dark:text-amber-300" },
+  { status: "perlu-revisi", label: "Perlu Revisi", detail: "Ada catatan dari Reviewer", icon: RotateCcw, iconStyle: "bg-rose-500/10 text-rose-600 dark:text-rose-300" },
+  { status: "disetujui", label: "Disetujui", detail: "Siap diterbitkan", icon: BadgeCheck, iconStyle: "bg-sky-500/10 text-sky-700 dark:text-sky-300" },
+  { status: "terbit", label: "Terbit", detail: "Sudah tayang", icon: CheckCircle2, iconStyle: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300" },
+] as const;
 
 function SampleBadge() {
   return (
@@ -172,22 +181,26 @@ export default function RealAdminDashboard() {
       </div>
 
       <section aria-labelledby="dashboard-konten">
-        <SectionTitle id="dashboard-konten" title="Konten per Status" sample />
+        <SectionTitle id="dashboard-konten" title="Konten per Status" />
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
-          <RoleStatCard label="Draf" value={String(sample.contentByStatus.draf)} detail="Masih di tangan Creator" icon={FilePen} iconStyle="bg-muted text-muted-foreground" />
-          <RoleStatCard label="Menunggu Review" value={String(sample.contentByStatus.menungguReview)} detail="Di antrean Reviewer" icon={Inbox} iconStyle="bg-amber-500/10 text-amber-600 dark:text-amber-300" />
-          <RoleStatCard label="Perlu Revisi" value={String(sample.contentByStatus.perluRevisi)} detail="Ada catatan dari Reviewer" icon={RotateCcw} iconStyle="bg-rose-500/10 text-rose-600 dark:text-rose-300" />
-          <RoleStatCard label="Disetujui" value={String(sample.contentByStatus.disetujui)} detail="Siap diterbitkan" icon={BadgeCheck} iconStyle="bg-sky-500/10 text-sky-700 dark:text-sky-300" />
-          <RoleStatCard label="Terbit" value={String(sample.contentByStatus.terbit)} detail="Sudah tayang" icon={CheckCircle2} iconStyle="bg-emerald-500/10 text-emerald-600 dark:text-emerald-300" />
+          {CONTENT_STATUS_CARDS.map((card) => (
+            <Link key={card.status} href={`/admin/konten?status=${card.status}`} className="rounded-xl transition-shadow hover:shadow-md">
+              <RoleStatCard as="div" label={card.label} value={value(stats?.content_by_status[card.status])} detail={card.detail} icon={card.icon} iconStyle={card.iconStyle} />
+            </Link>
+          ))}
         </div>
       </section>
 
       <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
         <section aria-labelledby="dashboard-perhatian">
-          <SectionTitle id="dashboard-perhatian" title="Perlu Perhatian" sample />
+          <SectionTitle id="dashboard-perhatian" title="Perlu Perhatian" />
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <RoleStatCard label="Belum Ditugaskan" value={String(sample.unassignedReview)} detail="Menunggu Review tanpa Reviewer" icon={UserRoundX} iconStyle="bg-brand-blue/10 text-brand-blue" />
-            <RoleStatCard label="Menunggu Lebih dari 3 Hari" value={String(sample.longWaitingReview)} detail="Review yang perlu dipercepat" icon={Hourglass} iconStyle="bg-rose-500/10 text-rose-600 dark:text-rose-300" />
+            <Link href="/admin/konten?status=menunggu-review&reviewer=belum" className="rounded-xl transition-shadow hover:shadow-md">
+              <RoleStatCard as="div" label="Belum Ditugaskan" value={value(stats?.unassigned_review)} detail="Menunggu Review tanpa Reviewer" icon={UserRoundX} iconStyle="bg-brand-blue/10 text-brand-blue" />
+            </Link>
+            <Link href="/admin/konten?status=menunggu-review&lama=1" className="rounded-xl transition-shadow hover:shadow-md">
+              <RoleStatCard as="div" label="Menunggu Lebih dari 3 Hari" value={value(stats?.long_waiting_review)} detail="Review yang perlu dipercepat" icon={Hourglass} iconStyle="bg-rose-500/10 text-rose-600 dark:text-rose-300" />
+            </Link>
           </div>
         </section>
 

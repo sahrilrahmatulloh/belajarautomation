@@ -1,17 +1,31 @@
-import { notFound } from "next/navigation";
+import { Inbox } from "lucide-react";
 
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import ReviewPage from "@/components/reviewer/ReviewPage";
+import RealAccountSwitch from "@/components/roles/RealAccountSwitch";
+import RoleGuidePage from "@/components/roles/RoleGuidePage";
 import { isDev } from "@/lib/env";
 
-// Hanya di DEV (PRD FR-15).
+// Akun sungguhan memakai database di semua lingkungan. Akun demo: data dummy hanya di DEV, di luar
+// DEV halaman informasi (PRD FR-15).
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  if (!isDev) notFound();
   const { id } = await params;
+  const review = <ReviewPage contentId={id} />;
 
   return (
     <DashboardLayout>
-      <ReviewPage contentId={id} />
+      <RealAccountSwitch real={review}>
+        {isDev ? (
+          review
+        ) : (
+          <RoleGuidePage
+            role="reviewer"
+            title="Antrean Review"
+            description="Konten yang menunggu review adalah dokumen Google Docs yang dibagikan Creator kepadamu."
+            icon={Inbox}
+          />
+        )}
+      </RealAccountSwitch>
     </DashboardLayout>
   );
 }

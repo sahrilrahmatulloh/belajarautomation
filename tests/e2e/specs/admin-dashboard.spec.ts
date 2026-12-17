@@ -2,10 +2,12 @@ import AxeBuilder from "@axe-core/playwright";
 import { Page } from "@playwright/test";
 
 import { expect, test } from "../fixtures/auth";
+import { MockContentSeed } from "../fixtures/contentMock";
 import { MOCK_TOTP_CODE, MockAccount, MockPublicUser, mockSupabase, signInWithMock, uniqueMockAccount } from "../fixtures/supabaseMock";
 
 // Dashboard Admin akun sungguhan (PRD FR-16 A): data asli untuk pengguna, membership, rank, dan
-// aksi Admin; angka contoh berlabel "Data contoh" untuk konten dan transaksi.
+// aksi Admin, serta konten per status dan yang perlu perhatian; angka contoh berlabel "Data contoh"
+// hanya untuk transaksi.
 
 const ADMIN: MockAccount = uniqueMockAccount({ roles: ["student", "admin"], factors: [{ id: "faktor-admin", status: "verified" }] });
 const OTHERS: MockPublicUser[] = [
@@ -13,8 +15,17 @@ const OTHERS: MockPublicUser[] = [
   { id: "00000000-0000-4000-8000-0000000000b2", username: "budi_test", name: "Budi Santoso", totalXp: 350 },
 ];
 
-async function openDashboard(page: Page) {
-  await mockSupabase(page, { accounts: [ADMIN], others: OTHERS });
+const CREATOR_ID = "00000000-0000-4000-8000-0000000000b1";
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000 - 60_000).toISOString();
+const CONTENTS: MockContentSeed[] = [
+  { id: "00000000-0000-4000-8000-00000000d101", author_id: CREATOR_ID, judul: "Draf Satu", status: "draf" },
+  { id: "00000000-0000-4000-8000-00000000d102", author_id: CREATOR_ID, judul: "Antre Baru", status: "menunggu-review", submitted_at: daysAgo(0), submission_count: 1 },
+  { id: "00000000-0000-4000-8000-00000000d103", author_id: CREATOR_ID, judul: "Antre Lama", status: "menunggu-review", submitted_at: daysAgo(4), submission_count: 1 },
+  { id: "00000000-0000-4000-8000-00000000d104", author_id: CREATOR_ID, judul: "Sudah Terbit", status: "terbit", slug: "sudah-terbit", published_at: daysAgo(1) },
+];
+
+async function openDashboard(page: Page, contents: MockContentSeed[] = []) {
+  await mockSupabase(page, { accounts: [ADMIN], others: OTHERS, contents });
   await signInWithMock(page, ADMIN, "/admin");
   await page.getByLabel("Kode 6 digit").fill(MOCK_TOTP_CODE);
   await page.getByRole("button", { name: "Verifikasi" }).click();
@@ -44,13 +55,29 @@ test.describe("Dashboard Admin akun sungguhan", () => {
     await expect(ranks.getByRole("listitem").filter({ hasText: "Master" })).toContainText("0");
   });
 
-  test("konten dan transaksi berlabel Data contoh, tanpa tautan", async ({ page }) => {
-    await openDashboard(page);
+  test("konten per status dan Perlu Perhatian dari database, dengan tautan ke Semua Konten", async ({ page }) => {
+    await openDashboard(page, CONTENTS);
 
-    for (const name of ["Konten per Status", "Perlu Perhatian", "Transaksi"]) {
-      await expect(section(page, name)).toContainText("Data contoh");
-      await expect(section(page, name).getByRole("link")).toHaveCount(0);
-    }
+    const contents = section(page, "Konten per Status");
+    await expect(contents).not.toContainText("Data contoh");
+    await expect(contents.getByRole("link", { name: /Draf 1/ })).toHaveAttribute("href", "/admin/konten?status=draf");
+    await expect(contents.getByRole("link", { name: /Menunggu Review 2/ })).toBeVisible();
+    await expect(contents.getByRole("link", { name: /Perlu Revisi 0/ })).toBeVisible();
+    await expect(contents.getByRole("link", { name: /Terbit 1/ })).toBeVisible();
+
+    const attention = section(page, "Perlu Perhatian");
+    await expect(attention).not.toContainText("Data contoh");
+    await expect(attention.getByRole("link", { name: /Belum Ditugaskan 2/ })).toBeVisible();
+    await attention.getByRole("link", { name: /Menunggu Lebih dari 3 Hari 1/ }).click();
+    await expect(page).toHaveURL("/admin/konten?status=menunggu-review&lama=1");
+    await expect(page.getByRole("main")).toContainText("Antre Lama");
+    await expect(page.getByRole("main")).not.toContainText("Antre Baru");
+  });
+
+  test("transaksi tetap berlabel Data contoh, tanpa tautan", async ({ page }) => {
+    await openDashboard(page);
+    await expect(section(page, "Transaksi")).toContainText("Data contoh");
+    await expect(section(page, "Transaksi").getByRole("link")).toHaveCount(0);
   });
 
   test("aksi Admin terbaru muncul setelah koreksi XP", async ({ page }) => {

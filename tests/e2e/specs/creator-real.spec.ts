@@ -33,7 +33,7 @@ test.describe("Creator akun sungguhan", () => {
     const editor = new ArticleEditorPage(page);
     await editor.goto();
     await expect(editor.heading).toBeVisible();
-    await expect(page.getByRole("note").filter({ hasText: "Tersimpan di database DEV" })).toBeVisible();
+    await expect(page.getByRole("note").filter({ hasText: "Tersimpan di database" })).toBeVisible();
 
     await editor.fillInfo({ title: "Strategi Locator yang Stabil", excerpt: "Cara memilih locator.", category: "Automation Testing" }, isMobile);
     await editor.typeBody("Gunakan getByRole terlebih dahulu.");

@@ -64,11 +64,20 @@ test.describe("Halaman Creator di luar DEV", () => {
     });
   }
 
-  for (const path of ["/creator/buat/artikel", "/creator/konten/1", "/creator/revisi/3"]) {
-    test(`prototipe ${path} tidak tersedia`, async ({ page }) => {
+  // Halaman detail dipakai akun sungguhan di semua lingkungan (PRD FR-15); akun demo di luar DEV
+  // melihat halaman informasi menu yang sama, tanpa data dummy.
+  for (const { path, title } of [
+    { path: "/creator/buat/artikel", title: "Buat Konten" },
+    { path: "/creator/konten/1", title: "Konten Saya" },
+    { path: "/creator/revisi/3", title: "Catatan Revisi" },
+  ]) {
+    test(`akun demo di ${path} melihat halaman informasi ${title}`, async ({ page }) => {
       const response = await page.goto(path);
+      const main = page.getByRole("main");
 
-      expect(response?.status()).toBe(404);
+      expect(response?.status()).toBe(200);
+      await expect(main.getByRole("heading", { level: 1, name: title })).toBeVisible();
+      await expect(main.getByRole("heading", { name: "Sementara, konten ditulis di Google Docs" })).toBeVisible();
     });
   }
 });
@@ -92,10 +101,13 @@ test.describe("Halaman Reviewer di luar DEV", () => {
     });
   }
 
-  test("halaman review tidak tersedia", async ({ page }) => {
+  test("akun demo di halaman review melihat halaman informasi Antrean Review", async ({ page }) => {
     const response = await page.goto("/reviewer/review/konten-pemula");
+    const main = page.getByRole("main");
 
-    expect(response?.status()).toBe(404);
+    expect(response?.status()).toBe(200);
+    await expect(main.getByRole("heading", { level: 1, name: "Antrean Review" })).toBeVisible();
+    await expect(main.getByRole("heading", { level: 2, name: "Sementara, review dilakukan di Google Docs" })).toBeVisible();
   });
 });
 
