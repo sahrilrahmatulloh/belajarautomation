@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "npm run check:covers && npm run check:roadmaps && npm run check:challenges && npm run check:progress && npm run check:activity && npm run check:content && npm run check:blog && npm run check:lessons && npm run check:cosmetics",
+    "prebuild": "npm run check:covers && npm run check:roadmaps && npm run check:challenges && npm run check:progress && npm run check:activity && npm run check:content && npm run check:blog && npm run check:lessons && npm run check:cosmetics && npm run check:typing-texts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -22,6 +22,7 @@
     "check:content:release": "node scripts/check-content.mjs --strict",
     "check:blog": "node scripts/check-blog.mjs",
     "check:lessons": "node scripts/check-lessons.mjs",
+    "check:typing-texts": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-typing-texts.mjs",
     "import:lessons": "npm run check:lessons && node scripts/import-lessons.mjs",
     "check:youtube": "node scripts/check-youtube-links.mjs",
     "optimize:covers": "node scripts/optimize-covers.mjs",
@@ -32,7 +33,8 @@
     "db:diff": "supabase db diff --remote",
     "db:types": "supabase gen types typescript --remote --schema public > types/supabase.ts",
     "db:push:dry": "supabase db push --remote --dry-run",
-    "test:db": "node --test \"tests/db/**/*.test.mjs\""
+    "test:db": "node --test \"tests/db/**/*.test.mjs\"",
+    "test:unit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/unit/**/*.test.mjs\""
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

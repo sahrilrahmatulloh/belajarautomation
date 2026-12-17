@@ -190,6 +190,18 @@ npm run test:db
 - Panggil fungsi yang mengembalikan baris dengan `select * from fungsi(...)`, bukan `select (fungsi(...)).*` yang menjalankan fungsinya sekali per kolom.
 - Jalankan `npm run test:db` setiap mengubah atau menambah migrasi. CI menjalankannya di setiap PR.
 
+### Test unit (fungsi murni)
+
+Fungsi tanpa database dan tanpa browser, mis. penilaian dan aturan XP MeowType, diuji dengan `node:test` langsung dari file TypeScript:
+
+```bash
+npm run test:unit
+```
+
+- File test ada di `tests/unit/` dan mengimpor modul dengan path relatif berakhiran `.ts`. Modul yang diuji hanya boleh memakai `import type` dari file lain, karena Node tidak memahami alias `@/`.
+- Paket teks MeowType (`data/typingTexts.ts`) diperiksa `npm run check:typing-texts`, yang juga berjalan di `prebuild`.
+- CI menjalankan `npm run test:unit` di setiap PR.
+
 Laporan CI tersedia sebagai artifact `playwright-report` selama 14 hari di halaman run GitHub Actions. Setelah diunduh dan diekstrak, buka dengan `npx playwright show-report <folder>`.
 
 ## Learn More

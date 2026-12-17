@@ -238,6 +238,28 @@ test.describe("XP akun Supabase", () => {
     await expect(profile.xpProgress).toContainText(/naik dari 0 menjadi 10 dalam 30 hari terakhir/);
   });
 
+  test("XP MeowType menambah total XP dan tampil di riwayat, tanpa menambah materi atau challenge selesai", async ({ page, request }) => {
+    const account = uniqueMockAccount();
+    await signIn(page, account);
+    // Sesi MeowType dicatat fungsi database finish_typing_session dengan sumber meowtype (PRD FR-04 B).
+    await request.post(`${SUPABASE_TEST_URL}/__test/xp-transaction`, { data: { user: account.id, type: "meowtype", source: "sesi/uji", xp: 8 } });
+
+    const dashboard = new DashboardPage(page);
+    await dashboard.goto();
+    await expect(statValue(dashboard, "Total XP")).toHaveText("8");
+    await expect(statValue(dashboard, "Materi Selesai")).toHaveText("0");
+    await expect(statValue(dashboard, "Challenge Selesai")).toHaveText("0");
+
+    const profile = new ProfilePage(page);
+    await profile.goto();
+    const row = profile.recentActivity.getByRole("listitem");
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText("Game MeowType");
+    await expect(row).toContainText("MeowType");
+    await expect(row).toContainText("+8 XP");
+    await expect(profile.xpProgress).toContainText(/naik dari 0 menjadi 8 dalam 30 hari terakhir/);
+  });
+
   test("Dasar Web & API: 2 modul memberi 20 XP, lalu Kuis Modul menuntaskan modul 3 dan course", async ({ page }) => {
     test.slow();
     await signIn(page, uniqueMockAccount());

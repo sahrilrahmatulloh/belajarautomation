@@ -169,7 +169,7 @@ export interface MaintenanceDraft {
 }
 
 // Moderasi (PRD FR-16 D): penandaan otomatis dan tindakan Admin.
-export type ModerationReason = "lonjakan-xp" | "lesson-terlalu-cepat";
+export type ModerationReason = "lonjakan-xp" | "lesson-terlalu-cepat" | "meowtype-tidak-wajar";
 export type ModerationStatus = "terbuka" | "diabaikan" | "ditangani";
 
 export interface ModerationThresholds {
@@ -187,7 +187,8 @@ export interface AdminModerationFlag {
   hidden_from_leaderboard: boolean;
   reason: ModerationReason;
   flag_day: string;
-  detail: { xp?: number; lessons?: number; avg_seconds?: number };
+  // meowtype-tidak-wajar: wpm dan max_wpm dari sesi MeowType yang ditandai (PRD FR-04 B).
+  detail: { xp?: number; lessons?: number; avg_seconds?: number; wpm?: number; max_wpm?: number };
   status: ModerationStatus;
   created_at: string;
   resolved_at: string | null;
@@ -367,11 +368,12 @@ export const TIER_LABEL: Record<MembershipTier, string> = { basic: "Basic", pro:
 
 const ANNOUNCEMENT_ROLE_LABEL: Record<string, string> = { student: "Pelajar", creator: "Creator", reviewer: "Reviewer", admin: "Admin" };
 
-export const MODERATION_REASON_LABEL: Record<ModerationReason, string> = { "lonjakan-xp": "Lonjakan XP harian", "lesson-terlalu-cepat": "Lesson terlalu cepat" };
+export const MODERATION_REASON_LABEL: Record<ModerationReason, string> = { "lonjakan-xp": "Lonjakan XP harian", "lesson-terlalu-cepat": "Lesson terlalu cepat", "meowtype-tidak-wajar": "Hasil MeowType tidak wajar" };
 
 // Rincian penandaan dalam kalimat, mis. "Mendapat 650 XP dalam sehari (batas 500 XP)."
 export function moderationDetail(reason: ModerationReason, detail: AdminModerationFlag["detail"], thresholds: ModerationThresholds) {
   const format = (value: number) => new Intl.NumberFormat("id-ID").format(value);
+  if (reason === "meowtype-tidak-wajar") return `Hasil MeowType ${format(detail.wpm ?? 0)} WPM (batas ${format(detail.max_wpm ?? 0)} WPM), tanpa XP.`;
   if (reason === "lonjakan-xp") return `Mendapat ${format(detail.xp ?? 0)} XP dalam sehari (batas ${format(thresholds.daily_xp)} XP).`;
   return `${detail.lessons ?? 0} lesson berturut-turut selesai rata-rata ${detail.avg_seconds ?? 0} detik sekali (batas ${thresholds.lesson_gap_seconds} detik).`;
 }

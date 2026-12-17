@@ -19,7 +19,7 @@ export interface PlatformOverrides {
   items: Record<string, CatalogItemStatus>;
 }
 
-export type ModerationReason = "lonjakan-xp" | "lesson-terlalu-cepat";
+export type ModerationReason = "lonjakan-xp" | "lesson-terlalu-cepat" | "meowtype-tidak-wajar";
 
 export type ModerationFlagStatus = "terbuka" | "diabaikan" | "ditangani";
 
