@@ -18,7 +18,7 @@ import { Entitlement, EntitlementKind, Product } from "@/types/Commerce";
 import { MaintenanceInput, MaintenanceWindow } from "@/types/Maintenance";
 import { earliestStartTime, formatMaintenanceTime, maintenanceAnnouncementBody, maintenancePhase, PREP_OPTIONS } from "@/lib/maintenanceRules";
 
-import { courseCatalogState, freeXpTotal, isRequiredFree, MASTER_XP } from "./catalogRules";
+import { courseCatalogState, freeXpTotal, isRequiredFree, MASTER_XP, modulesWithoutQuiz, modulesWithoutQuizMessage } from "./catalogRules";
 import { prepareImage } from "./imageUpload";
 import { ContentRepository, ContentRuleError } from "./repository";
 import { CREATOR_CHECKLIST, latestRoundNotes, MAX_VIDEOS, missingRequiredFields, REVIEWER_CHECKLIST } from "./rules";
@@ -858,6 +858,10 @@ export function createDummyRepository(storage: KeyValueStorage | null = browserS
       const isVisibilityChanged = current.availability !== change.availability || current.contentStatus !== change.contentStatus;
       if (isVisibilityChanged && change.availability === "available" && change.contentStatus !== "ready") {
         throw new ContentRuleError("Course tidak bisa dijadikan Tersedia selama kontennya belum Siap. Aturan ini berlaku untuk UAT dan Production.");
+      }
+      const missingQuizzes = modulesWithoutQuiz(courseSlug);
+      if (isVisibilityChanged && change.availability === "available" && change.contentStatus === "ready" && missingQuizzes > 0) {
+        throw new ContentRuleError(modulesWithoutQuizMessage(missingQuizzes));
       }
       if (current.access === "free" && change.access === "premium") {
         if (isRequiredFree(courseSlug)) throw new ContentRuleError("Course fondasi wajib gratis.");

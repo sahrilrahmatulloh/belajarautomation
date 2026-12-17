@@ -1,6 +1,7 @@
 import { expect, test } from "../fixtures/auth";
 import { mockSupabase, signInWithMock, SUPABASE_TEST_URL, uniqueMockAccount } from "../fixtures/supabaseMock";
 import { CHALLENGE_KEYS } from "../fixtures/testData";
+import { seedModuleLessons } from "../fixtures/moduleQuiz";
 import { ChallengePage } from "../pages/ChallengePage";
 import { NotificationsPage } from "../pages/NotificationsPage";
 import { ProfilePage } from "../pages/ProfilePage";
@@ -24,8 +25,9 @@ test.describe("Achievement akun sungguhan", () => {
     await expect(profile.achievementProgress("Rajin Belajar")).toHaveAttribute("aria-valuenow", "0");
   });
 
-  test("lulus kuis dengan skor penuh memberi achievement kuis dan notifikasinya", async ({ page }) => {
+  test("lulus kuis dengan skor penuh memberi achievement kuis dan notifikasinya", async ({ page, request }) => {
     const account = uniqueMockAccount();
+    await seedModuleLessons(request, account.id, quiz.slug);
     await mockSupabase(page, { accounts: [account] });
     await signInWithMock(page, account);
 

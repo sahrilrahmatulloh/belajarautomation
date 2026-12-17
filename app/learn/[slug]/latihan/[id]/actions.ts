@@ -4,7 +4,8 @@ import { CHALLENGE_DETAILS } from "@/data/challengeDetails";
 import { findActiveChallenge } from "@/lib/catalog";
 import { loadCatalog } from "@/lib/catalogServer";
 import { canAccessChallengeCourse } from "@/lib/challengeAccess";
-import { recordChallengeAttempt } from "@/lib/xp/record";
+import { getAuthenticatedUserId, getCompletedLessons, recordChallengeAttempt, recordModuleCompletion } from "@/lib/xp/record";
+import { getChallengeModule, moduleLessonsDone } from "@/lib/xpRules";
 import {
   BugHuntDetail,
   BugHuntResult,
@@ -36,9 +37,20 @@ const uniqueStrings = (value: unknown) =>
   Array.isArray(value) ? [...new Set(value.filter((item): item is string => typeof item === "string"))] : [];
 
 // Soal yang tidak dijawab (null) dihitung salah; hanya terjadi saat waktu habis (PRD FR-04).
+// Kuis Modul baru terbuka setelah seluruh lesson modulnya selesai; untuk akun Supabase diperiksa
+// dari database, dan kelulusannya menuntaskan modul (PRD FR-04 A, FR-05 v2.70).
 export async function submitQuiz(slug: string, answers: (number | null)[]): Promise<QuizResult | null> {
   const detail = await findDetail<QuizDetail>(slug, "quiz");
   if (!detail || !Array.isArray(answers) || answers.length !== detail.questions.length) return null;
+  const challenge = findActiveChallenge(detail.slug);
+  const lessonModule = challenge ? getChallengeModule(challenge) : undefined;
+  if (!challenge || !lessonModule) return null;
+
+  const userId = await getAuthenticatedUserId();
+  if (userId) {
+    const completed = await getCompletedLessons(userId, challenge.courseSlug);
+    if (completed && !moduleLessonsDone(lessonModule, completed)) return null;
+  }
 
   const isValid = detail.questions.every(({ options }, index) => {
     const answer = answers[index];
@@ -51,11 +63,14 @@ export async function submitQuiz(slug: string, answers: (number | null)[]): Prom
   ).length;
   const score = Math.round((correctCount / detail.questions.length) * 100);
   const passed = score >= detail.passingScore;
+  const xp = await recordChallengeAttempt(detail.slug, "quiz", score, passed, userId);
+  const moduleOutcome = userId && passed && xp ? await recordModuleCompletion(userId, challenge.courseSlug, lessonModule) : null;
 
   return {
     score,
     passed,
-    xp: await recordChallengeAttempt(detail.slug, "quiz", score, passed),
+    xp: moduleOutcome ? { xpAwarded: xp!.xpAwarded + moduleOutcome.xpAwarded, totalXp: moduleOutcome.totalXp } : xp,
+    module: moduleOutcome,
     correctCount,
     passingScore: detail.passingScore,
     review: detail.questions.map((question, index) => ({

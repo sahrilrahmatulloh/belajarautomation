@@ -19,7 +19,7 @@ export const LESSON_WRITING_TIPS = [
 ];
 
 export const QUIZ_WRITING_TIPS = [
-  "Satu kuis mencakup satu course dan tampil di Playground.",
+  "Satu Kuis Modul mencakup satu modul dan tampil di akhir modul tersebut. Modul baru selesai bila kuisnya lulus.",
   "Buat 5–10 soal pilihan ganda dengan satu jawaban benar dan penjelasannya. Peserta lulus bila skornya minimal 70%.",
   "Dokumen kuis memuat kunci jawaban, jadi bagikan hanya ke Reviewer dan Admin.",
   "Reviewer wajib memverifikasi seluruh kunci jawaban sebelum kuis terbit.",

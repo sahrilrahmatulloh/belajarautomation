@@ -10,6 +10,8 @@ export class LessonPage extends BasePage {
   readonly nextLink: Locator;
   readonly allLessonsLink: Locator;
   readonly finishButton: Locator;
+  // Lesson terakhir modul yang punya Kuis Modul menuju kuis (PRD FR-04 A v2.70).
+  readonly quizButton: Locator;
   readonly nav: Locator;
   readonly completedStatus: Locator;
   readonly completeHint: Locator;
@@ -29,6 +31,12 @@ export class LessonPage extends BasePage {
     this.previousLink = nav.getByRole("link", { name: /^Sebelumnya/ });
     this.nextLink = nav.getByRole("link", { name: /^Berikutnya/ });
     this.allLessonsLink = nav.getByRole("link", { name: "Lihat semua materi" });
+    this.quizButton = nav.getByRole("button", { name: /Kuis Modul: / });
+  }
+
+  // Side quest yang ditawarkan di akhir lesson.
+  sideQuest(title: string) {
+    return this.page.getByRole("region", { name: `Side quest ${title}` });
   }
 
   // Lesson tercatat selesai saat "Berikutnya" diklik setelah isinya digulir sampai akhir.
@@ -40,6 +48,11 @@ export class LessonPage extends BasePage {
   async completeAndNext() {
     await this.scrollToEnd();
     await this.nextLink.click();
+  }
+
+  async completeAndOpenQuiz() {
+    await this.scrollToEnd();
+    await this.quizButton.click();
   }
 
   async finishCourse() {

@@ -14,14 +14,15 @@ export interface NotificationEntry {
 }
 
 // Hanya konten baru yang digabung: course dan latihan baru, dikenali dari tujuannya.
-const MERGE_KINDS: { prefix: string; noun: string }[] = [
-  { prefix: "/learn/", noun: "course" },
-  { prefix: "/playground/", noun: "latihan" },
+// Latihan ada di /learn/<course>/latihan/<id> (PRD FR-04 A v2.70); alamat lama /playground/<id> tetap dikenali.
+const MERGE_KINDS: { match: RegExp; noun: string }[] = [
+  { match: /^\/learn\/[^/]+\/latihan\/|^\/playground\//, noun: "latihan" },
+  { match: /^\/learn\//, noun: "course" },
 ];
 
 const kindOf = (notification: Notification) =>
   notification.group === "content"
-    ? MERGE_KINDS.find(({ prefix }) => notification.href?.startsWith(prefix))
+    ? MERGE_KINDS.find(({ match }) => match.test(notification.href ?? ""))
     : undefined;
 
 function formatList(names: string[]) {

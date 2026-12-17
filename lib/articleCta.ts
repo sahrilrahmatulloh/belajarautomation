@@ -1,4 +1,5 @@
 import { findActiveChallenge, getCourses, getRoadmaps } from "@/lib/catalog";
+import { challengeHref } from "@/lib/challengeHref";
 import { ArticleCta } from "@/types/Article";
 
 export interface ResolvedArticleCta {
@@ -30,7 +31,7 @@ export function resolveArticleCta(cta: ArticleCta): ResolvedArticleCta | undefin
     const challenge = findActiveChallenge(cta.slug);
     if (!challenge) return undefined;
     return {
-      href: `/playground/${challenge.slug}`,
+      href: challengeHref(challenge),
       title: `Coba latihan ${challenge.title}`,
       description: challenge.description,
       image: challenge.cover ?? getCourses().find((item) => item.slug === challenge.courseSlug)?.cover,

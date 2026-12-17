@@ -143,10 +143,10 @@ export const NOTIFICATIONS = {
     href: "/learn/git-github",
   },
   targets: [
-    { title: "Latihan baru tersedia", href: "/playground/kuis-playwright" },
+    { title: "Latihan baru tersedia", href: "/learn/playwright/latihan/kuis-playwright" },
     { title: "Pembayaran tertunda", href: "/membership" },
     { title: "Membership aktif", href: "/membership" },
-    { title: "Lulus latihan", href: "/playground/playwright-locator" },
+    { title: "Lulus latihan", href: "/learn/playwright/latihan/playwright-locator" },
     { title: "Naik rank", href: "/profile" },
     { title: "Achievement diperoleh", href: "/profile?tab=pencapaian" },
     { title: "Selamat datang", href: "/learn" },
@@ -201,7 +201,7 @@ export const BLOG = {
     tocTarget: { title: "Kesalahan Umum", id: "kesalahan-umum" },
     firstCode: 'await page.getByLabel("Email").fill("qa@contoh.com");\nawait page.getByRole("button", { name: "Masuk" }).click();',
     courseHref: "/learn/playwright",
-    practiceHref: "/playground/playwright-locator",
+    practiceHref: "/learn/playwright/latihan/playwright-locator",
     sourceCount: 2,
     relatedFirst: "Playwright vs Selenium di 2026: Pilih yang Mana?",
   },
@@ -375,7 +375,8 @@ export const ADMIN_WORKSPACE = {
 
 // Katalog dan Moderasi (data/catalogRules.json dan data/dummy/moderation.ts).
 export const ADMIN_PLATFORM = {
-  freeXp: "2.560",
+  // XP modul, Kuis Modul, dan bonus course gratis; side quest tidak dihitung (PRD FR-05 v2.70).
+  freeXp: "2.110",
   masterXp: "4.400",
   foundationCourse: "QA Fundamental",
   studiedFreeCourse: "JavaScript",

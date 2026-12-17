@@ -10,7 +10,7 @@ import { refreshRealProgress, useIsRealAccount, useRealProgress } from "@/lib/re
 import { ChallengeScore } from "@/types/ChallengeDetail";
 
 // Hasil latihan (PRD FR-05).
-// - Akun Supabase: dicatat server saat penilaian (app/playground/[slug]/actions.ts) dan dibaca
+// - Akun Supabase: dicatat server saat penilaian (app/learn/[slug]/latihan/[id]/actions.ts) dan dibaca
 //   dari database (lib/realProgress.ts).
 // - Akun demo: localStorage di atas riwayat aktivitas dummy.
 const STORAGE_KEY = "belajarautomation-challenge-attempts";
@@ -75,6 +75,17 @@ export function useChallengeProgress(slug: string) {
       ? ("not-started" as const)
       : ("failed" as const);
   return { status, lastScore };
+}
+
+// Slug latihan yang pernah lulus, untuk status Kuis Modul dan modul selesai (PRD FR-05 v2.70).
+export function usePassedChallengeSlugs(): ReadonlySet<string> {
+  const attempts = useSyncExternalStore(subscribe, getSnapshot, () => EMPTY);
+  const isReal = useIsRealAccount();
+  const real = useRealProgress();
+  if (isReal) {
+    return new Set(Object.entries(real?.challenges ?? {}).flatMap(([slug, item]) => (item.passed ? [slug] : [])));
+  }
+  return new Set([...getCompletedChallengeSlugs(), ...Object.keys(attempts).filter((slug) => attempts[slug]?.passed)]);
 }
 
 // XP latihan: hanya saat lulus pertama kali, dan Test Case tidak memberi XP karena dinilai

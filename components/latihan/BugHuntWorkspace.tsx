@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { submitBugHunt } from "@/app/playground/[slug]/actions";
+import { submitBugHunt } from "@/app/learn/[slug]/latihan/[id]/actions";
 import PendingSubmitNotice from "@/components/maintenance/PendingSubmitNotice";
 import { useProtectedSubmit } from "@/components/maintenance/useProtectedSubmit";
 import PracticePage from "@/components/practice/PracticePage";
@@ -37,7 +37,7 @@ function FindingGroup({ title, items }: { title: string; items: BugFinding[] }) 
   );
 }
 
-export default function BugHuntWorkspace({ slug, data }: { slug: string; data: BugHuntData }) {
+export default function BugHuntWorkspace({ slug, data, backHref }: { slug: string; data: BugHuntData; backHref: string }) {
   const recordAttempt = useRecordChallengeAttempt();
   const draft = useChallengeDraft<string[]>(slug, [], (state) => `${state.length} temuan ditandai`);
   const selected = draft.state;
@@ -89,6 +89,7 @@ export default function BugHuntWorkspace({ slug, data }: { slug: string; data: B
       {!outcome && <ChallengeTimer remaining={timer.remaining} limitMinutes={timer.limitMinutes} isPaused={timer.isPaused} />}
       {outcome && (
         <ResultSummary
+          backHref={backHref}
           result={outcome.result}
           xp={outcome.xp}
           detail={`${outcome.timedOut ? "Waktu habis, temuan dikirim otomatis. " : ""}${outcome.result.found.length} bug ditemukan, ${outcome.result.missed.length} terlewat, ${outcome.result.falsePositives.length} salah tandai.`}

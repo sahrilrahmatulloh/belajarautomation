@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { revealTestCase, submitTestCaseCheck } from "@/app/playground/[slug]/actions";
+import { revealTestCase, submitTestCaseCheck } from "@/app/learn/[slug]/latihan/[id]/actions";
 import PendingSubmitNotice from "@/components/maintenance/PendingSubmitNotice";
 import { useProtectedSubmit } from "@/components/maintenance/useProtectedSubmit";
 import { useRecordChallengeAttempt } from "@/lib/challengeAttempts";
@@ -27,7 +27,7 @@ Hasil yang diharapkan: ...`;
 const primaryButton =
   "min-h-11 w-full rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors enabled:hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50";
 
-export default function TestCaseWorkspace({ slug, data }: { slug: string; data: TestCaseData }) {
+export default function TestCaseWorkspace({ slug, data, backHref }: { slug: string; data: TestCaseData; backHref: string }) {
   const recordAttempt = useRecordChallengeAttempt();
   const draft = useChallengeDraft(slug, "", () => "jawaban test case tertulis");
   const answer = draft.state;
@@ -92,6 +92,7 @@ export default function TestCaseWorkspace({ slug, data }: { slug: string; data: 
       {!reveal && <ChallengeTimer remaining={timer.remaining} limitMinutes={timer.limitMinutes} isPaused={timer.isPaused} />}
       {outcome && reveal && (
         <ResultSummary
+          backHref={backHref}
           givesXp={false}
           result={outcome.result}
           xp={outcome.xp}

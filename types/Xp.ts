@@ -5,11 +5,19 @@ export interface XpOutcome {
   totalXp: number;
 }
 
+// Penyelesaian modul setelah Kuis Modul lulus (PRD FR-05 v2.70).
+export interface ModuleOutcome {
+  xpAwarded: number;
+  moduleBonus: boolean;
+  courseBonus: boolean;
+  totalXp: number;
+}
+
 export type LessonCompletionResult =
   | {
       ok: true;
       xpAwarded: number;
-      // Lesson ini menuntaskan modulnya (XP modul, PRD FR-05 v2.47).
+      // Lesson ini menuntaskan modulnya (XP modul, PRD FR-05 v2.70).
       moduleBonus: boolean;
       moduleTitle: string;
       courseBonus: boolean;

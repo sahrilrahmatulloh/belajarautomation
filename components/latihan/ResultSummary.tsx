@@ -2,13 +2,25 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 
 import { useAppearance } from "@/lib/useAppearance";
 import { ChallengeScore } from "@/types/ChallengeDetail";
 
+// Langkah lanjutan setelah lulus, mis. lesson pertama modul berikutnya.
+export interface NextStep {
+  href: string;
+  label: string;
+}
+
 interface ResultSummaryProps {
   result: ChallengeScore;
+  // Halaman course tempat latihan berada.
+  backHref: string;
+  // Hanya ditawarkan bila lulus.
+  next?: NextStep | null;
+  // Keterangan tambahan, mis. modul selesai setelah Kuis Modul lulus.
+  note?: string;
   xp: number;
   // Rincian singkat, mis. "8 dari 10 jawaban benar".
   detail: string;
@@ -17,7 +29,8 @@ interface ResultSummaryProps {
   givesXp?: boolean;
 }
 
-export default function ResultSummary({ result, xp, detail, onRetry, givesXp = true }: ResultSummaryProps) {
+export default function ResultSummary({ result, backHref, next, note, xp, detail, onRetry, givesXp = true }: ResultSummaryProps) {
+  const showNext = result.passed && next;
   const { avatar } = useAppearance();
   const Icon = result.passed ? CheckCircle2 : XCircle;
 
@@ -50,22 +63,34 @@ export default function ResultSummary({ result, xp, detail, onRetry, givesXp = t
               ? "Tidak ada XP tambahan karena kamu sudah pernah lulus."
               : "XP diberikan saat kamu lulus untuk pertama kalinya."}
         </p>
+        {note && <p className="mt-0.5 text-sm font-semibold">{note}</p>}
       </div>
 
       <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+        {showNext && (
+          <Link
+            href={next.href}
+            className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover sm:flex-none"
+          >
+            {next.label}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        )}
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover sm:flex-none"
+          className={`inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold transition-colors sm:flex-none ${
+            showNext ? "border border-border bg-background hover:bg-accent" : "bg-primary text-primary-foreground hover:bg-primary-hover"
+          }`}
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           Ulangi latihan
         </button>
         <Link
-          href="/playground"
+          href={backHref}
           className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl border border-border bg-background px-4 text-sm font-medium transition-colors hover:bg-accent sm:flex-none"
         >
-          Daftar latihan
+          Kembali ke course
         </Link>
       </div>
     </section>

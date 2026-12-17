@@ -3,6 +3,7 @@ import { Browser } from "@playwright/test";
 import { expect, test } from "../fixtures/auth";
 import { createChallengeDraftStore, MockAccount, MockChallengeDraftStore, mockSupabase, signInWithMock, uniqueMockAccount } from "../fixtures/supabaseMock";
 import { CHALLENGE_KEYS } from "../fixtures/testData";
+import { seedModuleLessons } from "../fixtures/moduleQuiz";
 import { ChallengePage } from "../pages/ChallengePage";
 
 // Akun sungguhan menyimpan jawaban latihan yang belum dikirim dan waktu mulainya di database
@@ -20,8 +21,9 @@ async function openDevice(browser: Browser, baseURL: string | undefined, account
 }
 
 test.describe("Draf latihan akun sungguhan tersinkron antarperangkat", () => {
-  test("jawaban dan sisa waktu dilanjutkan di perangkat lain, lalu terhapus setelah dikirim", async ({ page, browser, baseURL }) => {
+  test("jawaban dan sisa waktu dilanjutkan di perangkat lain, lalu terhapus setelah dikirim", async ({ page, browser, baseURL, request }) => {
     const account = uniqueMockAccount();
+    await seedModuleLessons(request, account.id, quiz.slug);
     const store = createChallengeDraftStore();
     await mockSupabase(page, { accounts: [account], challengeDraftStore: store });
     await signInWithMock(page, account);
@@ -52,8 +54,9 @@ test.describe("Draf latihan akun sungguhan tersinkron antarperangkat", () => {
     await otherPage.context().close();
   });
 
-  test("draf di browser ini dipindahkan ke akun saat masuk", async ({ page }) => {
+  test("draf di browser ini dipindahkan ke akun saat masuk", async ({ page, request }) => {
     const account = uniqueMockAccount();
+    await seedModuleLessons(request, account.id, quiz.slug);
     const store = createChallengeDraftStore();
     const startedAt = Date.now() - 2 * 60_000;
     await page.addInitScript(

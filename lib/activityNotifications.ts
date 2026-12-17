@@ -10,6 +10,7 @@ import { AchievementDbData, computeAchievements, fromDbData } from "@/lib/achiev
 import { useRealProgress } from "@/lib/realProgress";
 import { useSession } from "@/lib/session";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { challengeHref, latihanHref } from "@/lib/challengeHref";
 import { Notification } from "@/types/Notification";
 
 // Notifikasi akun sungguhan yang dibuat dari aktivitas di database (PRD 4.4), bukan data dummy:
@@ -103,7 +104,7 @@ function learningNotifications(data: ActivityData): Notification[] {
     // XP latihan hanya diberikan saat lulus pertama kali.
     if (row.source_type === "quiz" || row.source_type === "challenge") {
       const title = CHALLENGES.find((challenge) => challenge.slug === row.source_id)?.title ?? row.source_id;
-      notifications.push(note({ id: `lulus-latihan-${row.source_id}`, group: "progress", title: "Lulus latihan", body: `Kamu lulus ${title} untuk pertama kalinya.`, href: `/playground/${row.source_id}`, createdAt: row.created_at }));
+      notifications.push(note({ id: `lulus-latihan-${row.source_id}`, group: "progress", title: "Lulus latihan", body: `Kamu lulus ${title} untuk pertama kalinya.`, href: latihanHref(row.source_id), createdAt: row.created_at }));
     }
     if (row.source_type === "correction" && row.source_id !== XP_RULE_ADJUSTMENT) {
       const change = row.xp > 0 ? `bertambah ${row.xp} XP` : `berkurang ${Math.abs(row.xp)} XP`;
@@ -200,7 +201,7 @@ export function buildCatalogNotifications(now = Date.now()): Notification[] {
   // Latihan yang dinonaktifkan Admin tidak diumumkan (PRD FR-16 G).
   const challenges = getChallenges().flatMap((challenge) =>
     released(challenge.releasedAt)
-      ? [note({ id: `latihan-baru-${challenge.slug}`, group: "content", title: "Latihan baru tersedia", body: `${challenge.title} sekarang bisa dicoba di Playground.`, href: `/playground/${challenge.slug}`, createdAt: at(challenge.releasedAt) })]
+      ? [note({ id: `latihan-baru-${challenge.slug}`, group: "content", title: "Latihan baru tersedia", body: `${challenge.title} sekarang bisa dicoba di course.`, href: challengeHref(challenge), createdAt: at(challenge.releasedAt) })]
       : []
   );
   return [...courses, ...challenges];

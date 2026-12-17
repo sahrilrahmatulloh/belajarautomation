@@ -1,8 +1,11 @@
 // Server Supabase tiruan untuk test e2e. Melayani panggilan dari server Next.js (Server Action,
 // proxy) yang tidak bisa ditiru dengan page.route di browser:
 // - GET  /auth/v1/user                  : pengguna dari token JWT tiruan (tanpa verifikasi tanda tangan).
-// - POST /rest/v1/rpc/record_lesson_completion, record_challenge_attempt : logika XP seperti di
-//   supabase/migrations/20261109090000_xp_progress.sql, disimpan di memori per pengguna.
+// - POST /rest/v1/rpc/record_lesson_completion, record_challenge_attempt, record_module_completion :
+//   logika XP seperti di supabase/migrations/20261109090000_xp_progress.sql dan
+//   20261227090000_kuis_modul.sql, disimpan di memori per pengguna.
+// - GET  /rest/v1/lesson_progress       : service role saja; lesson selesai milik p_user untuk satu
+//   course (pemeriksaan Kuis Modul terbuka di Server Action).
 // - POST /rest/v1/rpc/get_my_progress   : progres pengguna dari token (diteruskan dari browser).
 // - GET  /rest/v1/xp_transactions       : riwayat XP milik pengguna dari token, terbaru lebih dulu
 //   (seperti RLS di database; diteruskan dari browser untuk Ringkasan profil).
@@ -117,6 +120,23 @@ function addXp(state, type, source, xp) {
   return xp;
 }
 
+// Penyelesaian modul (migrasi 20261227090000_kuis_modul.sql): XP modul bila seluruh lesson selesai
+// dan Kuis Modul (bila ada) lulus, lalu bonus course bila seluruh modul course selesai.
+function completeModule(state, body) {
+  const moduleLessons = Array.isArray(body.p_module_lessons) ? body.p_module_lessons : [];
+  const quizPassed = !body.p_module_quiz || state.attempts.some((item) => item.slug === body.p_module_quiz && item.passed);
+  let moduleXp = 0;
+  let courseXp = 0;
+  if (moduleLessons.length > 0 && moduleLessons.every((slug) => state.lessons.has(`${body.p_course}/${slug}`)) && quizPassed) {
+    moduleXp = addXp(state, "module", `${body.p_course}/${body.p_module}`, body.p_module_xp);
+  }
+  const courseModules = Array.isArray(body.p_course_modules) ? body.p_course_modules : [];
+  if (courseModules.length > 0 && courseModules.every((key) => state.xp.has(`module:${body.p_course}/${key}`))) {
+    courseXp = addXp(state, "course", body.p_course, body.p_course_xp);
+  }
+  return [moduleXp, courseXp];
+}
+
 function send(res, status, body) {
   res.writeHead(status, {
     "content-type": "application/json",
@@ -159,6 +179,7 @@ function progressOf(id) {
       const [course_slug, lesson_slug] = key.split("/");
       return { course_slug, lesson_slug, completed_at: at };
     }),
+    modules: state.transactions.filter((item) => item.source_type === "module").map((item) => item.source_id),
     challenges: [...bySlug.values()],
   };
 }
@@ -529,6 +550,7 @@ const server = http.createServer(async (req, res) => {
         const [course_slug, lesson_slug] = key.split("/");
         return { course_slug, lesson_slug, completed_at: at };
       }),
+      modules: state.transactions.filter((item) => item.source_type === "module").map((item) => ({ module: item.source_id, completed_at: item.created_at })),
       attempts: state.attempts.map((item) => ({ challenge_slug: item.slug, challenge_type: item.type, score: item.score, passed: item.passed, created_at: item.at })),
       xp: state.transactions.map((item) => ({ xp: item.xp, created_at: item.created_at })),
     });
@@ -548,21 +570,11 @@ const server = http.createServer(async (req, res) => {
     const state = userState(body.p_user);
     const key = `${body.p_course}/${body.p_lesson}`;
     const isNew = !state.lessons.has(key);
-    let moduleXp = 0;
-    let courseXp = 0;
     if (isNew) {
       state.lessons.set(key, new Date().toISOString());
       state.lessonsCompleted += 1;
     }
-    // XP materi per modul (migrasi 20261115090000_xp_per_module.sql).
-    const moduleLessons = Array.isArray(body.p_module_lessons) ? body.p_module_lessons : [];
-    if (moduleLessons.length > 0 && moduleLessons.every((slug) => state.lessons.has(`${body.p_course}/${slug}`))) {
-      moduleXp = addXp(state, "module", `${body.p_course}/${body.p_module}`, body.p_module_xp);
-    }
-    const doneInCourse = [...state.lessons.keys()].filter((item) => item.startsWith(`${body.p_course}/`)).length;
-    if (body.p_course_lesson_count > 0 && doneInCourse >= body.p_course_lesson_count) {
-      courseXp = addXp(state, "course", body.p_course, body.p_course_xp);
-    }
+    const [moduleXp, courseXp] = completeModule(state, body);
     return send(res, 200, {
       is_new: isNew,
       xp_awarded: moduleXp + courseXp,
@@ -585,6 +597,24 @@ const server = http.createServer(async (req, res) => {
       awarded = addXp(state, body.p_type === "quiz" ? "quiz" : "challenge", body.p_slug, body.p_xp);
     }
     return send(res, 200, { first_pass: firstPass, xp_awarded: awarded, total_xp: state.totalXp, challenges_completed: state.challengesCompleted });
+  }
+
+  if (url.pathname === "/rest/v1/rpc/record_module_completion") {
+    if (!isServiceRole) return send(res, 401, { code: "42501", message: "permission denied" });
+    const body = await readBody(req);
+    const state = userState(body.p_user);
+    const [moduleXp, courseXp] = completeModule(state, body);
+    return send(res, 200, { xp_awarded: moduleXp + courseXp, module_bonus: moduleXp > 0, course_bonus: courseXp > 0, total_xp: state.totalXp });
+  }
+
+  if (url.pathname === "/rest/v1/lesson_progress" && req.method === "GET") {
+    if (!isServiceRole) return send(res, 401, { code: "42501", message: "permission denied" });
+    const user = (url.searchParams.get("user_id") ?? "").replace(/^eq\./, "");
+    const course = (url.searchParams.get("course_slug") ?? "").replace(/^eq\./, "");
+    const rows = [...userState(user).lessons.keys()]
+      .filter((item) => item.startsWith(`${course}/`))
+      .map((item) => ({ lesson_slug: item.slice(course.length + 1) }));
+    return send(res, 200, rows);
   }
 
   return send(res, 404, { code: "PGRST404", message: `Tidak ditiru: ${req.method} ${url.pathname}` });

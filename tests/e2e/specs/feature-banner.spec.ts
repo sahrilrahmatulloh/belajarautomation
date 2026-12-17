@@ -45,9 +45,10 @@ test.describe("Banner sampul halaman fitur", () => {
     await expect(popup).toBeHidden();
   });
 
-  test("aturan latihan Playground hanya ada di popup (i), tanpa kotak keterangan di halaman", async ({ page }) => {
+  test("keterangan Playground hanya ada di popup (i), tanpa kotak keterangan di halaman", async ({ page }) => {
     await page.goto("/playground");
-    const rule = "Latihan boleh diulang kapan saja. XP hanya diberikan saat kamu lulus untuk pertama kalinya.";
+    // Playground menjadi game mengetik kode (PRD FR-04 B v2.70).
+    const rule = "Tempat bermain game mengetik kode untuk melatih kefasihan sintaks dan membangun kebiasaan berlatih.";
     await expect(page.getByRole("heading", { level: 1, name: "QA Automation Playground" })).toBeVisible();
     await expect(page.getByText(rule)).toBeHidden();
     await expect(page.getByRole("heading", { name: "Tempat latihan" })).toHaveCount(0);
@@ -58,7 +59,7 @@ test.describe("Banner sampul halaman fitur", () => {
       if (!(await popup.isVisible())) await info.click();
       await expect(popup).toBeVisible({ timeout: 1_000 });
     }).toPass();
-    await expect(popup).toContainText("Latih skill QA dan automation melalui challenge interaktif.");
+    await expect(popup).not.toContainText("challenge interaktif");
   });
 
   test("Blog tidak memakai banner bertema", async ({ page }) => {

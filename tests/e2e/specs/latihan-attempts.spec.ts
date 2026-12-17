@@ -1,29 +1,65 @@
 import { expect, test } from "../fixtures/auth";
+import { moduleOf, unlockModuleQuiz } from "../fixtures/moduleQuiz";
 import { CHALLENGE_KEYS } from "../fixtures/testData";
-import { ChallengePage } from "../pages/ChallengePage";
-import { PlaygroundPage } from "../pages/PlaygroundPage";
+import { ChallengePage, latihanPath } from "../pages/ChallengePage";
 
 test.use({ role: "user" });
 
+// Latihan di dalam modul course (PRD FR-04 A v2.70): Kuis Modul dan side quest.
 const { quiz, bugHunt, testCase, locator } = CHALLENGE_KEYS;
 const wrongAnswers = quiz.answers.map((answer) => (answer + 1) % 4);
+const quizModule = moduleOf(quiz.slug);
+
+// Baris Kuis Modul di halaman course; modulnya bisa tertutup bila bukan modul yang sedang berjalan.
+const quizRow = (page: import("@playwright/test").Page) =>
+  page.getByRole("main").getByRole("link", { name: new RegExp(`Kuis Modul: ${quiz.title}`), includeHidden: true });
 
 test.describe("Halaman pengerjaan", () => {
-  test("menampilkan judul, jenis, course terkait, dan tombol kembali", async ({ page }) => {
+  test("menampilkan judul, jenis, modul, dan tombol kembali ke course", async ({ page }) => {
     const challenge = new ChallengePage(page, quiz.slug);
     await challenge.goto();
 
     await expect(challenge.heading).toHaveText(quiz.title);
-    await expect(challenge.typeBadge).toHaveText("Kuis");
-    await expect(challenge.courseLink).toHaveAttribute("href", `/learn/${quiz.courseSlug}`);
+    await expect(challenge.typeBadge).toHaveText("Kuis Modul");
+    await expect(challenge.sideQuestBadge).toBeHidden();
+    await expect(challenge.moduleInfo).toHaveText(`Modul ${quizModule.title}`);
 
     await challenge.backLink.click();
-    await expect(page).toHaveURL("/playground");
+    await expect(page).toHaveURL(`/learn/${quiz.courseSlug}`);
   });
 
-  test("slug yang tidak ada menghasilkan 404", async ({ page }) => {
-    const response = await page.goto("/playground/latihan-tidak-ada");
-    expect(response?.status()).toBe(404);
+  test("side quest diberi label Side quest", async ({ page }) => {
+    const challenge = new ChallengePage(page, bugHunt.slug);
+    await challenge.goto();
+    await expect(challenge.typeBadge).toHaveText("Bug Hunt");
+    await expect(challenge.sideQuestBadge).toBeVisible();
+  });
+
+  test("slug yang tidak ada atau course yang berbeda menghasilkan 404", async ({ page }) => {
+    expect((await page.goto(`/learn/${quiz.courseSlug}/latihan/latihan-tidak-ada`))?.status()).toBe(404);
+    expect((await page.goto(`/learn/playwright/latihan/${quiz.slug}`))?.status()).toBe(404);
+    expect((await page.goto("/playground/latihan-tidak-ada"))?.status()).toBe(404);
+  });
+
+  test("alamat lama di Playground dialihkan ke halaman latihan di course", async ({ page }) => {
+    await page.goto(`/playground/${bugHunt.slug}`);
+    await expect(page).toHaveURL(latihanPath(bugHunt.slug));
+    await expect(new ChallengePage(page, bugHunt.slug).heading).toBeVisible();
+  });
+});
+
+test.describe("Kuis Modul terkunci", () => {
+  test("sebelum semua lesson modul selesai, kuis terkunci tanpa soal dan waktu", async ({ page }) => {
+    const challenge = new ChallengePage(page, quiz.slug);
+    await challenge.goto();
+
+    await expect(challenge.lockedQuiz).toContainText("Selesaikan semua lesson di modul ini untuk membuka kuis.");
+    await expect(challenge.lockedQuiz).toContainText(`0 dari ${quizModule.lessons.length} lesson selesai.`);
+    await expect(challenge.quiz).toBeHidden();
+    await expect(challenge.timer).toBeHidden();
+
+    await challenge.lockedQuiz.getByRole("link", { name: "Lanjutkan lesson" }).click();
+    await expect(page).toHaveURL(`/learn/${quiz.courseSlug}/${quizModule.lessons[0]}`);
   });
 });
 
@@ -31,6 +67,7 @@ test.describe("Kuis", () => {
   let challenge: ChallengePage;
 
   test.beforeEach(async ({ page }) => {
+    await unlockModuleQuiz(page, quiz.slug);
     challenge = new ChallengePage(page, quiz.slug);
     await challenge.goto();
     await expect(challenge.quiz).toBeVisible();
@@ -55,13 +92,16 @@ test.describe("Kuis", () => {
     await expect(challenge.submitAnswerButton).toBeEnabled();
   });
 
-  test("lulus: menampilkan skor, XP penyelesaian pertama, dan pembahasan", async () => {
+  test("lulus: menampilkan skor, XP kuis dan modul, modul selesai, dan pembahasan", async ({ page }) => {
     await challenge.answerQuiz(quiz.answers);
     await challenge.submitAnswerButton.click();
 
     await expect(challenge.result.getByRole("heading", { name: "Lulus" })).toBeVisible();
     await expect(challenge.result).toContainText("Skor 100%");
-    await expect(challenge.result).toContainText("+30 XP");
+    // 30 XP Kuis Modul ditambah 10 XP modul selesai (PRD FR-05 v2.70).
+    await expect(challenge.result).toContainText("+40 XP");
+    await expect(challenge.result).toContainText(`Modul ${quizModule.title} selesai.`);
+    await expect(page.getByText(`Modul ${quizModule.title} selesai, +10 XP.`)).toBeVisible();
 
     await expect(challenge.review).toHaveCount(quiz.answers.length);
     const first = challenge.review.first();
@@ -94,15 +134,16 @@ test.describe("Kuis", () => {
 
     await expect(challenge.result.getByRole("heading", { name: "Belum lulus" })).toBeVisible();
     await expect(challenge.result).toContainText("Skor 0%");
-    await expect(challenge.result).not.toContainText("+30 XP");
+    await expect(challenge.result).not.toContainText("XP.");
+    await expect(challenge.result).not.toContainText("selesai.");
     await expect(challenge.review).toHaveCount(quiz.answers.length);
     await expect(challenge.review.first()).toContainText(quiz.firstExplanation);
   });
 
-  test("mengulang setelah lulus tidak memberi XP lagi dan kartu berstatus Lulus", async ({ page }) => {
+  test("mengulang setelah lulus tidak memberi XP lagi dan Kuis Modul berstatus Lulus di course", async ({ page }) => {
     await challenge.answerQuiz(quiz.answers);
     await challenge.submitAnswerButton.click();
-    await expect(challenge.result).toContainText("+30 XP");
+    await expect(challenge.result).toContainText("+40 XP");
 
     await page.getByRole("button", { name: "Ulangi latihan" }).click();
     await challenge.answerQuiz(quiz.answers);
@@ -110,43 +151,41 @@ test.describe("Kuis", () => {
 
     await expect(challenge.result.getByRole("heading", { name: "Lulus" })).toBeVisible();
     await expect(challenge.result).toContainText("Tidak ada XP tambahan");
+    await expect(challenge.result).not.toContainText("selesai.");
 
-    await page.getByRole("link", { name: "Daftar latihan" }).click();
-    const playground = new PlaygroundPage(page);
-    const card = playground.card(quiz.title);
-    await expect(card.getByText("Lulus", { exact: true })).toBeVisible();
-    await expect(card.getByText("Skor terakhir 100%")).toBeVisible();
-    await expect(playground.actionLink(quiz.title, "Ulangi")).toBeVisible();
+    await page.getByRole("link", { name: "Kembali ke course" }).click();
+    await expect(page).toHaveURL(`/learn/${quiz.courseSlug}`);
+    await expect(quizRow(page)).toContainText("Lulus");
   });
 
-  test("gagal setelah pernah lulus: status kartu tetap Lulus dengan skor terakhir", async ({ page }) => {
+  test("gagal setelah pernah lulus: Kuis Modul tetap Lulus di course", async ({ page }) => {
     await challenge.answerQuiz(quiz.answers);
     await challenge.submitAnswerButton.click();
-    await expect(challenge.result).toContainText("+30 XP");
+    await expect(challenge.result).toContainText("+40 XP");
 
     await page.getByRole("button", { name: "Ulangi latihan" }).click();
     await challenge.answerQuiz(wrongAnswers);
     await challenge.submitAnswerButton.click();
     await expect(challenge.result.getByRole("heading", { name: "Belum lulus" })).toBeVisible();
 
-    await page.getByRole("link", { name: "Daftar latihan" }).click();
-    const card = new PlaygroundPage(page).card(quiz.title);
-    await expect(card.getByText("Lulus", { exact: true })).toBeVisible();
-    await expect(card.getByText("Skor terakhir 0%")).toBeVisible();
+    await page.getByRole("link", { name: "Kembali ke course" }).click();
+    await expect(quizRow(page)).toContainText("Lulus");
   });
 
-  test("hasil gagal tercatat di kartu sebagai Belum lulus", async ({ page }) => {
+  test("gagal: modul belum selesai dan Kuis Modul belum lulus di course", async ({ page }) => {
     await challenge.answerQuiz(wrongAnswers);
     await challenge.submitAnswerButton.click();
     await expect(challenge.result.getByRole("heading", { name: "Belum lulus" })).toBeVisible();
+    // Tawaran modul berikutnya hanya muncul bila lulus.
+    await expect(challenge.result.getByRole("link", { name: /^Lanjut ke modul/ })).toBeHidden();
 
-    await page.getByRole("link", { name: "Daftar latihan" }).click();
-    const playground = new PlaygroundPage(page);
-    await expect(playground.card(quiz.title).getByText("Belum lulus", { exact: true })).toBeVisible();
-    await expect(playground.actionLink(quiz.title, "Coba Lagi")).toBeVisible();
+    await page.getByRole("link", { name: "Kembali ke course" }).click();
+    await expect(quizRow(page)).toContainText("lulus minimal 70%");
+    await expect(quizRow(page)).not.toContainText(/^Lulus/);
   });
 
   test("latihan yang sudah lulus di riwayat tidak memberi XP lagi", async ({ page }) => {
+    await unlockModuleQuiz(page, quiz.alreadyPassed.slug);
     const passed = new ChallengePage(page, quiz.alreadyPassed.slug);
     await passed.goto();
 
@@ -340,7 +379,7 @@ test.describe("Locator Challenge", () => {
 test.describe("Kunci jawaban tidak terkirim sebelum jawaban dikirim", () => {
   for (const { slug, visible, secrets } of CHALLENGE_KEYS.secretChecks) {
     test(`HTML ${slug} tidak memuat kunci jawaban`, async ({ request }) => {
-      const response = await request.get(`/playground/${slug}`);
+      const response = await request.get(latihanPath(slug));
       expect(response.ok()).toBe(true);
       const html = await response.text();
 

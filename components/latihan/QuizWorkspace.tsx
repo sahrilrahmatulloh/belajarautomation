@@ -3,17 +3,24 @@
 import { useState, useTransition } from "react";
 import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
 
-import { submitQuiz } from "@/app/playground/[slug]/actions";
+import { submitQuiz } from "@/app/learn/[slug]/latihan/[id]/actions";
 import PendingSubmitNotice from "@/components/maintenance/PendingSubmitNotice";
 import { useProtectedSubmit } from "@/components/maintenance/useProtectedSubmit";
 import { Progress } from "@/components/ui/progress";
+import { XP_PER_COURSE_COMPLETION, XP_PER_MODULE } from "@/data/xp";
+import { getCourses } from "@/lib/catalog";
 import { useRecordChallengeAttempt } from "@/lib/challengeAttempts";
 import { useChallengeDraft } from "@/lib/challengeDrafts";
 import { useChallengeTimer } from "@/lib/challengeTimer";
+import { useLessonProgress } from "@/lib/lessonProgress";
+import { notify } from "@/lib/notify";
+import { useIsRealAccount } from "@/lib/realProgress";
+import { getChallengeModule, getCourseModules } from "@/lib/xpRules";
+import { Challenge } from "@/types/Challenge";
 import { PublicChallengeDetail, QuizResult } from "@/types/ChallengeDetail";
 
 import ChallengeTimer from "./ChallengeTimer";
-import ResultSummary from "./ResultSummary";
+import ResultSummary, { NextStep } from "./ResultSummary";
 import SubmitError from "./SubmitError";
 
 type QuizData = Extract<PublicChallengeDetail, { type: "quiz" }>;
@@ -62,8 +69,26 @@ function QuizReview({ result }: { result: QuizResult }) {
   );
 }
 
-export default function QuizWorkspace({ slug, data }: { slug: string; data: QuizData }) {
+interface QuizWorkspaceProps {
+  challenge: Challenge;
+  data: QuizData;
+  backHref: string;
+  next: NextStep | null;
+}
+
+// Modul yang dituntaskan kelulusan Kuis Modul ini (PRD FR-05 v2.70).
+interface ModuleDone {
+  xp: number;
+  courseDone: boolean;
+}
+
+export default function QuizWorkspace({ challenge, data, backHref, next }: QuizWorkspaceProps) {
+  const { slug, courseSlug } = challenge;
   const recordAttempt = useRecordChallengeAttempt();
+  const isReal = useIsRealAccount();
+  const { completedModuleKeys } = useLessonProgress();
+  const lessonModule = getChallengeModule(challenge);
+  const courseTitle = getCourses().find((item) => item.slug === courseSlug)?.title ?? "";
   const { questions } = data;
   // Jawaban dan posisi soal tersimpan setiap kali berubah, agar bisa dilanjutkan (PRD FR-16 K).
   const draft = useChallengeDraft(
@@ -73,7 +98,7 @@ export default function QuizWorkspace({ slug, data }: { slug: string; data: Quiz
   );
   const { current, answers } = draft.state;
   const setCurrent = (change: (value: number) => number) => draft.setState((state) => ({ ...state, current: change(state.current) }));
-  const [outcome, setOutcome] = useState<{ result: QuizResult; xp: number; timedOut: boolean } | null>(null);
+  const [outcome, setOutcome] = useState<{ result: QuizResult; xp: number; timedOut: boolean; moduleDone: ModuleDone | null } | null>(null);
   const [failed, setFailed] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -95,9 +120,23 @@ export default function QuizWorkspace({ slug, data }: { slug: string; data: Quiz
     setFailed(false);
     startTransition(async () => {
       try {
+        // Akun demo: modul dihitung selesai di browser dengan aturan yang sama dengan server.
+        const doneBefore = completedModuleKeys(courseSlug);
         const result = await submitQuiz(slug, answers);
         if (!result) return setFailed(true);
-        setOutcome({ result, xp: recordAttempt(slug, "quiz", result), timedOut });
+        const xp = recordAttempt(slug, "quiz", result);
+        let moduleDone: ModuleDone | null = null;
+        if (isReal) {
+          if (result.module?.moduleBonus) moduleDone = { xp: XP_PER_MODULE, courseDone: result.module.courseBonus };
+        } else if (result.passed && lessonModule && !doneBefore.has(lessonModule.key)) {
+          const courseDone = doneBefore.size + 1 >= getCourseModules(courseSlug).length;
+          moduleDone = { xp: XP_PER_MODULE + (courseDone ? XP_PER_COURSE_COMPLETION : 0), courseDone };
+        }
+        if (moduleDone && lessonModule) {
+          notify.success(moduleDone.courseDone ? `Course ${courseTitle} tuntas!` : `Modul ${lessonModule.title} selesai, +${XP_PER_MODULE} XP.`);
+        }
+        // XP server untuk akun Supabase sudah termasuk XP modul dan bonus course.
+        setOutcome({ result, xp: isReal ? xp : xp + (moduleDone?.xp ?? 0), timedOut, moduleDone });
         draft.clear();
         timer.stop();
       } catch {
@@ -118,6 +157,15 @@ export default function QuizWorkspace({ slug, data }: { slug: string; data: Quiz
     return (
       <div className="space-y-4">
         <ResultSummary
+          backHref={backHref}
+          next={outcome.moduleDone?.courseDone ? null : next}
+          note={
+            outcome.moduleDone
+              ? outcome.moduleDone.courseDone
+                ? `Course ${courseTitle} tuntas! Seluruh modul sudah selesai.`
+                : `Modul ${lessonModule?.title ?? ""} selesai.`
+              : undefined
+          }
           result={outcome.result}
           xp={outcome.xp}
           detail={`${outcome.timedOut ? "Waktu habis, jawaban dikirim otomatis. " : ""}${outcome.result.correctCount} dari ${questions.length} jawaban benar. Lulus minimal ${outcome.result.passingScore}%.`}

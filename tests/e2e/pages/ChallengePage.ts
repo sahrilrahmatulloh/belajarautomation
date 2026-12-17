@@ -1,13 +1,25 @@
 import { Locator, Page } from "@playwright/test";
 
+import { CHALLENGES } from "@/data/challenges";
+import { COURSES } from "@/data/courses";
+
 import { BasePage } from "./BasePage";
 
-// Halaman pengerjaan latihan (app/playground/[slug]).
+// Alamat latihan di dalam course (PRD FR-04 A v2.70).
+export function latihanPath(slug: string) {
+  const courseSlug = CHALLENGES.find((item) => item.slug === slug)?.courseSlug ?? "tidak-ada";
+  return `/learn/${courseSlug}/latihan/${slug}`;
+}
+
+// Halaman pengerjaan latihan (app/learn/[slug]/latihan/[id]).
 export class ChallengePage extends BasePage {
   readonly heading: Locator;
   readonly typeBadge: Locator;
-  readonly courseLink: Locator;
+  readonly sideQuestBadge: Locator;
+  readonly moduleInfo: Locator;
   readonly backLink: Locator;
+  readonly lockedQuiz: Locator;
+  readonly courseHref: string;
   readonly result: Locator;
   readonly timer: Locator;
   readonly retryButton: Locator;
@@ -38,12 +50,16 @@ export class ChallengePage extends BasePage {
   readonly selectorPanel: Locator;
 
   constructor(page: Page, readonly slug: string) {
-    super(page, `/playground/${slug}`);
+    super(page, latihanPath(slug));
+    const courseSlug = CHALLENGES.find((item) => item.slug === slug)?.courseSlug;
+    this.courseHref = `/learn/${courseSlug}`;
     const main = page.getByRole("main");
     this.heading = main.getByRole("heading", { level: 1 });
-    this.typeBadge = main.locator("header").getByText(/^(Kuis|Bug Hunt|Test Case Writing|Locator Challenge)$/);
-    this.courseLink = main.getByRole("link", { name: /^Course: / });
-    this.backLink = main.getByRole("link", { name: "Kembali ke Playground" });
+    this.typeBadge = main.locator("header").getByText(/^(Kuis Modul|Bug Hunt|Test Case Writing|Locator Challenge)$/);
+    this.sideQuestBadge = main.locator("header").getByText("Side quest", { exact: true });
+    this.moduleInfo = main.locator("header").getByText(/^Modul /);
+    this.backLink = main.getByRole("link", { name: `Kembali ke ${COURSES.find((item) => item.slug === courseSlug)?.title}` });
+    this.lockedQuiz = page.getByRole("region", { name: "Kuis Modul terkunci" });
     this.result = page.getByRole("region", { name: "Hasil latihan" });
     this.timer = page.getByRole("timer");
     this.retryButton = page.getByRole("button", { name: "Ulangi latihan" });

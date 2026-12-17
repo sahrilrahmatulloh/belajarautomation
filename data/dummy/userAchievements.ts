@@ -20,8 +20,9 @@ export const DUMMY_EARNED_ACHIEVEMENTS: EarnedAchievement[] = DUMMY_ACTIVITY.fla
 // Progres achievement bertahap yang belum tercapai.
 export const DUMMY_ACHIEVEMENT_PROGRESS: Record<string, number> = {
   "rajin-belajar": getActivityCount("lesson"),
+  // Target achievement course adalah jumlah modul (PRD FR-14 v2.70).
   "test-designer": DUMMY_ACTIVITY.filter(
-    (entry) => entry.type === "lesson" && entry.courseSlug === "test-design"
+    (entry) => entry.type === "module_complete" && entry.courseSlug === "test-design"
   ).length,
   "challenge-runner": getActivityCount("challenge"),
 };

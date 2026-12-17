@@ -5,7 +5,8 @@ import { waitForEntranceAnimations } from "../fixtures/animations";
 import { expect, test } from "../fixtures/auth";
 import { MockAccount, SUPABASE_TEST_URL, mockSupabase, signInWithMock, uniqueMockAccount } from "../fixtures/supabaseMock";
 import { CHALLENGE_KEYS, DASAR_WEB_API, LESSON_CONTENT, QA_FUNDAMENTAL } from "../fixtures/testData";
-import { ChallengePage } from "../pages/ChallengePage";
+import { seedModuleLessons } from "../fixtures/moduleQuiz";
+import { ChallengePage, latihanPath } from "../pages/ChallengePage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { LessonPage } from "../pages/LessonPage";
 import { NotificationsPage } from "../pages/NotificationsPage";
@@ -57,9 +58,10 @@ async function signIn(page: Page, account: MockAccount) {
   await signInWithMock(page, account);
 }
 
-async function passQuiz(page: Page, slug: string = quiz.slug, answers: readonly number[] = quiz.answers) {
+// Mengerjakan Kuis Modul sampai lulus. navigate false: halaman kuis sudah terbuka.
+async function passQuiz(page: Page, slug: string = quiz.slug, answers: readonly number[] = quiz.answers, navigate = true) {
   const challenge = new ChallengePage(page, slug);
-  await challenge.goto();
+  if (navigate) await challenge.goto();
   await challenge.answerQuiz(answers);
   await challenge.submitAnswerButton.click();
   await expect(challenge.result.getByRole("heading", { name: "Lulus" })).toBeVisible();
@@ -98,11 +100,18 @@ test.describe("XP akun Supabase", () => {
     await expect(lastInModule.nextLink).not.toContainText("XP");
   });
 
-  test("kuis lulus memberi +30 XP sekali; mengulang boleh tanpa XP tambahan", async ({ page }) => {
-    await signIn(page, uniqueMockAccount());
+  test("Kuis Modul terkunci sampai lesson modul selesai, lalu lulus memberi +30 XP dan menuntaskan modul (+10 XP) sekali", async ({ page, request }) => {
+    const account = uniqueMockAccount();
+    await signIn(page, account);
 
+    const locked = new ChallengePage(page, quiz.slug);
+    await locked.goto();
+    await expect(locked.lockedQuiz).toBeVisible();
+
+    await seedModuleLessons(request, account.id, quiz.slug);
     const challenge = await passQuiz(page);
-    await expect(challenge.result).toContainText("+30 XP");
+    await expect(challenge.result).toContainText("+40 XP");
+    await expect(challenge.result).toContainText("selesai.");
 
     await challenge.goto();
     await challenge.answerQuiz(quiz.answers);
@@ -111,8 +120,14 @@ test.describe("XP akun Supabase", () => {
 
     const dashboard = new DashboardPage(page);
     await dashboard.goto();
-    await expect(statValue(dashboard, "Total XP")).toHaveText("30");
+    await expect(statValue(dashboard, "Total XP")).toHaveText("40");
     await expect(statValue(dashboard, "Challenge Selesai")).toHaveText("1");
+
+    // Halaman course: Kuis Modul lulus dan modulnya selesai.
+    await page.goto(`/learn/${quiz.courseSlug}`);
+    // Modul yang selesai tertutup; yang terbuka adalah modul berikutnya yang belum selesai.
+    await expect(page.getByRole("main").getByRole("link", { name: new RegExp(`Kuis Modul: ${quiz.title}`), includeHidden: true })).toContainText("Lulus");
+    await expect(page.getByRole("main").getByText("Modul selesai", { exact: true })).toHaveCount(1);
   });
 
   test("Test Case lulus tidak memberi XP tetapi tercatat sebagai challenge selesai", async ({ page }) => {
@@ -135,8 +150,9 @@ test.describe("XP akun Supabase", () => {
 
   test("naik rank menampilkan perayaan dan menambah notifikasi", async ({ page, request }) => {
     const account = uniqueMockAccount();
-    // 290 XP: lulus kuis (+30) mencapai Apprentice (300 XP).
+    // 290 XP: lulus Kuis Modul (+30, dan +10 modul selesai) mencapai Apprentice (300 XP).
     await request.post(`${SUPABASE_TEST_URL}/__test/seed`, { data: { user: account.id, totalXp: 290 } });
+    await seedModuleLessons(request, account.id, quiz.slug);
     await signIn(page, account);
 
     // Popup perayaan langsung menutupi hasil kuis, jadi yang ditunggu adalah popup-nya.
@@ -161,7 +177,7 @@ test.describe("XP akun Supabase", () => {
     await expect(notifications.item("Naik rank ke Apprentice")).toBeVisible();
   });
 
-  test("QA Fundamental: 5 modul memberi 50 XP plus bonus course 50, lalu kuisnya +30", async ({ page }) => {
+  test("QA Fundamental: 4 modul memberi 40 XP, lalu lesson terakhir menuju Kuis Modul yang menuntaskan modul 5 dan course", async ({ page }) => {
     test.slow();
     await signIn(page, uniqueMockAccount());
 
@@ -172,20 +188,24 @@ test.describe("XP akun Supabase", () => {
       await completeAndNext(page, lesson);
     }
 
-    // Lesson terakhir: "Selesaikan course" menandai selesai, memberi bonus, lalu kembali ke course.
+    // Lesson terakhir modul 5 punya Kuis Modul: "Berikutnya" menuju kuis, belum memberi XP modul
+    // (PRD FR-04 A dan FR-05 v2.70).
     const last = await openLesson(page, QA_FUNDAMENTAL.courseSlug, lessons.at(-1)!);
     await expect(last.nextLink).toBeHidden();
-    await expect(last.finishButton).toContainText("Selesaikan course");
-    await expect(last.finishButton).toContainText("+60 XP termasuk bonus course");
+    await expect(last.finishButton).toBeHidden();
+    await expect(last.quizButton).toContainText("Kuis Modul: Kuis QA Fundamental");
+    await expect(last.quizButton).not.toContainText("XP");
     await last.scrollToEnd();
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.filter((item) => ["critical", "serious"].includes(item.impact ?? "")).map((item) => item.id)).toEqual([]);
-    await last.finishButton.click();
-    await expect(page).toHaveURL(`/learn/${QA_FUNDAMENTAL.courseSlug}`);
-    await expect(page.getByText("Course QA Fundamental tuntas! +60 XP termasuk bonus course.")).toBeVisible();
+    await last.quizButton.click();
+    await expect(page).toHaveURL(latihanPath(quiz.alreadyPassed.slug));
 
-    const challenge = await passQuiz(page, quiz.alreadyPassed.slug, quiz.alreadyPassed.answers);
-    await expect(challenge.result).toContainText("+30 XP");
+    // Kuis Modul lulus: +30 kuis, +10 modul 5, dan +50 bonus course.
+    const challenge = await passQuiz(page, quiz.alreadyPassed.slug, quiz.alreadyPassed.answers, false);
+    await expect(challenge.result).toContainText("+90 XP");
+    await expect(challenge.result).toContainText("Course QA Fundamental tuntas!");
+    await expect(page.getByText("Course QA Fundamental tuntas!", { exact: true })).toBeVisible();
 
     const dashboard = new DashboardPage(page);
     await dashboard.goto();
@@ -218,7 +238,7 @@ test.describe("XP akun Supabase", () => {
     await expect(profile.xpProgress).toContainText(/naik dari 0 menjadi 10 dalam 30 hari terakhir/);
   });
 
-  test("Dasar Web & API: 3 modul memberi 30 XP plus bonus course 50, lalu kuisnya +30", async ({ page }) => {
+  test("Dasar Web & API: 2 modul memberi 20 XP, lalu Kuis Modul menuntaskan modul 3 dan course", async ({ page }) => {
     test.slow();
     await signIn(page, uniqueMockAccount());
 
@@ -229,12 +249,14 @@ test.describe("XP akun Supabase", () => {
       await completeAndNext(page, lesson);
     }
     const last = await openLesson(page, DASAR_WEB_API.courseSlug, lessons.at(-1)!);
-    await last.finishCourse();
-    await expect(page).toHaveURL(`/learn/${DASAR_WEB_API.courseSlug}`);
-    await expect(page.getByText("Course Dasar Web & API untuk QA tuntas! +60 XP termasuk bonus course.")).toBeVisible();
+    await last.completeAndOpenQuiz();
+    await expect(page).toHaveURL(latihanPath(quiz.slug));
 
-    const challenge = await passQuiz(page);
-    await expect(challenge.result).toContainText("+30 XP");
+    const challenge = await passQuiz(page, quiz.slug, quiz.answers, false);
+    await expect(challenge.result).toContainText("+90 XP");
+    await expect(challenge.result).toContainText("Course Dasar Web & API untuk QA tuntas!");
+    // Modul terakhir: tidak ada tawaran modul berikutnya.
+    await expect(challenge.result.getByRole("link", { name: /^Lanjut ke modul/ })).toBeHidden();
 
     const dashboard = new DashboardPage(page);
     await dashboard.goto();

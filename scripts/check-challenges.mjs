@@ -1,4 +1,6 @@
-// Memastikan data latihan Playground konsisten. Gagal (exit 1) bila:
+// Memastikan data latihan di modul course konsisten (PRD FR-04 A v2.70). Gagal (exit 1) bila:
+// - moduleId tidak ada di course, satu modul punya lebih dari satu Kuis Modul, Kuis Modul punya
+//   afterLesson, atau side quest tidak menunjuk lesson di modulnya lewat afterLesson;
 // - courseSlug tidak ada di katalog, course-nya belum "available", atau kategorinya berbeda;
 // - latihan tidak punya detail, atau jenisnya berbeda antara daftar dan detail;
 // - soal kuis tidak punya jawaban atau pembahasan, atau jumlahnya berbeda dari questionCount;
@@ -30,6 +32,21 @@ const details = new Map(
 );
 
 const problems = [];
+
+// Modul per course beserta slug lesson-nya (sama dengan scripts/check-activity.mjs).
+const slugify = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const modulesByCourse = new Map();
+for (const block of read("data/courseDetails.ts").split(/courseSlug:\s*"/).slice(1)) {
+  const matches = [...block.matchAll(/(?:id:\s*(\d+),\s*)?title:\s*"([^"]+)",\s*lessons:\s*\[/g)];
+  const modules = matches.map((match, index) => {
+    const body = block.slice(match.index + match[0].length, matches[index + 1]?.index ?? block.length);
+    const pattern = /slug:\s*"([^"]+)",\s*title:\s*"([^"]+)"|\[\s*"([^"]+)",\s*\d+\s*\]/g;
+    const slugs = [...body.matchAll(pattern)].map(([, slug, , tupleTitle]) => slug ?? slugify(tupleTitle));
+    return { id: Number(match[1] ?? index + 1), slugs };
+  });
+  modulesByCourse.set(block.slice(0, block.indexOf('"')), modules);
+}
+const quizModules = new Set();
 
 function checkQuiz(slug, detail, questionCount) {
   const questions = detail.split(/\n\s*\{\n\s*question:/).slice(1);
@@ -106,6 +123,20 @@ for (const block of challenges) {
     }
   }
 
+  const moduleId = Number(block.match(/moduleId:\s*(\d+)/)?.[1]);
+  const lessonModule = (modulesByCourse.get(courseSlug) ?? []).find((item) => item.id === moduleId);
+  const afterLesson = field(block, "afterLesson");
+  if (!lessonModule) {
+    problems.push(`${slug}: moduleId ${moduleId || "kosong"} tidak ada di course "${courseSlug}"`);
+  } else if (type === "quiz") {
+    const key = `${courseSlug}/${moduleId}`;
+    if (quizModules.has(key)) problems.push(`${slug}: modul ${moduleId} sudah punya Kuis Modul`);
+    quizModules.add(key);
+    if (afterLesson) problems.push(`${slug}: Kuis Modul selalu di akhir modul, hapus afterLesson`);
+  } else if (!afterLesson || !lessonModule.slugs.includes(afterLesson)) {
+    problems.push(`${slug}: side quest wajib punya afterLesson berupa lesson di modul ${moduleId}`);
+  }
+
   const detail = details.get(slug);
   if (!detail) {
     problems.push(`${slug}: tidak punya detail di data/challengeDetails.ts`);
@@ -128,9 +159,9 @@ for (const slug of details.keys()) {
 }
 
 if (problems.length > 0) {
-  console.error(`Masalah latihan Playground (${problems.length}):`);
+  console.error(`Masalah latihan (${problems.length}):`);
   problems.forEach((item) => console.error(`  - ${item}`));
   process.exit(1);
 }
 
-console.log(`Semua ${challenges.length} latihan Playground konsisten.`);
+console.log(`Semua ${challenges.length} latihan konsisten (${quizModules.size} Kuis Modul).`);

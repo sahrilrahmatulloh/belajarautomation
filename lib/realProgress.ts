@@ -22,6 +22,8 @@ export interface RealProgress {
   challengesCompleted: number;
   // Urut dari yang paling lama selesai.
   lessons: { courseSlug: string; lessonSlug: string; completedAt: string }[];
+  // Modul selesai: "<course>/modul-<id>" (PRD FR-05 v2.70).
+  modules: string[];
   challenges: Record<string, RealChallengeProgress>;
 }
 
@@ -30,6 +32,7 @@ interface ProgressDbRow {
   lessons_completed: number;
   challenges_completed: number;
   lessons: { course_slug: string; lesson_slug: string; completed_at: string }[];
+  modules?: string[] | null;
   challenges: { slug: string; passed: boolean; best_score: number; last_score: number; attempts: number }[];
 }
 
@@ -56,6 +59,7 @@ function toProgress(row: ProgressDbRow): RealProgress {
       lessonSlug: item.lesson_slug,
       completedAt: item.completed_at,
     })),
+    modules: row.modules ?? [],
     challenges: Object.fromEntries(
       (row.challenges ?? []).map((item) => [
         item.slug,

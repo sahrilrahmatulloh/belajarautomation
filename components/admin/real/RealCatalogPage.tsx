@@ -27,6 +27,7 @@ import { matchesKeyword } from "@/lib/filters";
 import { formatNumber } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import { useCatalogFilters } from "@/lib/useUrlFilters";
+import { challengeDetailLabel } from "@/lib/challengeHref";
 import { CourseCatalogState } from "@/types/AdminPlatform";
 import { Course } from "@/types/Course";
 
@@ -60,8 +61,8 @@ function ItemDialog({ item, onSaved, onClose }: { item: ItemRow; onSaved: (items
         ? "Roadmap kembali bisa dibuka di halaman Roadmap."
         : "Roadmap tampil Segera hadir dan halamannya tidak bisa dibuka."
       : next
-        ? "Latihan kembali tampil di Playground dan bisa dikerjakan."
-        : "Latihan disembunyikan dari Playground, halamannya tidak bisa dibuka, dan jawabannya tidak dinilai. XP yang sudah didapat tetap.";
+        ? "Latihan kembali tampil di modul course-nya dan bisa dikerjakan."
+        : `Latihan disembunyikan dari modul course-nya, halamannya tidak bisa dibuka, dan jawabannya tidak dinilai. XP yang sudah didapat tetap.${item.detail.startsWith("Kuis Modul") ? " Modulnya selesai dari lesson saja selama Kuis Modul nonaktif." : ""}`;
 
   return (
     <ReasonDialog
@@ -91,7 +92,7 @@ function CourseDialog({ course, onSaved, onClose }: { course: Course; onSaved: (
   return (
     <ReasonDialog
       title={`Ubah ${course.title}`}
-      description="Perubahan langsung berlaku di halaman Belajar, Roadmap, dan Playground, dan tercatat di Log Aktivitas Admin."
+      description="Perubahan langsung berlaku di halaman Belajar dan Roadmap, dan tercatat di Log Aktivitas Admin."
       confirmLabel="Simpan"
       error={error}
       onConfirm={(reason) => void save(reason)}
@@ -176,7 +177,7 @@ export default function RealCatalogPage() {
       kind: "latihan" as const,
       id: challenge.slug,
       title: challenge.title,
-      detail: "Latihan Playground",
+      detail: challengeDetailLabel(challenge),
       active: items[catalogItemKey("latihan", challenge.slug)] !== false,
       canActivate: true,
     })),
@@ -263,7 +264,7 @@ export default function RealCatalogPage() {
         <div>
           <h2 id="roadmap-latihan" className="text-lg font-bold">Roadmap dan Latihan</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Roadmap nonaktif tampil Segera hadir dan tidak bisa dibuka. Latihan nonaktif disembunyikan dari Playground dan tidak dinilai; latihan tidak bisa dinonaktifkan bila XP materi gratis yang sudah mencapai batas rank Master menjadi kurang dari batas itu.
+            Roadmap nonaktif tampil Segera hadir dan tidak bisa dibuka. Latihan nonaktif disembunyikan dari modul course-nya dan tidak dinilai; Kuis Modul tidak bisa dinonaktifkan bila XP materi gratis yang sudah mencapai batas rank Master menjadi kurang dari batas itu, atau selama course-nya Tersedia dan Siap. XP materi gratis dihitung dari modul, Kuis Modul, dan bonus course; side quest tidak dihitung.
           </p>
         </div>
         <AdminList label="roadmap dan latihan" rows={itemRows} columns={itemColumns} rowKey={(item) => catalogItemKey(item.kind, item.id)} />

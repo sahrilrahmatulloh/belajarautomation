@@ -3,6 +3,7 @@ import { Page } from "@playwright/test";
 
 import { expect, test } from "../fixtures/auth";
 import { CHALLENGE_KEYS } from "../fixtures/testData";
+import { unlockModuleQuiz } from "../fixtures/moduleQuiz";
 import { ChallengePage } from "../pages/ChallengePage";
 
 // Batas waktu latihan (PRD FR-04): Kuis 15 menit, Bug Hunt, Test Case, dan Locator 30 menit.
@@ -15,6 +16,8 @@ const { quiz, bugHunt, testCase, locator } = CHALLENGE_KEYS;
 
 async function open(page: Page, slug: string) {
   await page.clock.install();
+  // Kuis Modul terbuka setelah lesson modulnya selesai (PRD FR-04 A v2.70).
+  if (slug === quiz.slug) await unlockModuleQuiz(page, slug);
   const challenge = new ChallengePage(page, slug);
   await challenge.goto();
   await expect(challenge.timer).toBeVisible();
