@@ -9,9 +9,13 @@
 - Kuis dan latihan dipindah dari Playground ke dalam course: setiap modul diakhiri **Kuis Modul** yang wajib lulus, sedangkan Bug Hunt, Test Case Writing, dan Locator Challenge menjadi **side quest** opsional di modul yang relevan (FR-02, FR-04).
 - Modul dianggap selesai setelah seluruh lesson selesai dan Kuis Modul lulus; bonus course diberikan setelah seluruh modul selesai (FR-05).
 - Playground diubah menjadi **game mengetik kode**: nilai 0–10 per permainan yang berkurang karena typo, huruf terlewat, atau teks yang belum selesai saat waktu habis (FR-04).
-- XP game mengetik: nilai terbaik setiap hari menjadi XP, dengan batas 30 XP per minggu. XP game tidak dihitung dalam jaminan rank Master dari konten gratis (FR-05).
+- XP game mengetik: nilai terbaik setiap hari menjadi XP, dengan batas 30 XP per minggu dan 500 XP sepanjang waktu. XP game dan side quest tidak dihitung dalam jaminan rank Master dari konten gratis (FR-05).
 - Tidak ada leaderboard khusus game; XP game masuk ke leaderboard rank, dan rekor pribadi tampil di Playground dan profil (FR-04, FR-06).
-- Batas XP rank wajib dihitung ulang karena total XP konten bertambah dari Kuis Modul (FR-05, Bagian 12).
+- Arti "course selesai" (seluruh modul selesai, termasuk Kuis Modul) dipakai seragam di achievement, Laporan Admin, dan notifikasi (FR-05, FR-14, FR-16 I, 4.4).
+- Halaman latihan pindah ke `/learn/<course>/latihan/<id>`; alamat lama di Playground dialihkan otomatis (FR-04 A).
+- XP kuis per course yang sudah diperoleh akun tidak dikoreksi; kuis lama menjadi Kuis Modul dengan id yang sama (FR-05).
+- Game mengetik tidak dapat dimulai saat tahap Persiapan maintenance, dan permainan yang terpotong maintenance tidak memberi XP. Hasil di atas 180 WPM menjadi jenis penandaan Moderasi baru (FR-16 D, FR-16 K).
+- Batas XP rank baru dihitung dari lesson, Kuis Modul, dan bonus course gratis: Apprentice 250, Practitioner 750, Specialist 1.550, Expert 2.550, Master 3.600. Berlaku bersamaan dengan rilis Kuis Modul untuk akun sungguhan (FR-05, Bagian 12).
 
 ### Perubahan di Versi 2.69
 - Isi lesson disimpan di database (tabel `lesson_contents`) dan dimasukkan lewat skrip impor `npm run import:lessons` yang aman dijalankan berulang. Halaman lesson tetap dibuat saat build dan membaca isinya dari database; lesson yang belum diimpor masih dibaca dari file repo selama masa peralihan (6.3, FR-15 "Peralihan ke database").
@@ -796,6 +800,7 @@ Ketentuan:
 - Bug Hunt dan Locator Challenge memakai halaman latihan berupa aplikasi tiruan di dalam BelajarAutomation, misalnya form login dan halaman checkout.
 - Halaman latihan diberi tanda jelas sebagai halaman latihan, bukan fitur sungguhan.
 - Latihan yang lebih lengkap tersedia di MeowBank (FR-17).
+- Halaman latihan beralamat `/learn/<course>/latihan/<id>`. Alamat lama `/playground/<id>` dialihkan otomatis ke alamat baru, sehingga tautan lama, termasuk ajakan di artikel, tetap berfungsi.
 
 #### Alur pengerjaan
 1. Pengguna membuka latihan dari halaman course atau dari akhir lesson.
@@ -874,6 +879,7 @@ Setiap permainan berisi satu paket teks dengan panjang dan batas waktu sesuai ti
 #### XP game
 - Nilai terbaik setiap hari (WIB) menjadi XP hari itu. XP diberikan bertahap saat rekor harian naik, mis. nilai terbaik pagi 6 (+6 XP), lalu sore 8 (+2 XP).
 - Batas **30 XP per minggu** (Senin–Minggu WIB). Setelah batas tercapai, permainan tetap bisa dimainkan untuk rekor pribadi tanpa XP.
+- Total XP dari game mengetik dibatasi **500 XP sepanjang waktu**, agar rank tetap mencerminkan perkembangan belajar. Setelah batas ini tercapai, permainan hanya mencatat rekor pribadi.
 - XP game tercatat di riwayat XP sebagai "Game mengetik" dan ikut dihitung di total XP, rank, dan leaderboard rank.
 - XP game tidak dihitung sebagai materi selesai, challenge selesai, maupun "aktif belajar" untuk achievement konsistensi.
 - XP game tidak dihitung dalam jaminan bahwa rank Master dapat dicapai dari konten gratis (FR-05).
@@ -971,7 +977,7 @@ Nilai XP dan batas rank dikelola melalui konfigurasi sistem. Nilai awal yang dis
 | Bonus menyelesaikan seluruh modul dalam satu course | 50 |
 | Lulus Kuis Modul | 30 |
 | Menyelesaikan side quest yang tervalidasi | 75 |
-| Game mengetik (nilai terbaik per hari) | 0–10, maksimal 30 per minggu |
+| Game mengetik (nilai terbaik per hari) | 0–10, maksimal 30 per minggu dan 500 sepanjang waktu |
 
 XP hanya diberikan saat aktivitas tersebut diselesaikan pertama kali. Pengguna boleh mengulang lesson, kuis, atau side quest tanpa memperoleh XP lagi. Game mengetik mengikuti aturan XP harian dan mingguan di FR-04 B.
 
@@ -987,7 +993,7 @@ Menyelesaikan satu lesson tidak memberi XP sendiri. XP materi diberikan per modu
 | Kuis Modul | Lulus dengan skor minimal 70% | 30 | Terbuka setelah seluruh lesson modul selesai. Percobaan tidak dibatasi. |
 | Side quest Bug Hunt dan Locator Challenge | Lulus penilaian otomatis | 75 | Opsional. Percobaan tidak dibatasi. |
 | Side quest Test Case Writing | Semua poin wajib checklist tercentang | 0 | Opsional. Dinilai sendiri oleh pengguna sehingga tidak tervalidasi; tetap terhitung sebagai challenge selesai. |
-| Game mengetik | Permainan selesai atau waktu habis, dan lolos pemeriksaan anti-curang | 0–10 | Nilai terbaik per hari, maksimal 30 XP per minggu (FR-04 B). |
+| Game mengetik | Permainan selesai atau waktu habis, dan lolos pemeriksaan anti-curang | 0–10 | Nilai terbaik per hari, maksimal 30 XP per minggu dan 500 XP sepanjang waktu (FR-04 B). |
 
 Ketentuan perhitungan:
 - **Total XP** adalah jumlah seluruh XP yang pernah diperoleh. Setiap aktivitas hanya dapat memberi XP satu kali, termasuk bila jawaban dikirim berulang.
@@ -1007,20 +1013,21 @@ Ketentuan perhitungan:
 | Rank | Minimal XP | Gambaran pencapaian |
 |---|---|---|
 | Trainee | 0 | Baru mulai belajar |
-| Apprentice | 300 | Menyelesaikan roadmap Fundamental |
-| Practitioner | 900 | Menyelesaikan satu roadmap lengkap |
-| Specialist | 1.900 | Menyelesaikan sekitar dua roadmap |
-| Expert | 3.100 | Menyelesaikan sebagian besar jalur automation |
-| Master | 4.400 | Menyelesaikan hampir seluruh konten dan challenge |
+| Apprentice | 250 | Menyelesaikan roadmap Fundamental |
+| Practitioner | 750 | Menyelesaikan satu roadmap lengkap |
+| Specialist | 1.550 | Menyelesaikan sekitar dua roadmap |
+| Expert | 2.550 | Menyelesaikan sebagian besar jalur automation |
+| Master | 3.600 | Menyelesaikan hampir seluruh modul dan Kuis Modul |
 
-> **Wajib dihitung ulang (v2.70):** Kuis Modul menambah sekitar 77 × 30 XP, sehingga perkiraan total XP konten naik dari sekitar 5.300 menjadi sekitar 6.900 XP. Batas di tabel ini dihitung ulang dengan aturan yang sama (Master sekitar 84% dari total XP konten gratis) sebelum Kuis Modul dirilis untuk akun sungguhan. XP game mengetik tidak ikut dihitung. Lihat Bagian 12.
+> **Batas baru (v2.70):** tabel di atas berlaku bersamaan dengan rilis Kuis Modul untuk akun sungguhan. Sampai saat itu, aplikasi memakai batas v2.47 (Apprentice 300, Practitioner 900, Specialist 1.900, Expert 3.100, Master 4.400).
 
-Batas ini dihitung dari perkiraan total XP konten yang direncanakan (sekitar 5.300 XP dengan XP materi per modul: sekitar 77 modul, 25 bonus course, serta kuis dan challenge) dan wajib ditinjau ulang setiap kali jumlah konten atau pembagian course gratis dan premium berubah, agar rank Master tetap dapat dicapai hanya dari konten gratis. Master membutuhkan sekitar 84% dari total XP konten.
+Batas ini dihitung dari perkiraan total XP konten gratis yang direncanakan: sekitar 77 modul × (10 XP modul + 30 XP Kuis Modul) ditambah 25 bonus course × 50 XP, yaitu sekitar 4.330 XP. Side quest dan game mengetik tidak ikut dihitung. Master membutuhkan sekitar 83% dari total itu. Batas wajib ditinjau ulang setiap kali jumlah konten atau pembagian course gratis dan premium berubah, agar rank Master tetap dapat dicapai hanya dari konten gratis.
 
 Perubahan aturan XP untuk akun yang sudah ada:
 - Saat aturan XP berubah dari per lesson ke per modul (v2.47), XP akun lama disesuaikan lewat transaksi koreksi baru: koreksi negatif sebesar seluruh XP lesson lama, ditambah XP untuk setiap modul yang seluruh lesson-nya sudah selesai. Riwayat XP lama tidak diubah atau dihapus.
 - Penyesuaian dicatat di riwayat aktivitas sebagai "Penyesuaian aturan XP per modul" dan hanya terjadi sekali per akun.
 - Rank yang sudah dirayakan tidak dirayakan ulang. Bila total XP turun di bawah batas rank sebelumnya, rank mengikuti total XP yang baru.
+- Saat Kuis Modul diperkenalkan (v2.70), XP kuis per course yang sudah diperoleh akun tidak dikoreksi. Kuis lama dipindah menjadi Kuis Modul dengan id yang sama, sehingga akun yang sudah lulus tidak mendapat XP lagi.
 
 ### Halaman Rank & XP
 - Alamat `/rank`, dibuka dari kartu Rank & XP di dashboard dan dari tautan "Lihat tingkatan rank" di kartu posisi leaderboard.
@@ -1045,7 +1052,7 @@ Sistem menampilkan:
 
 ### XP dari materi premium
 - Course dan latihan premium memberikan XP dengan aturan yang sama seperti materi gratis.
-- **Batas XP setiap rank, termasuk Master, wajib dapat dicapai hanya dari materi dan latihan gratis.** Saat menghitung atau meninjau batas rank, gunakan total XP dari konten gratis sebagai acuan. XP game mengetik tidak termasuk dalam perhitungan ini.
+- **Batas XP setiap rank, termasuk Master, wajib dapat dicapai hanya dari materi dan latihan gratis.** Saat menghitung atau meninjau batas rank, gunakan total XP dari lesson (XP modul), Kuis Modul, dan bonus course gratis sebagai acuan. XP side quest dan game mengetik tidak termasuk dalam perhitungan ini; side quest adalah XP tambahan.
 - Konsekuensi yang disadari: pengguna Pro dan Premium memiliki lebih banyak sumber XP sehingga dapat naik rank lebih cepat. Hal ini diterima selama pengguna Basic tetap dapat mencapai rank tertinggi.
 
 ### Prinsip keadilan
@@ -1490,7 +1497,7 @@ Setiap avatar memiliki:
 
 ### Tema banner
 - Tema adalah ilustrasi latar untuk **Welcome Banner dashboard**, **banner sampul halaman fitur**, dan **banner halaman profil**.
-- Banner sampul halaman fitur tampil di bagian atas halaman Belajar, Roadmap, Playground, Leaderboard, eBook, dan Project. Isinya ikon fitur, judul halaman (heading utama), dan tombol ikon (i) dengan nama aksesibel "Tentang [judul]" di samping judul, di atas latar tema aktif, tanpa avatar. Deskripsi singkat fitur tidak tampil langsung; menekan tombol (i) membuka popup berisi judul dan deskripsi tersebut, yang ditutup dengan klik di luar popup atau tombol Escape. Semua keterangan fitur di halaman tersebut (mis. aturan XP latihan di Playground, cara peringkat dihitung di Leaderboard, dan ketersediaan project) berada di popup ini; halaman tidak menampilkan kotak atau paragraf keterangan terpisah. Struktur dan posisi teksnya sama di semua tema, dan teks tetap terbaca di mode terang maupun gelap.
+- Banner sampul halaman fitur tampil di bagian atas halaman Belajar, Roadmap, Playground, Leaderboard, eBook, dan Project. Isinya ikon fitur, judul halaman (heading utama), dan tombol ikon (i) dengan nama aksesibel "Tentang [judul]" di samping judul, di atas latar tema aktif, tanpa avatar. Deskripsi singkat fitur tidak tampil langsung; menekan tombol (i) membuka popup berisi judul dan deskripsi tersebut, yang ditutup dengan klik di luar popup atau tombol Escape. Semua keterangan fitur di halaman tersebut (mis. aturan nilai dan XP game mengetik di Playground, cara peringkat dihitung di Leaderboard, dan ketersediaan project) berada di popup ini; halaman tidak menampilkan kotak atau paragraf keterangan terpisah. Struktur dan posisi teksnya sama di semua tema, dan teks tetap terbaca di mode terang maupun gelap.
 - Blog tidak memakai banner sampul karena dapat dibuka publik tanpa login (FR-07); halaman Blog tetap mengikuti brand guideline.
 - Tema tidak mengubah warna website. Warna website tetap mengikuti brand guideline (Bagian 15), dengan pilihan mode terang atau gelap.
 - Setiap tema memiliki versi mode terang dan gelap, atau satu versi yang tetap terbaca di keduanya.
@@ -1694,7 +1701,7 @@ Memberikan pengakuan atas pencapaian belajar sebagai motivasi tambahan.
 - Achievement dihitung dari riwayat yang sudah tercatat (lesson selesai, percobaan latihan, dan riwayat XP), sehingga tidak bisa berbeda dari riwayat aslinya. Tanggal diperoleh adalah saat syarat pertama kali terpenuhi. Akun sungguhan membacanya lewat fungsi database `get_achievement_data`; profil publik pengguna lain mengikuti aturan profil publik (FR-13).
 - Achievement yang sudah diperoleh tidak hilang walau XP kemudian dikoreksi turun.
 - "Challenge" adalah side quest bug hunt, test case, dan locator; kuis tidak termasuk. "Kuis" adalah Kuis Modul. "Aktif belajar" berarti ada lesson selesai atau percobaan latihan pada hari itu; game mengetik tidak dihitung. Achievement khusus game mengetik dibahas terpisah (Bagian 12). Hari dan jam memakai WIB.
-- Target achievement course mengikuti jumlah lesson course tersebut. Achievement course dan roadmap baru bisa diraih setelah kontennya tersedia.
+- Target achievement course mengikuti jumlah modul course tersebut. Course dianggap selesai setelah seluruh modulnya selesai, termasuk Kuis Modul (FR-05). Achievement course dan roadmap baru bisa diraih setelah kontennya tersedia.
 
 ### Desain
 - Badge achievement memakai bentuk yang berbeda dari emblem rank (mis. heksagon), dan tidak memakai bentuk tameng bersayap, agar tidak tertukar dengan rank.
@@ -1709,27 +1716,27 @@ Memberikan pengakuan atas pencapaian belajar sebagai motivasi tambahan.
 | Belajar | Steady Learner | Menyelesaikan 25 materi | 25 |
 | Belajar | Rajin Belajar | Menyelesaikan 50 materi | 50 |
 | Belajar | Knowledge Keeper | Menyelesaikan 70 materi | 70 |
-| Belajar | Course Finisher | Menyelesaikan seluruh materi dalam satu course | — |
+| Belajar | Course Finisher | Menyelesaikan satu course (seluruh modul, termasuk Kuis Modul) | — |
 | Belajar | Course Collector | Menyelesaikan 3 course | 3 |
 | Belajar | Course Master | Menyelesaikan 5 course | 5 |
-| Belajar | QA Foundation | Menyelesaikan course QA Fundamental | jumlah lesson |
-| Belajar | Web & API Explorer | Menyelesaikan course Dasar Web & API | jumlah lesson |
-| Testing | Test Designer | Menyelesaikan course Test Design & Test Case | jumlah lesson |
-| Testing | Bug Reporter | Menyelesaikan course Bug Reporting | jumlah lesson |
+| Belajar | QA Foundation | Menyelesaikan course QA Fundamental | jumlah modul |
+| Belajar | Web & API Explorer | Menyelesaikan course Dasar Web & API | jumlah modul |
+| Testing | Test Designer | Menyelesaikan course Test Design & Test Case | jumlah modul |
+| Testing | Bug Reporter | Menyelesaikan course Bug Reporting | jumlah modul |
 | Testing | Bug Hunter | Lulus challenge bug hunt pertama | — |
 | Testing | Bug Slayer | Lulus semua challenge bug hunt | jumlah latihan |
 | Testing | Test Case Writer | Lulus challenge test case pertama | — |
 | Automation | Automation Starter | Menyelesaikan materi automation pertama (course Web Automation, Katalon, API Automation, Appium) | — |
 | Automation | Locator Pro | Lulus challenge locator pertama | — |
-| Automation | Playwright Graduate | Menyelesaikan course Playwright | jumlah lesson |
-| Automation | Git Ready | Menyelesaikan course Git & GitHub | jumlah lesson |
-| Automation | Code Ready | Menyelesaikan course JavaScript | jumlah lesson |
-| Automation | Type Safe | Menyelesaikan course TypeScript | jumlah lesson |
+| Automation | Playwright Graduate | Menyelesaikan course Playwright | jumlah modul |
+| Automation | Git Ready | Menyelesaikan course Git & GitHub | jumlah modul |
+| Automation | Code Ready | Menyelesaikan course JavaScript | jumlah modul |
+| Automation | Type Safe | Menyelesaikan course TypeScript | jumlah modul |
 | Challenge | Challenge Starter | Lulus challenge pertama | — |
 | Challenge | Challenge Runner | Lulus 5 challenge | 5 |
 | Challenge | Quiz Rookie | Lulus kuis pertama | — |
 | Challenge | Quiz Master | Mencapai skor minimal 90% di sebuah kuis | — |
-| Challenge | Quiz Collector | Lulus semua kuis | jumlah kuis |
+| Challenge | Quiz Collector | Lulus semua Kuis Modul | jumlah Kuis Modul |
 | Challenge | Perfect Score | Mencapai skor 100% di latihan apa pun | — |
 | Challenge | First Try | Lulus latihan pada percobaan pertama | — |
 | Challenge | Pantang Menyerah | Lulus latihan setelah gagal minimal 3 kali di latihan yang sama | — |
@@ -1997,7 +2004,7 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 - **Kesepakatan Creator:** untuk pengguna berperan Creator, Admin mencatat tanggal kesepakatan dan tautan atau keterangan dokumennya. Daftar pengguna dapat difilter "Creator tanpa kesepakatan".
 
 ### D. Moderasi
-- Daftar akun yang ditandai otomatis karena pola XP tidak wajar: lonjakan XP harian di atas batas atau penyelesaian lesson yang terlalu cepat. Batas ditetapkan di Bagian 12 dan ditampilkan di halaman Moderasi.
+- Daftar akun yang ditandai otomatis karena pola XP tidak wajar: lonjakan XP harian di atas batas, penyelesaian lesson yang terlalu cepat, atau hasil game mengetik yang tidak wajar (di atas 180 WPM, FR-04 B). Batas ditetapkan di Bagian 12 dan ditampilkan di halaman Moderasi.
 - Penandaan dibuat database saat XP atau lesson dicatat, paling banyak satu per akun, alasan, dan hari WIB. Status penandaan: Perlu ditinjau, Diabaikan, atau Ditangani; daftar dapat difilter menurut status dan alasan.
 - Tindakan: **Abaikan**, **Koreksi XP** (alasan wajib; dicatat sebagai transaksi XP koreksi, bukan mengubah riwayat), atau **Sembunyikan dari leaderboard** (alasan wajib). Akun yang disembunyikan dapat **ditampilkan kembali** dengan alasan wajib. Koreksi XP dan menyembunyikan akun menandai penandaan Ditangani.
 - Akun yang disembunyikan tidak tampil dan tidak dihitung di leaderboard, termasuk di tampilan pemilik akun; XP dan profil publiknya tidak berubah.
@@ -2027,7 +2034,7 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
   - Course tidak dapat dijadikan `available` di UAT dan Production jika belum `ready`.
   - Course `free` tidak dapat diubah menjadi `premium` setelah ada pengguna yang mempelajarinya.
   - Perubahan yang membuat total XP dari materi gratis kurang dari batas rank Master ditolak.
-- Indikator total XP dari materi gratis dibandingkan batas rank Master.
+- Indikator total XP dari materi gratis (XP modul, Kuis Modul, dan bonus course) dibandingkan batas rank Master. Side quest dan game mengetik tidak dihitung.
 - Daftar roadmap dan latihan (Kuis Modul dan side quest) beserta statusnya (Aktif atau Nonaktif). Mengaktifkan dan menonaktifkan memakai alasan wajib dan tercatat di Log Aktivitas Admin.
   - Roadmap nonaktif tampil "Segera hadir" di halaman Roadmap, halamannya tidak bisa dibuka, dan tidak diajak dari artikel maupun halaman course. Roadmap yang di repository belum aktif tidak bisa diaktifkan dari Panel Admin.
   - Latihan nonaktif disembunyikan dari halaman course dan modul, ajakan artikel, dan notifikasi "Latihan baru tersedia"; halamannya tidak bisa dibuka dan jawabannya tidak dinilai. XP dan riwayat yang sudah didapat tetap.
@@ -2056,7 +2063,7 @@ Menyediakan alat bagi Admin untuk mengelola konten, pengguna, transaksi, katalog
 - Pengguna baru, pengguna aktif 7 dan 30 hari, penjualan per paket dan produk, course yang paling banyak dimulai dan diselesaikan, serta konten terbit.
 - Filter rentang tanggal dan ekspor CSV. Tanpa rentang, angka dihitung sepanjang waktu dan ditulis "sepanjang waktu".
 - Pengguna aktif: akun yang login atau belajar (lesson, kuis, latihan, atau XP) dalam 7 atau 30 hari terakhir, selalu dihitung dari saat ini dan tidak mengikuti rentang tanggal.
-- Course dimulai: akun yang menyelesaikan lesson pertamanya di course itu dalam rentang. Course diselesaikan: akun yang menyelesaikan semua lesson course itu dalam rentang.
+- Course dimulai: akun yang menyelesaikan lesson pertamanya di course itu dalam rentang. Course diselesaikan: akun yang menyelesaikan seluruh modul course itu (termasuk Kuis Modul, FR-05) dalam rentang.
 - Konten terbit: konten yang diterbitkan Admin dalam rentang, termasuk revisi yang terbit.
 - Untuk akun sungguhan, penjualan menampilkan keterangan sampai pembayaran tersambung (Fase 5); tidak ada angka contoh, dan CSV tidak memuat baris penjualan.
 
@@ -2076,7 +2083,7 @@ Menutup situs sementara untuk perbaikan tanpa membuat pengguna kehilangan pekerj
 | Tahap | Halaman login | Pengguna yang sedang login |
 |---|---|---|
 | Terjadwal | Banner berisi jadwal maintenance | Pengumuman grup Akun dan sistem terkirim otomatis saat maintenance dijadwalkan, dan banner jadwal tampil di atas halaman |
-| Persiapan | Login masih dapat dilakukan, dengan banner hitung mundur | Banner hitung mundur di semua halaman. Kuis dan latihan baru tidak dapat dimulai; yang sedang dikerjakan boleh diselesaikan. Satu menit sebelum Aktif, tampil peringatan yang lebih menonjol dan jawaban serta draf disimpan otomatis |
+| Persiapan | Login masih dapat dilakukan, dengan banner hitung mundur | Banner hitung mundur di semua halaman. Kuis, latihan, dan game mengetik baru tidak dapat dimulai; yang sedang dikerjakan boleh diselesaikan. Satu menit sebelum Aktif, tampil peringatan yang lebih menonjol dan jawaban serta draf disimpan otomatis |
 | Aktif | Banner maintenance tampil otomatis. Hanya Admin yang dapat login; peran lain ditolak dengan pesan maintenance | Pengguna selain Admin diarahkan ke halaman maintenance |
 | Selesai | Banner hilang | Ajakan melanjutkan pekerjaan yang tertunda, mis. "Lanjutkan kuis" |
 
@@ -2103,6 +2110,7 @@ Menutup situs sementara untuk perbaikan tanpa membuat pengguna kehilangan pekerj
 - Setelah maintenance selesai, pengguna melanjutkan dari soal terakhir, tidak mengulang dari awal.
 - Halaman maintenance menyebut pekerjaan yang tersimpan, mis. "Jawabanmu sampai soal 7 tersimpan."
 - Draf Creator disimpan otomatis sebelum maintenance Aktif; perubahan yang belum terkirim dikirim setelah situs kembali.
+- Permainan game mengetik yang terpotong maintenance tidak memberi XP dan tidak dicatat sebagai rekor.
 
 **Penerapan**
 - Akun sungguhan dan tamu: jadwal di database. Waktu pada isian Admin memakai WIB. Tahap berjalan mengikuti waktu sungguhan, tanpa tombol simulasi.
@@ -2225,6 +2233,7 @@ Notifikasi akun sungguhan dibuat dari aktivitasnya di database, sehingga sama di
 
 - Notifikasi akun sungguhan dibuat ulang dari tabel yang sudah ada (riwayat XP, membership, peran, profil, riwayat status konten, dan pengumuman Admin), tanpa tabel notifikasi. Status dibaca dan preferensi notifikasi tersimpan di akun (database); akun demo menyimpannya per browser.
 - Tanggal rilis course dan latihan diisi di data katalog saat konten dibuka (`releasedAt`, format YYYY-MM-DD). Konten awal tidak perlu diisi.
+- Notifikasi "Course selesai" dikirim saat course selesai menurut FR-05: seluruh modul selesai, termasuk Kuis Modul.
 
 Notifikasi mengikuti mode aktif (FR-15): di mode peran hanya tampil notifikasi Khusus role serta Akun dan sistem; kelompok lain tampil di Mode Belajar.
 
@@ -2683,7 +2692,7 @@ Diukur untuk 1 juta pengguna terdaftar, dengan perkiraan beban di `docs/DATABASE
 26. Konten dari Creator tanpa kesepakatan tertulis tercatat tidak dapat diterbitkan.
 27. Koreksi XP dan hak akses dilakukan dengan catatan baru, bukan mengubah riwayat.
 28. Modul selesai hanya bila seluruh lesson selesai dan Kuis Modul lulus; side quest tidak wajib.
-29. XP game mengetik dibatasi 30 per minggu dan tidak dihitung dalam jaminan rank Master dari konten gratis.
+29. XP game mengetik dibatasi 30 per minggu dan 500 sepanjang waktu. XP game dan side quest tidak dihitung dalam jaminan rank Master dari konten gratis.
 
 ---
 
@@ -2813,7 +2822,7 @@ Pengembangan harus dilakukan secara bertahap agar perubahan tidak merusak fitur 
 - Setiap modul diakhiri Kuis Modul yang terbuka setelah seluruh lesson modul selesai.
 - Modul tidak ditandai selesai sebelum Kuis Modul lulus; side quest tidak menghalangi penyelesaian.
 - Game mengetik menghitung nilai 0–10 dari ketikan pertama, termasuk huruf terlewat dan teks yang belum selesai saat waktu habis.
-- XP game hanya dari nilai terbaik harian dan tidak melebihi 30 XP per minggu.
+- XP game hanya dari nilai terbaik harian dan tidak melebihi 30 XP per minggu maupun 500 XP sepanjang waktu.
 - Paste diblokir dan hasil yang tidak wajar tidak memberikan XP.
 - Pengguna dapat memulai latihan.
 - Jawaban pilihan ganda dapat divalidasi.
@@ -2886,7 +2895,8 @@ Hal berikut harus diputuskan sebelum implementasi fitur terkait mencapai tahap p
 
 ## Gamification
 - Penyesuaian nilai XP dan batas rank setelah konten bertambah.
-- **Wajib sebelum Kuis Modul dirilis untuk akun sungguhan:** batas XP rank baru setelah Kuis Modul ditambahkan (FR-05), dan perlakuan XP kuis per course lama milik akun yang sudah ada (tetap, atau disesuaikan lewat transaksi koreksi seperti v2.47).
+- **Sudah diputuskan:** batas XP rank baru setelah Kuis Modul (FR-05): Apprentice 250, Practitioner 750, Specialist 1.550, Expert 2.550, Master 3.600, dihitung dari lesson, Kuis Modul, dan bonus course gratis (sekitar 4.330 XP). Berlaku bersamaan dengan rilis Kuis Modul untuk akun sungguhan.
+- **Sudah diputuskan:** XP kuis per course lama milik akun yang sudah ada tidak dikoreksi; kuis lama menjadi Kuis Modul dengan id yang sama (FR-05).
 - Achievement khusus game mengetik.
 - Tab leaderboard game mengetik, bila game sudah ramai (saat ini tidak ada).
 - Penyesuaian panjang teks, batas waktu, dan batas 180 WPM game mengetik setelah ada data pemakaian.
