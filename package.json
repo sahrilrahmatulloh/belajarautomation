@@ -22,6 +22,7 @@
     "check:content:release": "node scripts/check-content.mjs --strict",
     "check:blog": "node scripts/check-blog.mjs",
     "check:lessons": "node scripts/check-lessons.mjs",
+    "import:lessons": "npm run check:lessons && node scripts/import-lessons.mjs",
     "check:youtube": "node scripts/check-youtube-links.mjs",
     "optimize:covers": "node scripts/optimize-covers.mjs",
     "optimize:images": "node scripts/optimize-images.mjs",

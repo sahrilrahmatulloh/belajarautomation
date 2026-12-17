@@ -326,6 +326,9 @@ export const DASAR_WEB_API = {
 // Lesson yang belum punya isi ("Materi sedang ditulis").
 export const UNWRITTEN_LESSON = { courseSlug: "playwright", lessonSlug: "apa-itu-playwright" } as const;
 
+// Lesson yang isinya hanya ada di database tiruan (tabel lesson_contents), tanpa file repo.
+export const DATABASE_LESSON = { courseSlug: "playwright", lessonSlug: "installation-setup", heading: "Isi dari database", author: "Rina Penulis" } as const;
+
 export const LESSON_CONTENT = {
   courseSlug: "dasar-web-api",
   courseTitle: "Dasar Web & API untuk QA",
