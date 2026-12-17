@@ -115,7 +115,7 @@ export default function ProfilePage() {
             ringkasan: summary,
             aktivitas: <ProfileActivity />,
             pencapaian: achievements ? (
-              <ProfileAchievements states={achievements} />
+              <ProfileAchievements states={achievements} showMeowType />
             ) : (
               <p role="status" className="py-10 text-center text-sm text-muted-foreground">Memuat achievement...</p>
             ),

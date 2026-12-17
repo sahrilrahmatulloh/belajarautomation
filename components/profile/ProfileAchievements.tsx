@@ -10,6 +10,7 @@ import { useUrlFilters } from "@/lib/useUrlFilters";
 import { AchievementCategory } from "@/types/Achievement";
 
 import AchievementBadge from "./AchievementBadge";
+import MeowTypeRecords from "./MeowTypeRecords";
 
 // Tab Pencapaian (PRD FR-14). Achievement tidak memberikan XP.
 const FILTER_KEYS = ["kategori"] as const;
@@ -97,7 +98,8 @@ function AchievementSection({
   );
 }
 
-export default function ProfileAchievements({ states }: { states: AchievementState[] }) {
+// showMeowType: hanya di profil sendiri, karena rekor MeowType dibaca dari akun yang sedang login.
+export default function ProfileAchievements({ states, showMeowType = false }: { states: AchievementState[]; showMeowType?: boolean }) {
   const { values, setFilters } = useUrlFilters(FILTER_KEYS);
   // Tab ini hanya dirender di browser, jadi tanggalnya mengikuti zona waktu pengguna.
   const [today] = useState(() => new Date());
@@ -138,6 +140,8 @@ export default function ProfileAchievements({ states }: { states: AchievementSta
       <AchievementSection title="Diperoleh" states={earned} today={today} />
       <AchievementSection title="Dalam progres" states={inProgress} today={today} />
       <AchievementSection title="Belum diperoleh" states={locked} today={today} />
+
+      {showMeowType && <MeowTypeRecords />}
     </div>
   );
 }

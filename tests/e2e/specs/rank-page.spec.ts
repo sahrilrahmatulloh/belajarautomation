@@ -44,7 +44,8 @@ test.describe("Halaman Rank & XP", () => {
     await expect(rank.tiers.last()).toContainText("Master");
     await expect(rank.currentTier).toContainText(USER_RANK);
     await expect(rank.currentTier).toHaveAttribute("aria-current", "step");
-    await expect(rank.xpRewards.getByRole("listitem")).toHaveCount(4);
+    // 4 aktivitas belajar dan MeowType (PRD FR-04 B, FR-05).
+    await expect(rank.xpRewards.getByRole("listitem")).toHaveCount(5);
     await expect(rank.xpRewards).toContainText("Menyelesaikan seluruh lesson dalam satu modul");
   });
 

@@ -18,7 +18,7 @@ const STATIC_ROUTES = new Set([
   "/meowbank",
   "/membership",
   "/notifications",
-  "/playground",
+  "/meowtype",
   "/profile",
   "/projects",
   "/rank",

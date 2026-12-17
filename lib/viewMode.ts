@@ -99,7 +99,7 @@ const LEARNER_PATHS = [
   "/learn",
   "/meowbank",
   "/membership",
-  "/playground",
+  "/meowtype",
   "/projects",
   "/rank",
   "/roadmap",

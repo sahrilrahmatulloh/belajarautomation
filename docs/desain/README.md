@@ -10,6 +10,7 @@ Menambah mockup: simpan PNG di folder ini dengan nama fiturnya, lalu jalankan `n
 |---|---|---|---|---|
 | `creator-mode.webp` | Mode Creator: Konten Saya, Buat Artikel, Catatan Revisi, Sisipkan Video YouTube, Upload Gambar | FR-15, FR-02 bagian G | perlu diisi pemilik | Lihat di bawah |
 | `profil.webp` | Profil Pengguna: banner dengan tombol aksi, tab Ringkasan | FR-13 | 2026-11-12 | Lihat di bawah |
+| `playground.webp` | MeowType: layar pilihan, bermain, dan hasil (gelap, terang, mobile) | FR-04 B | 2026-12-17 | Lihat di bawah |
 
 ## Perbedaan `profil.webp`
 
@@ -22,6 +23,17 @@ Menambah mockup: simpan PNG di folder ini dengan nama fiturnya, lalu jalankan `n
 - Kucing 3D di sisi kanan banner pada mockup tidak diterapkan. Konsepnya sedang dirancang ulang, dan banner hanya menampilkan avatar aktif (PRD v2.45, FR-12).
 - Ringkasan pada mockup memuat kartu statistik; sejak PRD v2.46 Ringkasan profil sendiri hanya berisi empat kartu berukuran sama (Progres XP, Achievement, Progress Rank, Aktivitas Terbaru) (FR-13).
 - Di layar kecil tombol aksi banner diringkas ke dalam tombol menu (PRD v2.46, FR-13); mockup hanya menampilkan desktop.
+
+## Perbedaan `playground.webp`
+
+- Teks "Playground" pada mockup dibaca sebagai "MeowType" (PRD v2.72, FR-04 B). Ikon banner dan menu sidebar memakai ikon keyboard.
+- Nomor baris kode berurutan satu kali per baris. Mockup menampilkan nomor ganda ("2" lalu "3" dua kali), yang tidak diikuti.
+- Lingkaran waktu berwarna biru sampai 10 detik terakhir, lalu merah (FR-04 B). Di mockup lingkaran sudah merah pada 0:50. Alert "Sisa waktu 1 menit" tampil sebagai alert aplikasi di atas layar.
+- Maskot di layar hasil adalah kucing putih yang senang tanpa mahkota atau elemen yang menyerupai identitas rank (FR-04 B). Mahkota pada mockup tidak diikuti.
+- Ikon keranjang di header memakai ikon yang sudah ada di aplikasi; ikon keranjang di mockup tidak konsisten antarlayar.
+- Kotak keterangan "Ketik setepat mungkin..." di bawah layar pilihan dipindah ke popup (i) banner, karena keterangan fitur hanya ada di popup (PRD Bagian 15, banner sampul). Layar bermain tetap menampilkan "Tempel (paste) dinonaktifkan." sesuai FR-04 B.
+- Langkah bernomor "1 Mode · 2 Bahasa · 3 Tingkat" pada mockup kecil diganti judul bagian "Pilih Mode", "Pilih Bahasa", dan "Pilih Tingkat Kesulitan" seperti mockup desktop.
+- Tamu melihat ajakan "Masuk untuk menyimpan hasil dan mendapat XP" sebagai ganti kartu XP minggu ini dan rekor pribadi (FR-04 B); mockup hanya menampilkan akun yang sudah login.
 
 ## Perbedaan `creator-mode.webp`
 

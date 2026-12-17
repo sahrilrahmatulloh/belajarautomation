@@ -313,3 +313,20 @@ html[data-splash="seen"] .splash-screen {
     opacity: 0.6;
   }
 }
+
+/* Kursor MeowType berkedip; berhenti (tetap tampil) saat "kurangi gerakan" aktif. */
+.meowtype-caret {
+  animation: meowtype-caret 1s steps(1) infinite;
+}
+
+@keyframes meowtype-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meowtype-caret {
+    animation: none;
+  }
+}

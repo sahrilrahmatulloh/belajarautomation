@@ -6,7 +6,7 @@ import {
   FilePlus2,
   Files,
   FileText,
-  FlaskConical,
+  Keyboard,
   FolderKanban,
   History,
   Inbox,
@@ -53,7 +53,8 @@ export const NAVIGATION: Record<UserRole, NavItem[]> = {
     { label: "Dashboard", href: "/", icon: LayoutDashboard },
     { label: "Belajar", href: "/learn", icon: BookOpen },
     { label: "Roadmap", href: "/roadmap", icon: Map },
-    { label: "Playground", href: "/playground", icon: FlaskConical },
+    // Game mengetik kode (PRD FR-04 B); /playground dialihkan ke sini.
+    { label: "MeowType", href: "/meowtype", icon: Keyboard },
     // Ikon memakai logo MeowBank (PRD FR-17).
     { label: "MeowBank (demo)", href: "/meowbank", icon: MeowBankIcon },
     { label: "Leaderboard", href: "/leaderboard", icon: Trophy },

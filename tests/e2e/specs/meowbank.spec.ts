@@ -4,7 +4,7 @@ import { Locator } from "@playwright/test";
 import { expect, test } from "../fixtures/auth";
 import { MeowBankPage } from "../pages/MeowBankPage";
 
-// MeowBank (demo), PRD FR-17: menu di bawah Playground dengan logo MeowBank sebagai ikon, dan
+// MeowBank (demo), PRD FR-17: menu di bawah MeowType dengan logo MeowBank sebagai ikon, dan
 // halaman informasi beraksen oranye tua (terang) dan oranye cerah (gelap).
 
 test.use({ role: "user" });
@@ -26,15 +26,15 @@ async function rgbOf(locator: Locator, property: "color" | "backgroundColor") {
 const isOrange = ({ r, g, b }: { r: number; g: number; b: number }) => r > g && g > b && r - b > 100;
 
 test.describe("MeowBank (demo)", () => {
-  test("menu MeowBank tepat di bawah Playground, berikon logo MeowBank, dan membuka halaman informasi", async ({ page, isMobile }) => {
+  test("menu MeowBank tepat di bawah MeowType, berikon logo MeowBank, dan membuka halaman informasi", async ({ page, isMobile }) => {
     const meowbank = new MeowBankPage(page);
-    await page.goto("/playground");
+    await page.goto("/meowtype");
     if (isMobile) await page.getByRole("button", { name: "Buka atau tutup sidebar" }).click();
 
     const menu = page.getByRole("navigation", { name: "Menu User" });
     await expect(meowbank.menuLink).toBeVisible();
     const labels = await menu.getByRole("link").allInnerTexts();
-    const index = labels.findIndex((label) => label.includes("Playground"));
+    const index = labels.findIndex((label) => label.includes("MeowType"));
     expect(labels[index + 1]).toContain("MeowBank (demo)");
     await expect(meowbank.menuLink.locator('img[src*="meowbank-icon"]')).toBeVisible();
 
