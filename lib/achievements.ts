@@ -43,12 +43,16 @@ export function getAchievementStates(): AchievementState[] {
 
 export interface AchievementData {
   lessons: { courseSlug: string; lessonSlug: string; completedAt: string }[];
+  // Modul selesai (PRD FR-05 v2.70); course selesai setelah seluruh modulnya selesai.
+  modules: { courseSlug: string; moduleKey: string; completedAt: string }[];
   attempts: { slug: string; type: ChallengeType; score: number; passed: boolean; at: string }[];
   xp: { xp: number; at: string }[];
 }
 
 export interface AchievementDbData {
   lessons?: { course_slug: string; lesson_slug: string; completed_at: string }[] | null;
+  // module: "<course>/modul-<id>".
+  modules?: { module: string; completed_at: string }[] | null;
   attempts?: { challenge_slug: string; challenge_type: ChallengeType; score: number; passed: boolean; created_at: string }[] | null;
   xp?: { xp: number; created_at: string }[] | null;
 }
@@ -56,6 +60,10 @@ export interface AchievementDbData {
 export function fromDbData(row: AchievementDbData | null | undefined): AchievementData {
   return {
     lessons: (row?.lessons ?? []).map((item) => ({ courseSlug: item.course_slug, lessonSlug: item.lesson_slug, completedAt: item.completed_at })),
+    modules: (row?.modules ?? []).map((item) => {
+      const [courseSlug, moduleKey] = item.module.split("/");
+      return { courseSlug, moduleKey, completedAt: item.completed_at };
+    }),
     attempts: (row?.attempts ?? []).map((item) => ({
       slug: item.challenge_slug,
       type: item.challenge_type,
@@ -90,9 +98,8 @@ const AUTOMATION_COURSES = new Set(
   )
 );
 
-const COURSE_LESSONS = new Map(
-  COURSE_DETAILS.map((detail) => [detail.courseSlug, detail.modules.flatMap((module) => module.lessons.map((lesson) => lesson.slug))])
-);
+// Kunci modul per course (modul-<id>, sama dengan lib/xpRules.ts).
+const COURSE_MODULES = new Map(COURSE_DETAILS.map((detail) => [detail.courseSlug, detail.modules.map((module) => `modul-${module.id}`)]));
 
 // Waktu ke-n (1-based) dari daftar waktu, atau undefined.
 function nth(times: string[], n: number) {
@@ -108,20 +115,26 @@ export function computeAchievements(data: AchievementData): ComputedAchievement[
   const lessons = [...data.lessons].sort((a, b) => byTime(a.completedAt, b.completedAt));
   const attempts = [...data.attempts].sort((a, b) => byTime(a.at, b.at));
 
-  // Lesson selesai per course dan waktu course tuntas.
+  // Lesson selesai, lalu modul selesai per course dan waktu course tuntas (seluruh modul selesai,
+  // termasuk Kuis Modul; PRD FR-05 v2.70).
   const lessonDone = new Map<string, string>();
   for (const lesson of lessons) {
     const key = `${lesson.courseSlug}/${lesson.lessonSlug}`;
     if (!lessonDone.has(key)) lessonDone.set(key, lesson.completedAt);
   }
   const lessonTimes = [...lessonDone.values()];
-  const courseProgress = (slug: string) => (COURSE_LESSONS.get(slug) ?? []).filter((lesson) => lessonDone.has(`${slug}/${lesson}`)).length;
+  const moduleDone = new Map<string, string>();
+  for (const item of [...data.modules].sort((a, b) => byTime(a.completedAt, b.completedAt))) {
+    const key = `${item.courseSlug}/${item.moduleKey}`;
+    if (!moduleDone.has(key)) moduleDone.set(key, item.completedAt);
+  }
+  const courseProgress = (slug: string) => (COURSE_MODULES.get(slug) ?? []).filter((key) => moduleDone.has(`${slug}/${key}`)).length;
   const courseCompletedAt = (slug: string) => {
-    const slugs = COURSE_LESSONS.get(slug) ?? [];
-    if (slugs.length === 0) return undefined;
-    return latest(slugs.map((lesson) => lessonDone.get(`${slug}/${lesson}`)));
+    const keys = COURSE_MODULES.get(slug) ?? [];
+    if (keys.length === 0) return undefined;
+    return latest(keys.map((key) => moduleDone.get(`${slug}/${key}`)));
   };
-  const completedCourses = [...COURSE_LESSONS.keys()].flatMap((slug) => {
+  const completedCourses = [...COURSE_MODULES.keys()].flatMap((slug) => {
     const at = courseCompletedAt(slug);
     return at ? [at] : [];
   });
@@ -148,6 +161,7 @@ export function computeAchievements(data: AchievementData): ComputedAchievement[
   const allOf = (slugs: string[]) => latest(slugs.map((slug) => firstPass.get(slug)?.at));
   const slugsOf = (type?: ChallengeType) => CHALLENGES.filter((challenge) => !type || challenge.type === type).map((challenge) => challenge.slug);
   const passedCount = (slugs: string[]) => slugs.filter((slug) => firstPass.has(slug)).length;
+  const sideQuests = CHALLENGES.filter((challenge) => challenge.type !== "quiz").map((challenge) => challenge.slug);
 
   const comeback = [...firstPass.entries()]
     .filter(([slug]) => (failsBeforePass.get(slug) ?? 0) >= 3)
@@ -259,7 +273,7 @@ export function computeAchievements(data: AchievementData): ComputedAchievement[
     "first-try": { at: nth(firstAttemptPassed, 1) },
     "pantang-menyerah": { at: nth(comeback, 1) },
     "all-rounder": { at: latest(allTypes.map((type) => typeFirst.get(type))), progress: typeFirst.size },
-    "playground-champion": { at: allOf(slugsOf()), progress: passedCount(slugsOf()) },
+    "playground-champion": { at: allOf(sideQuests), progress: passedCount(sideQuests) },
     "on-fire": { at: streakReached.get(3), progress: bestStreak },
     "consistent-learner": { at: streakReached.get(7), progress: bestStreak },
     unstoppable: { at: streakReached.get(30), progress: bestStreak },

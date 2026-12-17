@@ -103,7 +103,7 @@ test.describe("Admin: Katalog Belajar akun sungguhan", () => {
 
     await page.getByRole("button", { name: "Nonaktifkan Kuis Git & GitHub", exact: true }).click();
     let dialog = page.getByRole("dialog", { name: "Nonaktifkan Kuis Git & GitHub?" });
-    await expect(dialog).toContainText("Latihan disembunyikan dari Playground");
+    await expect(dialog).toContainText("Latihan disembunyikan dari modul course-nya");
     await expect(dialog.getByRole("button", { name: "Nonaktifkan" })).toBeDisabled();
     await dialog.getByRole("button", { name: "Batal" }).click();
 

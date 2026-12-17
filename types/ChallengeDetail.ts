@@ -1,4 +1,4 @@
-import { XpOutcome } from "./Xp";
+import { ModuleOutcome, XpOutcome } from "./Xp";
 
 import { PracticePageId } from "@/data/practicePages";
 
@@ -90,6 +90,8 @@ export interface ChallengeScore {
 }
 
 export interface QuizResult extends ChallengeScore {
+  // Hanya akun Supabase: modul yang dituntaskan oleh kelulusan Kuis Modul ini (PRD FR-05 v2.70).
+  module?: ModuleOutcome | null;
   correctCount: number;
   passingScore: number;
   review: {

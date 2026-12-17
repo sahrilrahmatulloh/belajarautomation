@@ -89,7 +89,6 @@ export default function LessonPage({
         courseSlug={course.slug}
         courseTitle={course.title}
         lessonSlug={lesson.slug}
-        total={total}
         previous={previous ? { slug: previous.slug, title: previous.title } : null}
         next={next ? { slug: next.slug, title: next.title } : null}
         hasContent={lessonContent !== null}

@@ -1,11 +1,10 @@
 "use server";
 
-import { XP_PER_COURSE_COMPLETION, XP_PER_MODULE } from "@/data/xp";
 import { loadCatalog } from "@/lib/catalogServer";
 import { getLessonPageData } from "@/lib/courseLessons";
 import { showsDraftLearning } from "@/lib/env";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
-import { getAuthenticatedUserId } from "@/lib/xp/record";
+import { getAuthenticatedUserId, moduleCompletionArgs } from "@/lib/xp/record";
 import { getLessonModule } from "@/lib/xpRules";
 import { LessonCompletionResult } from "@/types/Xp";
 
@@ -17,9 +16,9 @@ interface LessonRecordRow {
   lessons_completed: number;
 }
 
-// Menandai lesson selesai untuk akun Supabase (PRD FR-05 v2.47): +XP modul saat seluruh lesson
-// modulnya selesai, dan bonus course saat seluruh lesson course selesai. Lesson dan modul
-// divalidasi dari katalog di server.
+// Menandai lesson selesai untuk akun Supabase (PRD FR-05 v2.70): +XP modul saat seluruh lesson
+// modulnya selesai dan Kuis Modul (bila ada) lulus, dan bonus course saat seluruh modul course
+// selesai. Lesson, modul, dan Kuis Modul aktif divalidasi dari katalog di server.
 export async function completeLessonAction(courseSlug: string, lessonSlug: string): Promise<LessonCompletionResult> {
   // Status draf dan premium dari katalog di database (PRD FR-16 G).
   await loadCatalog();
@@ -40,13 +39,8 @@ export async function completeLessonAction(courseSlug: string, lessonSlug: strin
 
   const { data: row, error } = await admin.rpc("record_lesson_completion", {
     p_user: userId,
-    p_course: courseSlug,
     p_lesson: lessonSlug,
-    p_module: lessonModule.key,
-    p_module_lessons: lessonModule.lessonSlugs,
-    p_course_lesson_count: data.total,
-    p_module_xp: XP_PER_MODULE,
-    p_course_xp: XP_PER_COURSE_COMPLETION,
+    ...moduleCompletionArgs(courseSlug, lessonModule),
   });
   if (error || !row) return { ok: false, message: "Progres belum tersimpan. Coba lagi beberapa saat lagi." };
 

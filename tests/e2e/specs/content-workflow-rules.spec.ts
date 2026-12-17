@@ -410,7 +410,9 @@ test.describe("Aturan Katalog Belajar", () => {
   test("Tersedia ditolak selama konten belum Siap", async () => {
     await expectRule(repo.updateCourseCatalog(ADMIN, "cypress", { ...FREE_READY, availability: "available" }, REASON), /belum Siap/);
 
-    expect(await repo.updateCourseCatalog(ADMIN, "cypress", { ...FREE_READY, availability: "available", contentStatus: "ready" }, REASON)).toMatchObject({ availability: "available" });
+    // Siap sambil tetap Segera Hadir diizinkan; Tersedia + Siap menunggu Kuis Modul di setiap modul (PRD FR-04 A v2.70).
+    expect(await repo.updateCourseCatalog(ADMIN, "cypress", { ...FREE_READY, contentStatus: "ready" }, REASON)).toMatchObject({ contentStatus: "ready" });
+    await expectRule(repo.updateCourseCatalog(ADMIN, "cypress", { ...FREE_READY, availability: "available", contentStatus: "ready" }, REASON), /Kuis Modul aktif/);
   });
 
   test("gratis ke premium ditolak bila fondasi, sudah dipelajari, atau XP gratis kurang", async () => {
@@ -432,10 +434,22 @@ test.describe("Aturan Katalog Belajar", () => {
     expect(COURSES.find((course) => course.slug === "cypress")?.contentStatus).toBe("draft");
   });
 
-  test("XP gratis dihitung dari modul course dan latihan", () => {
-    expect(freeXpTotal({})).toBe(2560);
+  test("XP gratis dihitung dari modul, Kuis Modul, dan bonus course, tanpa side quest", () => {
+    expect(freeXpTotal({})).toBe(2110);
     // Cypress: 3 modul × 10 XP + bonus course 50 (PRD FR-05 v2.47).
-    expect(freeXpTotal({ cypress: { access: "premium" } })).toBe(2560 - 80);
+    expect(freeXpTotal({ cypress: { access: "premium" } })).toBe(2110 - 80);
+    // Playwright: 3 modul, bonus course, dan Kuis Modul 30; dua side quest locator tidak dihitung (PRD FR-05 v2.70).
+    expect(freeXpTotal({ playwright: { access: "premium" } })).toBe(2110 - (30 + 50 + 30));
+    // Kuis Modul yang dinonaktifkan tidak dihitung.
+    expect(freeXpTotal({}, new Set(["kuis-playwright"]))).toBe(2110 - 30);
+    expect(freeXpTotal({}, new Set(["playwright-locator"]))).toBe(2110);
+  });
+
+  test("course Tersedia tidak bisa Siap selama ada modul tanpa Kuis Modul", async () => {
+    await expectRule(
+      repo.updateCourseCatalog(ADMIN, "selenium", { availability: "available", contentStatus: "ready", access: "free" }, REASON),
+      /4 modul belum punya Kuis Modul aktif/
+    );
   });
 });
 

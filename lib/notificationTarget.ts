@@ -28,7 +28,8 @@ const STATIC_ROUTES = new Set([
 ]);
 
 // Halaman detail yang isinya bergantung pada data.
-// Latihan yang dinonaktifkan Admin tidak lagi menjadi tujuan yang tersedia (PRD FR-16 G).
+// Latihan yang dinonaktifkan Admin tidak lagi menjadi tujuan yang tersedia (PRD FR-16 G). Alamat lama
+// /playground/<id> tetap tersedia karena dialihkan ke halaman latihan di course.
 const DETAIL_ROUTES: Record<string, () => { slug: string }[]> = {
   learn: () => COURSES,
   playground: getChallenges,
@@ -43,6 +44,10 @@ export function isAvailableHref(href: string) {
   if (STATIC_ROUTES.has(path) || ROLE_ROUTE.test(path)) return true;
 
   const [, section, slug, ...rest] = path.split("/");
+  // Latihan di dalam course (PRD FR-04 A v2.70).
+  if (section === "learn" && rest.length === 2 && rest[0] === "latihan") {
+    return getChallenges().some((item) => item.courseSlug === slug && item.slug === rest[1]);
+  }
   return rest.length === 0 && Boolean(DETAIL_ROUTES[section]?.().some((item) => item.slug === slug));
 }
 

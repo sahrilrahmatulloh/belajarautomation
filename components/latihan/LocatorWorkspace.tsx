@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 
-import { submitLocator } from "@/app/playground/[slug]/actions";
+import { submitLocator } from "@/app/learn/[slug]/latihan/[id]/actions";
 import PendingSubmitNotice from "@/components/maintenance/PendingSubmitNotice";
 import { useProtectedSubmit } from "@/components/maintenance/useProtectedSubmit";
 import PracticePage from "@/components/practice/PracticePage";
@@ -33,7 +33,7 @@ const OUTCOME_MESSAGES: Record<LocatorResult["outcome"], (count: number) => stri
 
 const MATCH_ATTRIBUTE = "data-practice-match";
 
-export default function LocatorWorkspace({ slug, data }: { slug: string; data: LocatorData }) {
+export default function LocatorWorkspace({ slug, data, backHref }: { slug: string; data: LocatorData; backHref: string }) {
   const recordAttempt = useRecordChallengeAttempt();
   const rootRef = useRef<HTMLDivElement>(null);
   const draft = useChallengeDraft(slug, { selectorType: data.selectorTypes[0], selector: "" }, (state) => `selector "${state.selector}" tertulis`);
@@ -115,6 +115,7 @@ export default function LocatorWorkspace({ slug, data }: { slug: string; data: L
       {!outcome && <ChallengeTimer remaining={timer.remaining} limitMinutes={timer.limitMinutes} isPaused={timer.isPaused} />}
       {outcome && (
         <ResultSummary
+          backHref={backHref}
           result={outcome.result}
           xp={outcome.xp}
           detail={`${outcome.timedOut ? "Waktu habis, selector dikirim otomatis. " : ""}${OUTCOME_MESSAGES[outcome.result.outcome](outcome.result.matchCount)}`}

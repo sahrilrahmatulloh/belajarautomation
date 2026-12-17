@@ -15,6 +15,7 @@ import { courseCatalogState, freeXpTotal, MASTER_XP } from "@/lib/content/catalo
 import { matchesKeyword } from "@/lib/filters";
 import { formatNumber } from "@/lib/format";
 import { useCatalogFilters } from "@/lib/useUrlFilters";
+import { challengeDetailLabel } from "@/lib/challengeHref";
 import { CatalogItemKind, CatalogItemStatus, CourseCatalogState } from "@/types/AdminPlatform";
 import { Course } from "@/types/Course";
 
@@ -98,7 +99,7 @@ export default function CatalogPage() {
 
   const items: ItemRow[] = [
     ...ROADMAPS.map((roadmap): ItemRow => ({ kind: "roadmap", id: roadmap.id, title: roadmap.title, detail: "Roadmap", status: overrides.items[`roadmap:${roadmap.id}`] ?? (roadmap.status === "active" ? "aktif" : "nonaktif") })),
-    ...CHALLENGES.map((challenge): ItemRow => ({ kind: "latihan", id: challenge.slug, title: challenge.title, detail: "Latihan Playground", status: overrides.items[`latihan:${challenge.slug}`] ?? "aktif" })),
+    ...CHALLENGES.map((challenge): ItemRow => ({ kind: "latihan", id: challenge.slug, title: challenge.title, detail: challengeDetailLabel(challenge), status: overrides.items[`latihan:${challenge.slug}`] ?? "aktif" })),
   ];
 
   const saveItem = async (alasan: string) => {

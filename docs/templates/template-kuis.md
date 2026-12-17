@@ -1,6 +1,6 @@
-# Template Kuis (salin ke Google Docs)
+# Template Kuis Modul (salin ke Google Docs)
 
-Kuis mencakup satu course dan tampil di Playground. Salin isi dokumen ini ke Google Docs baru. Hapus teks petunjuk dalam tanda kurung siku setelah diisi.
+Satu Kuis Modul mencakup satu modul dan tampil di akhir modul tersebut. Modul baru selesai bila kuisnya lulus (PRD FR-04 A). Salin isi dokumen ini ke Google Docs baru. Hapus teks petunjuk dalam tanda kurung siku setelah diisi.
 
 **Jaga kerahasiaan dokumen ini.** Dokumen ini memuat kunci jawaban, jadi bagikan hanya ke Reviewer dan Admin.
 
@@ -11,10 +11,11 @@ Kuis mencakup satu course dan tampil di Playground. Salin isi dokumen ini ke Goo
 | Kolom | Isi |
 |---|---|
 | Course | [Nama course, mis. QA Fundamental] |
-| Judul kuis | [Mis. Kuis QA Fundamental] |
+| Modul | [Nama modul, mis. Introduction to Quality Assurance] |
+| Judul kuis | [Mis. Kuis Introduction to Quality Assurance] |
 | Penulis | [Nama] |
 
-Aturan kuis: 5–10 soal pilihan ganda. Peserta lulus bila skornya minimal 70%.
+Aturan kuis: 5–10 soal pilihan ganda. Peserta lulus bila skornya minimal 70%. Batas waktu 15 menit.
 
 ## Soal
 
@@ -35,7 +36,7 @@ Aturan kuis: 5–10 soal pilihan ganda. Peserta lulus bila skornya minimal 70%.
 
 ## Checklist sebelum kirim
 
-- [ ] Ada 5–10 soal, dan semuanya dibahas di course ini.
+- [ ] Ada 5–10 soal, dan semuanya dibahas di lesson modul ini.
 - [ ] Setiap soal hanya punya satu jawaban yang benar.
 - [ ] Setiap soal memiliki penjelasan.
 - [ ] Bahasa dan penulisan sudah diperiksa.

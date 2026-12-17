@@ -37,7 +37,7 @@ for (const block of read("data/courseDetails.ts").split(/courseSlug:\s*"/).slice
   lessonsByCourse.set(block.slice(0, block.indexOf('"')), lessons);
 }
 
-// Modul per course beserta lesson-nya, untuk XP materi per modul (PRD FR-05 v2.47).
+// Modul per course beserta lesson-nya, untuk XP materi per modul (PRD FR-05 v2.70).
 // Kunci modul-<id> sama dengan lib/xpRules.ts; createModules memberi id berurutan dari 1.
 const modulesByCourse = new Map();
 for (const block of read("data/courseDetails.ts").split(/courseSlug:\s*"/).slice(1)) {
@@ -51,12 +51,22 @@ for (const block of read("data/courseDetails.ts").split(/courseSlug:\s*"/).slice
   modulesByCourse.set(block.slice(0, block.indexOf('"')), modules);
 }
 
+const challengeBlocks = read("data/challenges.ts").split(/\r?\n  \{/).slice(1);
 const challenges = new Map(
-  read("data/challenges.ts")
-    .split(/\r?\n  \{/)
-    .slice(1)
-    .map((block) => [block.match(/slug:\s*"([^"]+)"/)?.[1], block.match(/title:\s*"([^"]+)"/)?.[1]])
+  challengeBlocks.map((block) => [block.match(/slug:\s*"([^"]+)"/)?.[1], block.match(/title:\s*"([^"]+)"/)?.[1]])
 );
+// Kuis Modul per modul: "<course>/modul-<id>" -> slug kuis. Modul baru selesai setelah seluruh lesson
+// selesai dan Kuis Modul-nya lulus (PRD FR-05 v2.70).
+const moduleQuizzes = new Map(
+  challengeBlocks
+    .filter((block) => /type:\s*"quiz"/.test(block))
+    .map((block) => [`${block.match(/courseSlug:\s*"([^"]+)"/)?.[1]}/modul-${block.match(/moduleId:\s*(\d+)/)?.[1]}`, block.match(/slug:\s*"([^"]+)"/)?.[1]])
+);
+const quizPassedFor = (courseSlug, moduleKey) => {
+  const quiz = moduleQuizzes.get(`${courseSlug}/${moduleKey}`);
+  return !quiz || passedChallenges.has(quiz);
+};
+const completedModules = new Set();
 
 const achievements = new Map(
   [...read("data/achievements.ts").matchAll(/id:\s*"([^"]+)",\s*name:\s*"([^"]+)"/g)].map(([, id, name]) => [id, name])
@@ -118,10 +128,11 @@ entries.forEach((entry, index) => {
       problems.push(`${label(entry)}: seharusnya lesson ke-${done.length + 1} "${expected?.title}"`);
     }
     lessonsDone.set(courseSlug, [...done, entry]);
-    // Lesson yang menuntaskan modul harus langsung diikuti moduleComplete modul tersebut.
+    // Lesson yang menuntaskan modul (Kuis Modul sudah lulus atau modul tanpa kuis) harus langsung
+    // diikuti moduleComplete modul tersebut.
     const doneSlugs = new Set([...done, entry].map((item) => item.strings[1]));
     const finished = (modulesByCourse.get(courseSlug) ?? []).find(
-      (module) => module.slugs.includes(lessonSlug) && module.slugs.every((slug) => doneSlugs.has(slug))
+      (module) => module.slugs.includes(lessonSlug) && module.slugs.every((slug) => doneSlugs.has(slug)) && quizPassedFor(courseSlug, module.key)
     );
     const next = entries[index + 1];
     if (finished && !(next?.kind === "moduleComplete" && next.strings[0] === courseSlug && next.strings[1] === finished.key)) {
@@ -135,14 +146,17 @@ entries.forEach((entry, index) => {
     else {
       if (found.title !== title) problems.push(`${label(entry)}: judul seharusnya "${found.title}"`);
       if (!found.slugs.every((slug) => doneSlugs.has(slug))) problems.push(`${label(entry)}: belum semua lesson modul selesai`);
+      if (!quizPassedFor(courseSlug, moduleKey)) problems.push(`${label(entry)}: Kuis Modul belum lulus`);
     }
+    completedModules.add(`${courseSlug}/${moduleKey}`);
     xp += XP.XP_PER_MODULE;
   } else if (entry.kind === "courseComplete") {
     const [courseSlug, title] = entry.strings;
     const course = courses.get(courseSlug);
     if (course?.title !== title) problems.push(`${label(entry)}: judul seharusnya "${course?.title}"`);
-    if ((lessonsDone.get(courseSlug) ?? []).length !== course?.lessons) {
-      problems.push(`${label(entry)}: belum semua lesson selesai`);
+    // Course selesai saat seluruh modulnya selesai (PRD FR-05 v2.70).
+    if (!(modulesByCourse.get(courseSlug) ?? []).every((module) => completedModules.has(`${courseSlug}/${module.key}`))) {
+      problems.push(`${label(entry)}: belum semua modul selesai`);
     }
     xp += XP.XP_PER_COURSE_COMPLETION;
   } else if (entry.kind === "quiz") {
@@ -150,6 +164,14 @@ entries.forEach((entry, index) => {
     if (courses.get(courseSlug)?.title !== title) problems.push(`${label(entry)}: judul course tidak cocok`);
     if (!challenges.has(slug)) problems.push(`${label(entry)}: latihan kuis tidak ada`);
     passedChallenges.add(slug);
+    // Kuis Modul yang menuntaskan modulnya harus langsung diikuti moduleComplete.
+    const moduleKey = [...moduleQuizzes].find(([key, quiz]) => quiz === slug && key.startsWith(`${courseSlug}/`))?.[0].split("/")[1];
+    const found = (modulesByCourse.get(courseSlug) ?? []).find((module) => module.key === moduleKey);
+    const doneSlugs = new Set((lessonsDone.get(courseSlug) ?? []).map((item) => item.strings[1]));
+    const next = entries[index + 1];
+    if (found && found.slugs.every((item) => doneSlugs.has(item)) && !(next?.kind === "moduleComplete" && next.strings[1] === found.key)) {
+      problems.push(`${label(entry)}: menuntaskan ${found.key}, harus diikuti moduleComplete("${courseSlug}", "${found.key}", ...)`);
+    }
     xp += XP.XP_PER_QUIZ;
   } else if (entry.kind === "challenge") {
     const [slug, title] = entry.strings;

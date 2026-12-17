@@ -29,7 +29,7 @@ test.describe("Halaman latihan login", () => {
 
     await expect(site.element("login-success")).toBeVisible();
     expect(submissions).toEqual([]);
-    await expect(page).toHaveURL("/playground/bug-hunt-form-login");
+    await expect(page).toHaveURL("/learn/bug-reporting/latihan/bug-hunt-form-login");
   });
 
   test("bug: form tetap diterima walau email kosong", async () => {
@@ -55,7 +55,7 @@ test.describe("Halaman latihan login", () => {
     await expect(site.frame.getByRole("link", { name: "Daftar" })).toBeVisible();
 
     await site.frame.getByRole("link", { name: "Daftar" }).click();
-    await expect(page).toHaveURL("/playground/bug-hunt-form-login");
+    await expect(page).toHaveURL("/learn/bug-reporting/latihan/bug-hunt-form-login");
   });
 });
 

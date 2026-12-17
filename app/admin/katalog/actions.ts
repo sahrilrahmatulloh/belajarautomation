@@ -7,7 +7,7 @@ import { COURSES } from "@/data/courses";
 import { ROADMAPS } from "@/data/roadmap";
 import { applyCatalog, canBeAvailable, CatalogItemKind, catalogItemKey, CatalogItemOverrides, CatalogOverrides, inactiveChallengeSlugs } from "@/lib/catalog";
 import { CATALOG_CACHE_TAG, readCatalogItemOverrides, readCatalogOverrides } from "@/lib/catalogServer";
-import { freeXpTotal, isRequiredFree, MASTER_XP } from "@/lib/content/catalogRules";
+import { freeXpTotal, isRequiredFree, MASTER_XP, modulesWithoutQuiz, modulesWithoutQuizMessage } from "@/lib/content/catalogRules";
 import { isDev } from "@/lib/env";
 import { formatNumber } from "@/lib/format";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -56,6 +56,10 @@ function ruleViolation(slug: string, current: CourseCatalogState, change: Course
   const isVisibilityChanged = current.availability !== change.availability || current.contentStatus !== change.contentStatus;
   if (!isDev && isVisibilityChanged && change.availability === "available" && change.contentStatus !== "ready") {
     return "Course tidak bisa dijadikan Tersedia selama kontennya belum Siap.";
+  }
+  const missingQuizzes = modulesWithoutQuiz(slug, inactiveChallenges);
+  if (isVisibilityChanged && change.availability === "available" && change.contentStatus === "ready" && missingQuizzes > 0) {
+    return modulesWithoutQuizMessage(missingQuizzes);
   }
   if (current.access === "free" && change.access === "premium") {
     if (isRequiredFree(slug)) return "Course fondasi wajib gratis.";
@@ -117,7 +121,7 @@ export async function updateCourseCatalogAction(slug: string, change: CourseCata
 
 export type CatalogItemActionResult = { ok: true; items: CatalogItemOverrides } | { ok: false; message: string };
 
-// Mengaktifkan atau menonaktifkan roadmap dan latihan Playground (PRD FR-16 G). Roadmap nonaktif
+// Mengaktifkan atau menonaktifkan roadmap dan latihan (PRD FR-16 G). Roadmap nonaktif
 // menjadi "Segera hadir"; latihan nonaktif disembunyikan dan jawabannya tidak dinilai. Roadmap yang
 // belum aktif di repository tidak bisa diaktifkan, dan latihan tidak bisa dinonaktifkan bila XP
 // materi gratis yang sudah mencapai batas rank Master menjadi kurang dari batas itu.
@@ -147,6 +151,11 @@ export async function updateCatalogItemAction(kind: CatalogItemKind, id: string,
   }
 
   if (challenge && !active) {
+    // Kuis Modul course yang Tersedia dan Siap tidak bisa dinonaktifkan (PRD FR-16 G v2.70).
+    const course = applyCatalog(overrides).find((item) => item.slug === challenge.courseSlug);
+    if (challenge.type === "quiz" && course?.availability === "available" && course.contentStatus === "ready") {
+      return { ok: false, message: "Kuis Modul ini tidak bisa dinonaktifkan selama course-nya Tersedia dan Siap. Ubah status konten course ke Draf lebih dulu." };
+    }
     const ruleOverrides = Object.fromEntries(applyCatalog(overrides).map((course) => [course.slug, { availability: course.availability, contentStatus: course.contentStatus, access: course.access }]));
     const beforeChange = freeXpTotal(ruleOverrides, inactiveChallengeSlugs(items));
     const afterChange = freeXpTotal(ruleOverrides, inactiveChallengeSlugs({ ...items, [key]: false }));

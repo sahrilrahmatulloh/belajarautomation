@@ -8,8 +8,8 @@ export default function PlaygroundBanner() {
       icon={<FlaskConical />}
       title="QA Automation Playground"
       description={[
-        "Latih skill QA dan automation melalui challenge interaktif.",
-        "Latihan boleh diulang kapan saja. XP hanya diberikan saat kamu lulus untuk pertama kalinya.",
+        "Tempat bermain game mengetik kode untuk melatih kefasihan sintaks dan membangun kebiasaan berlatih.",
+        "Kuis Modul dan side quest kini ada di dalam modul course.",
       ]}
     />
   );

@@ -10,13 +10,19 @@ import {
   Code2,
   Crown,
   ListChecks,
+  Lock,
   PlayCircle,
   Target,
 } from "lucide-react";
 
 import ContentCover from "@/components/common/ContentCover";
+import { CHALLENGE_TYPES } from "@/components/latihan/challengeTypes";
+import { MODULE_QUIZ_LOCKED_MESSAGE } from "@/components/latihan/ModuleQuizGate";
 import { getCourses } from "@/lib/catalog";
+import { challengeHref } from "@/lib/challengeHref";
 import { useLessonProgress } from "@/lib/lessonProgress";
+import { getCourseModules, moduleLessonsDone } from "@/lib/xpRules";
+import { Challenge } from "@/types/Challenge";
 import { AvailableCourse } from "@/types/Course";
 import { CourseDetail } from "@/types/CourseDetail";
 
@@ -32,10 +38,13 @@ export default function CourseDetailPage({
 }: CourseDetailPageProps) {
   const course = getCourses().find((item) => item.slug === courseSlug) as AvailableCourse;
   const Icon = course.icon;
-  const { completedSlugs: completedSlugsIn } = useLessonProgress();
+  const { completedSlugs: completedSlugsIn, completedModuleKeys, passed } = useLessonProgress();
 
   // Status selesai berasal dari riwayat aktivitas dan progres pengguna, sama dengan dashboard dan profil.
   const completedSlugs = completedSlugsIn(course.slug);
+  // Isi modul: lesson, side quest, dan Kuis Modul yang aktif (PRD FR-04 A v2.70).
+  const modules = getCourseModules(course.slug);
+  const doneModules = completedModuleKeys(course.slug);
 
   const completedLessons = detail.modules
     .flatMap((module) => module.lessons)
@@ -46,9 +55,7 @@ export default function CourseDetailPage({
 
   // Modul yang sedang berjalan terbuka lebih dulu; bila semua tuntas, modul pertama.
   const currentModule =
-    detail.modules.find((module) =>
-      module.lessons.some((lesson) => !completedSlugs.has(lesson.slug))
-    ) ?? detail.modules[0];
+    detail.modules.find((module) => !doneModules.has(modules.find((item) => item.id === module.id)?.key ?? "")) ?? detail.modules[0];
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
@@ -147,7 +154,7 @@ export default function CourseDetailPage({
             </span>
 
             <span className="text-muted-foreground">
-              {completedLessons} / {totalLessons} materi
+              <span>{completedLessons} / {totalLessons} materi</span> · <span>{doneModules.size} / {modules.length} modul selesai</span>
             </span>
           </div>
 
@@ -215,7 +222,8 @@ export default function CourseDetailPage({
           </h2>
 
           <p className="mt-1 text-muted-foreground">
-            Pelajari materi secara bertahap dari fundamental hingga advanced.
+            Pelajari materi secara bertahap dari fundamental hingga advanced. Modul selesai setelah semua
+            lesson-nya selesai dan Kuis Modul lulus; side quest boleh dikerjakan kapan saja.
           </p>
         </div>
 
@@ -223,6 +231,10 @@ export default function CourseDetailPage({
           const completedInModule = module.lessons.filter((lesson) =>
             completedSlugs.has(lesson.slug)
           ).length;
+          const items = modules.find((item) => item.id === module.id);
+          const isModuleDone = Boolean(items && doneModules.has(items.key));
+          const sideQuestsAfter = (lessonSlug: string) => items?.sideQuests.filter((quest) => quest.afterLesson === lessonSlug) ?? [];
+          const looseSideQuests = items?.sideQuests.filter((quest) => !module.lessons.some((lesson) => lesson.slug === quest.afterLesson)) ?? [];
 
           return (
           <details
@@ -243,8 +255,17 @@ export default function CourseDetailPage({
                 <p className="mt-1 text-xs text-muted-foreground">
                   {module.lessons.length} materi
                   {completedInModule > 0 && ` · ${completedInModule} selesai`}
+                  {items?.quiz && " · Kuis Modul"}
+                  {items && items.sideQuests.length > 0 && ` · ${items.sideQuests.length} side quest`}
                 </p>
               </div>
+
+              {isModuleDone && (
+                <span className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Modul selesai
+                </span>
+              )}
 
               <ChevronDown
                 className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
@@ -281,19 +302,85 @@ export default function CourseDetailPage({
                 );
 
                 return (
-                  <Link
-                    key={lesson.id}
-                    href={lessonHref}
-                  >
-                    {content}
-                  </Link>
+                  <div key={lesson.id} className="divide-y divide-border">
+                    <Link href={lessonHref} className="block">
+                      {content}
+                    </Link>
+                    {sideQuestsAfter(lesson.slug).map((quest) => (
+                      <SideQuestRow key={quest.slug} quest={quest} passed={passed.has(quest.slug)} />
+                    ))}
+                  </div>
                 );
               })}
+              {looseSideQuests.map((quest) => (
+                <SideQuestRow key={quest.slug} quest={quest} passed={passed.has(quest.slug)} />
+              ))}
+              {items?.quiz && (
+                <ModuleQuizRow
+                  quiz={items.quiz}
+                  passed={passed.has(items.quiz.slug)}
+                  isOpen={moduleLessonsDone(items, completedSlugs)}
+                />
+              )}
             </div>
           </details>
           );
         })}
       </section>
     </div>
+  );
+}
+
+function SideQuestRow({ quest, passed }: { quest: Challenge; passed: boolean }) {
+  const type = CHALLENGE_TYPES[quest.type];
+  const TypeIcon = type.icon;
+  return (
+    <Link href={challengeHref(quest)} className="flex items-center gap-4 py-4 pl-10 pr-5 transition-colors hover:bg-accent">
+      <div className="shrink-0">
+        {passed ? (
+          <CheckCircle2 role="img" aria-label="Lulus" className="h-5 w-5 text-primary-accent" />
+        ) : (
+          <TypeIcon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium">{quest.title}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{type.label} · opsional</p>
+      </div>
+      <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-medium">Side quest</span>
+    </Link>
+  );
+}
+
+// Kuis Modul selalu di akhir modul dan terbuka setelah seluruh lesson modul selesai (PRD FR-04 A).
+function ModuleQuizRow({ quiz, passed, isOpen }: { quiz: Challenge; passed: boolean; isOpen: boolean }) {
+  const Icon = CHALLENGE_TYPES.quiz.icon;
+  const body = (
+    <>
+      <div className="shrink-0">
+        {passed ? (
+          <CheckCircle2 role="img" aria-label="Lulus" className="h-5 w-5 text-primary-accent" />
+        ) : isOpen ? (
+          <Icon className="h-5 w-5 text-primary-accent" aria-hidden="true" />
+        ) : (
+          <Lock role="img" aria-label="Terkunci" className="h-5 w-5 text-muted-foreground" />
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold">Kuis Modul: {quiz.title}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {passed ? "Lulus" : isOpen ? `${quiz.questionCount ?? ""} soal · lulus minimal 70%` : MODULE_QUIZ_LOCKED_MESSAGE}
+        </p>
+      </div>
+    </>
+  );
+
+  if (!isOpen && !passed) {
+    return <div className="flex items-center gap-4 bg-muted/30 px-5 py-4">{body}</div>;
+  }
+  return (
+    <Link href={challengeHref(quiz)} className="flex items-center gap-4 bg-primary/5 px-5 py-4 transition-colors hover:bg-accent">
+      {body}
+    </Link>
   );
 }

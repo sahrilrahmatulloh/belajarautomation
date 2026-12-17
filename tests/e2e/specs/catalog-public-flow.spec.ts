@@ -29,7 +29,11 @@ async function setAvailability(page: Page, label: "Tersedia" | "Segera hadir", r
 }
 
 const ROADMAP = { id: "api-test-engineer", title: "API Test Engineer" };
-const CHALLENGE = { slug: "test-case-pencarian-produk", title: "Test Case Pencarian Produk" };
+// Side quest di modul Praktik course Test Design (PRD FR-04 A v2.70).
+const CHALLENGE = { slug: "test-case-pencarian-produk", title: "Test Case Pencarian Produk", courseSlug: "test-design" };
+const CHALLENGE_PATH = `/learn/${CHALLENGE.courseSlug}/latihan/${CHALLENGE.slug}`;
+// Baris side quest di halaman course; modul yang tertutup tetap memuat barisnya.
+const sideQuestRow = (page: Page) => page.getByRole("main").locator(`a[href="${CHALLENGE_PATH}"]`);
 
 // Mengubah status roadmap atau latihan dari Katalog Belajar; diabaikan bila statusnya sudah sesuai.
 async function setItem(page: Page, title: string, active: boolean, reason: string) {
@@ -62,12 +66,13 @@ test.describe("Katalog Belajar: perubahan Admin berlaku di halaman publik", () =
     await setItem(page, ROADMAP.title, true, "Siapkan status uji");
     await setItem(page, CHALLENGE.title, true, "Siapkan status uji");
 
-    // Playground dan Roadmap dilihat akun pelajar di tab terpisah.
+    // Halaman course dan Roadmap dilihat akun pelajar di tab terpisah.
     const guest = await (await newTestContext(browser)).newPage();
     await mockSupabase(guest, { accounts: [LEARNER] });
     await signInWithMock(guest, LEARNER, "/");
-    await guest.goto("/playground");
-    await expect(guest.getByRole("heading", { name: CHALLENGE.title })).toBeVisible();
+    await guest.goto(`/learn/${CHALLENGE.courseSlug}`);
+    await expect(sideQuestRow(guest)).toHaveCount(1);
+    await expect(sideQuestRow(guest)).toContainText("Side quest");
 
     await setItem(page, ROADMAP.title, false, "Jalur API sedang disusun ulang");
     await setItem(page, CHALLENGE.title, false, "Soal sedang diperbaiki");
@@ -79,11 +84,11 @@ test.describe("Katalog Belajar: perubahan Admin berlaku di halaman publik", () =
     await expect(guest.getByRole("article").filter({ hasText: ROADMAP.title })).toContainText("Segera hadir");
     expect((await guest.goto(`/roadmap/${ROADMAP.id}`))?.status()).toBe(404);
 
-    // Latihan hilang dari Playground dan halamannya tidak bisa dibuka.
-    await guest.goto("/playground");
-    await expect(guest.getByRole("heading", { name: "Kuis QA Fundamental" })).toBeVisible();
-    await expect(guest.getByRole("heading", { name: CHALLENGE.title })).toHaveCount(0);
-    expect((await guest.goto(`/playground/${CHALLENGE.slug}`))?.status()).toBe(404);
+    // Latihan hilang dari modul course-nya dan halamannya tidak bisa dibuka.
+    await guest.goto(`/learn/${CHALLENGE.courseSlug}`);
+    await expect(guest.getByRole("main").getByRole("heading", { name: "Praktik", exact: true })).toBeVisible();
+    await expect(sideQuestRow(guest)).toHaveCount(0);
+    expect((await guest.goto(CHALLENGE_PATH))?.status()).toBe(404);
 
     // Tercatat di Log Aktivitas Admin.
     await page.goto("/admin/log?aksi=catalog_item_update");
@@ -97,7 +102,7 @@ test.describe("Katalog Belajar: perubahan Admin berlaku di halaman publik", () =
     await setItem(page, ROADMAP.title, true, "Kembalikan status uji");
     await setItem(page, CHALLENGE.title, true, "Kembalikan status uji");
     expect((await guest.goto(`/roadmap/${ROADMAP.id}`))?.status()).toBe(200);
-    expect((await guest.goto(`/playground/${CHALLENGE.slug}`))?.status()).toBe(200);
+    expect((await guest.goto(CHALLENGE_PATH))?.status()).toBe(200);
   });
 
   test("course Segera hadir dibuka lalu ditutup kembali", async ({ page, browser }) => {

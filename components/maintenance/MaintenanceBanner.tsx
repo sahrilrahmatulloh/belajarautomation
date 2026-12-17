@@ -5,6 +5,7 @@ import { CalendarClock, CircleCheck, TriangleAlert, Wrench, X } from "lucide-rea
 
 import { dismissInterrupted, useAccountKey, useChallengeDrafts } from "@/lib/challengeDrafts";
 import { formatCountdown, formatMaintenanceTime } from "@/lib/maintenanceRules";
+import { latihanHref } from "@/lib/challengeHref";
 
 import { challengeTitle } from "./MaintenanceScreen";
 import { useMaintenance } from "./useMaintenance";
@@ -96,7 +97,7 @@ export default function MaintenanceBanner() {
             {interrupted.map(([slug], index) => (
               <span key={slug}>
                 {index > 0 && ", "}
-                <Link href={`/playground/${slug}`} className="font-semibold text-primary-accent underline-offset-2 hover:underline">
+                <Link href={latihanHref(slug)} className="font-semibold text-primary-accent underline-offset-2 hover:underline">
                   {challengeTitle(slug)}
                 </Link>
               </span>

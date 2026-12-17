@@ -4,7 +4,8 @@ import { Page } from "@playwright/test";
 import { expect, test } from "../fixtures/auth";
 import { ACCOUNTS, CHALLENGE_KEYS, DEMO_PASSWORD } from "../fixtures/testData";
 import { AuditLogPageObject, endMaintenance, MaintenancePageObject, scheduleMaintenance, simulateMaintenance, switchAccount } from "../pages/AdminPages";
-import { ChallengePage } from "../pages/ChallengePage";
+import { unlockModuleQuiz } from "../fixtures/moduleQuiz";
+import { ChallengePage, latihanPath } from "../pages/ChallengePage";
 import { LoginPage } from "../pages/LoginPage";
 import { NotificationsPage } from "../pages/NotificationsPage";
 
@@ -106,6 +107,7 @@ test.describe("Pengguna selama maintenance", () => {
   test.use({ role: "user" });
 
   test("Persiapan: latihan yang sudah dikerjakan boleh dilanjutkan, latihan baru belum bisa dimulai", async ({ page }) => {
+    await unlockModuleQuiz(page, quiz.slug);
     const challenge = new ChallengePage(page, quiz.slug);
     await challenge.goto();
     await challenge.options.nth(quiz.answers[0]).check();
@@ -119,7 +121,7 @@ test.describe("Pengguna selama maintenance", () => {
     await expect(challenge.quiz).toBeVisible();
     await expect(challenge.quiz.getByText(`1 dari ${quiz.answers.length} terjawab`)).toBeVisible();
 
-    await page.goto(`/playground/${bugHunt.slug}`);
+    await page.goto(latihanPath(bugHunt.slug));
     await expect(page.getByRole("heading", { name: "Latihan baru belum bisa dimulai" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Kirim temuan" })).toHaveCount(0);
   });
@@ -134,6 +136,7 @@ test.describe("Pengguna selama maintenance", () => {
   });
 
   test("Aktif: situs tertutup, jawaban tersimpan, dan kuis dilanjutkan dari soal terakhir setelah selesai", async ({ page }) => {
+    await unlockModuleQuiz(page, quiz.slug);
     const challenge = new ChallengePage(page, quiz.slug);
     await challenge.goto();
     await challenge.answerQuiz(quiz.answers.slice(0, 3));
@@ -155,7 +158,7 @@ test.describe("Pengguna selama maintenance", () => {
     await expect(banner(page)).toContainText("Maintenance selesai");
 
     await banner(page).getByRole("link", { name: quiz.title }).click();
-    await expect(page).toHaveURL(`/playground/${quiz.slug}`);
+    await expect(page).toHaveURL(latihanPath(quiz.slug));
     await expect(challenge.quiz.getByText(`Soal 3 dari ${quiz.answers.length}`)).toBeVisible();
     await expect(challenge.quiz.getByText(`3 dari ${quiz.answers.length} terjawab`)).toBeVisible();
 
@@ -166,6 +169,7 @@ test.describe("Pengguna selama maintenance", () => {
   test("jawaban yang dikirim saat Aktif tertunda, lalu terkirim otomatis setelah selesai", async ({ page }) => {
     // Jam dihentikan sesaat agar halaman belum sempat tertutup saat jawaban dikirim.
     await page.clock.install();
+    await unlockModuleQuiz(page, quiz.slug);
     const challenge = new ChallengePage(page, quiz.slug);
     await challenge.goto();
     await challenge.answerQuiz(quiz.answers);

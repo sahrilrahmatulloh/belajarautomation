@@ -17,6 +17,7 @@ import { PublicProfilePage } from "../pages/PublicProfilePage";
 import { RoadmapPage } from "../pages/RoadmapPage";
 import { RoleDashboardPage } from "../pages/RoleDashboardPage";
 import { SettingsPage } from "../pages/SettingsPage";
+import { unlockModuleQuiz } from "./moduleQuiz";
 import { BLOG, OWN_USERNAME, Role } from "./testData";
 
 // Halaman memuat isinya di browser setelah sesi terbaca, jadi pemeriksaan
@@ -36,9 +37,16 @@ export const MAIN_PAGES: { name: string; open: (page: Page) => Promise<BasePage>
   { name: "Belajar", open: (page) => open(new LearnPage(page), (p) => p.courseTitles.first()) },
   { name: "Lesson", open: (page) => open(new LessonPage(page, "playwright", "apa-itu-playwright"), (p) => p.writingNotice) },
   { name: "Roadmap", open: (page) => open(new RoadmapPage(page), (p) => p.cards.first()) },
-  { name: "Playground", open: (page) => open(new PlaygroundPage(page), (p) => p.cards.first()) },
+  { name: "Playground", open: (page) => open(new PlaygroundPage(page), (p) => p.gameNotice) },
   { name: "MeowBank (demo)", open: (page) => open(new MeowBankPage(page), (p) => p.heading) },
-  { name: "Pengerjaan Kuis", open: (page) => open(new ChallengePage(page, "kuis-dasar-web-api"), (p) => p.quiz) },
+  {
+    name: "Pengerjaan Kuis",
+    open: async (page) => {
+      await unlockModuleQuiz(page, "kuis-dasar-web-api");
+      return open(new ChallengePage(page, "kuis-dasar-web-api"), (p) => p.quiz);
+    },
+  },
+  { name: "Kuis Modul terkunci", open: (page) => open(new ChallengePage(page, "kuis-git-github"), (p) => p.lockedQuiz) },
   { name: "Pengerjaan Bug Hunt", open: (page) => open(new ChallengePage(page, "find-checkout-bug"), (p) => p.findingsPanel) },
   { name: "Pengerjaan Test Case", open: (page) => open(new ChallengePage(page, "login-test-case"), (p) => p.answerInput) },
   { name: "Pengerjaan Locator", open: (page) => open(new ChallengePage(page, "locator-form-registrasi"), (p) => p.selectorPanel) },

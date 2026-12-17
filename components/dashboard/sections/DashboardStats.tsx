@@ -36,7 +36,7 @@ const getStats = ({ xp, lessons, challenges, streakDays, xpDetail }: StatsInput)
   {
     label: "Challenge Selesai",
     value: String(challenges),
-    detail: "Latihan di Playground",
+    detail: "Kuis Modul dan side quest",
     Icon: Target,
     iconStyle: "bg-rose-500/10 text-rose-600 dark:text-rose-300",
   },

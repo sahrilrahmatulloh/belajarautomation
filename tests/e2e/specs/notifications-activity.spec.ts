@@ -3,7 +3,8 @@ import { Page } from "@playwright/test";
 import { expect, test } from "../fixtures/auth";
 import { mockSupabase, signInWithMock, SUPABASE_TEST_URL, uniqueMockAccount } from "../fixtures/supabaseMock";
 import { CHALLENGE_KEYS } from "../fixtures/testData";
-import { ChallengePage } from "../pages/ChallengePage";
+import { seedModuleLessons } from "../fixtures/moduleQuiz";
+import { ChallengePage, latihanPath } from "../pages/ChallengePage";
 import { NotificationsPage } from "../pages/NotificationsPage";
 
 // Notifikasi akun sungguhan dibuat dari aktivitas di database, bukan data dummy (PRD 4.4):
@@ -56,6 +57,7 @@ test.describe("Notifikasi dari aktivitas akun sungguhan", () => {
 
   test("lulus latihan pertama kali dan koreksi XP oleh Admin", async ({ page, request }) => {
     const account = uniqueMockAccount();
+    await seedModuleLessons(request, account.id, quiz.slug);
     await mockSupabase(page, { accounts: [account] });
     await signInWithMock(page, account);
 
@@ -71,7 +73,7 @@ test.describe("Notifikasi dari aktivitas akun sungguhan", () => {
     await expect(notifications.item("XP dikoreksi Admin")).toContainText("Total XP kamu bertambah 50 XP");
 
     await notifications.item("Lulus latihan").click();
-    await expect(page).toHaveURL(`/playground/${quiz.slug}`);
+    await expect(page).toHaveURL(latihanPath(quiz.slug));
   });
 
   test("peran baru dari Admin tampil di mode peran dan membuka halaman peran", async ({ page }) => {

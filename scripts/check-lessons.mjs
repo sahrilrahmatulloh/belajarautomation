@@ -69,10 +69,30 @@ for (const courseSlug of folders) {
   }
 }
 
-// Course "ready" berarti seluruh lesson sudah ditulis dan ditinjau (PRD FR-02).
+// Kuis Modul per course: jumlah modul yang punya Kuis Modul di data/challenges.ts.
+function readQuizModules() {
+  const quizzes = new Map();
+  for (const block of readFileSync("data/challenges.ts", "utf8").split(/\r?\n  \{/).slice(1)) {
+    if (!/type:\s*"quiz"/.test(block)) continue;
+    const courseSlug = block.match(/courseSlug:\s*"([^"]+)"/)?.[1];
+    quizzes.set(courseSlug, new Set([...(quizzes.get(courseSlug) ?? []), block.match(/moduleId:\s*(\d+)/)?.[1]]));
+  }
+  return quizzes;
+}
+
+function moduleCount(courseSlug) {
+  const block = readFileSync("data/courseDetails.ts", "utf8").split(/courseSlug:\s*"/).find((item) => item.startsWith(`${courseSlug}"`)) ?? "";
+  return [...block.matchAll(/title:\s*"[^"]+",\s*lessons:\s*\[/g)].length;
+}
+
+// Course "ready" berarti seluruh lesson sudah ditulis dan ditinjau (PRD FR-02), dan setiap modulnya
+// memiliki Kuis Modul (PRD FR-04 A v2.70).
+const quizModules = readQuizModules();
 for (const courseSlug of readReadyCourses()) {
   const missing = [...(courses.get(courseSlug) ?? [])].filter((slug) => !(published.get(courseSlug) ?? []).includes(slug));
   if (missing.length > 0) problems.push(`${courseSlug}: berstatus "ready" tetapi ${missing.length} lesson belum terbit`);
+  const withoutQuiz = moduleCount(courseSlug) - (quizModules.get(courseSlug)?.size ?? 0);
+  if (withoutQuiz > 0) problems.push(`${courseSlug}: berstatus "ready" tetapi ${withoutQuiz} modul belum punya Kuis Modul`);
 }
 
 if (problems.length > 0) {

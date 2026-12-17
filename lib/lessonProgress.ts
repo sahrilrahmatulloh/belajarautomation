@@ -4,12 +4,13 @@ import { useSyncExternalStore } from "react";
 
 import { COURSE_DETAILS } from "@/data/courseDetails";
 import { DUMMY_ACCOUNT } from "@/data/dummy/account";
-import { getCompletedLessonSlugs } from "@/lib/activity";
+import { getCompletedChallengeSlugs, getCompletedLessonSlugs } from "@/lib/activity";
+import { usePassedChallengeSlugs } from "@/lib/challengeAttempts";
 import { useXpCorrection } from "@/lib/content";
 import { CourseInProgress, getCompletedLessonCount, getStudiedCourses } from "@/lib/learningProgress";
 import { useIsRealAccount, useRealProgress } from "@/lib/realProgress";
 import { useSession } from "@/lib/session";
-import { courseLessonXp } from "@/lib/xpRules";
+import { completedModules, courseModuleXp, getCourseModules } from "@/lib/xpRules";
 import { getCourses } from "@/lib/catalog";
 
 // Progres lesson dan XP (PRD FR-05).
@@ -72,13 +73,9 @@ export function completeLesson(email: string, courseSlug: string, lessonSlug: st
   listeners.forEach((listener) => listener());
 }
 
-function totalLessons(courseSlug: string) {
-  return COURSE_DETAILS.find((item) => item.courseSlug === courseSlug)?.modules.flatMap((module) => module.lessons).length ?? 0;
-}
-
 // Tambahan di atas riwayat aktivitas dummy. Lesson yang sudah ada di riwayat tidak dihitung
 // dua kali, dan XP hanya diberikan untuk penyelesaian pertama (PRD FR-05).
-function summarize(keys: string[]) {
+function summarize(keys: string[], passed: ReadonlySet<string>) {
   const newByCourse = new Map<string, string[]>();
   for (const key of keys) {
     const [courseSlug, lessonSlug] = key.split("/");
@@ -88,18 +85,21 @@ function summarize(keys: string[]) {
 
   let extraXp = 0;
   let extraLessons = 0;
-  const finishedCourses: string[] = [];
-  for (const [courseSlug, lessons] of newByCourse) {
-    extraLessons += lessons.length;
-    // XP materi per modul dan bonus course (PRD FR-05 v2.47): selisih XP sebelum dan sesudah
-    // lesson baru, sehingga modul yang sudah tuntas di riwayat tidak dihitung dua kali.
+  const passedBefore = getCompletedChallengeSlugs();
+  // Course yang lesson-nya bertambah atau Kuis Modul-nya baru lulus.
+  const touched = new Set([
+    ...newByCourse.keys(),
+    ...COURSE_DETAILS.filter((detail) => getCourseModules(detail.courseSlug).some((module) => module.quiz && passed.has(module.quiz.slug) && !passedBefore.has(module.quiz.slug))).map((detail) => detail.courseSlug),
+  ]);
+  for (const courseSlug of touched) {
+    extraLessons += newByCourse.get(courseSlug)?.length ?? 0;
+    // XP modul dan bonus course (PRD FR-05 v2.70): selisih XP sebelum dan sesudah tambahan di
+    // browser, sehingga modul yang sudah tuntas di riwayat tidak dihitung dua kali.
     const before = getCompletedLessonSlugs(courseSlug);
-    const after = new Set([...before, ...lessons]);
-    extraXp += courseLessonXp(courseSlug, after) - courseLessonXp(courseSlug, before);
-    const total = totalLessons(courseSlug);
-    if (total > 0 && after.size >= total) finishedCourses.push(courseSlug);
+    const after = new Set([...before, ...(newByCourse.get(courseSlug) ?? [])]);
+    extraXp += courseModuleXp(courseSlug, after, passed) - courseModuleXp(courseSlug, before, passedBefore);
   }
-  return { newByCourse, extraXp, extraLessons, finishedCourses };
+  return { newByCourse, extraXp, extraLessons };
 }
 
 export function useLessonProgress() {
@@ -109,32 +109,40 @@ export function useLessonProgress() {
   const correction = useXpCorrection(session?.userId);
   const isReal = useIsRealAccount();
   const real = useRealProgress();
+  const passed = usePassedChallengeSlugs();
 
   if (isReal) {
-    // Akun Supabase: hanya progres yang tercatat di database, tanpa riwayat dummy.
+    // Akun Supabase: hanya progres yang tercatat di database, tanpa riwayat dummy. Modul selesai
+    // dibaca dari database, sehingga modul yang tuntas sebelum Kuis Modul ada tetap selesai.
     const byCourse = new Map<string, string[]>();
     for (const item of real?.lessons ?? []) {
       byCourse.set(item.courseSlug, [...(byCourse.get(item.courseSlug) ?? []), item.lessonSlug]);
     }
+    const modules = new Set(real?.modules ?? []);
     return {
       newByCourse: byCourse,
       extraXp: 0,
       extraLessons: 0,
-      finishedCourses: [] as string[],
+      passed,
       isCompleted: (courseSlug: string, lessonSlug: string) => Boolean(byCourse.get(courseSlug)?.includes(lessonSlug)),
       completedSlugs: (courseSlug: string) => new Set(byCourse.get(courseSlug) ?? []),
+      completedModuleKeys: (courseSlug: string) =>
+        new Set(getCourseModules(courseSlug).filter((module) => modules.has(`${courseSlug}/${module.key}`)).map((module) => module.key)),
     };
   }
 
   const keys = (session && all[session.email]) || [];
-  const summary = summarize(keys);
+  const summary = summarize(keys, passed);
+  const completedSlugs = (courseSlug: string) => new Set([...getCompletedLessonSlugs(courseSlug), ...(summary.newByCourse.get(courseSlug) ?? [])]);
 
   return {
     ...summary,
     extraXp: summary.extraXp + correction,
+    passed,
     isCompleted: (courseSlug: string, lessonSlug: string) =>
       keys.includes(lessonKey(courseSlug, lessonSlug)) || getCompletedLessonSlugs(courseSlug).has(lessonSlug),
-    completedSlugs: (courseSlug: string) => new Set([...getCompletedLessonSlugs(courseSlug), ...(summary.newByCourse.get(courseSlug) ?? [])]),
+    completedSlugs,
+    completedModuleKeys: (courseSlug: string) => new Set(completedModules(courseSlug, completedSlugs(courseSlug), passed).map((module) => module.key)),
   };
 }
 
@@ -164,8 +172,10 @@ export function useAccountXp() {
 }
 
 // Course yang masih berjalan, termasuk yang baru mulai dipelajari. Yang baru dikerjakan lebih dulu.
+// Course yang seluruh lesson-nya selesai tetap berjalan sampai seluruh modulnya selesai, termasuk
+// Kuis Modul (PRD FR-05 v2.70).
 export function useCoursesInProgress(): CourseInProgress[] {
-  const { newByCourse } = useLessonProgress();
+  const { newByCourse, completedModuleKeys } = useLessonProgress();
   // Akun Supabase hanya memakai progres dari database.
   const studied = useIsRealAccount() ? [] : getStudiedCourses();
 
@@ -189,5 +199,9 @@ export function useCoursesInProgress(): CourseInProgress[] {
     ];
   });
 
-  return [...touched, ...studied.filter((item) => !newByCourse.has(item.course.slug))].filter((item) => item.completedLessons < item.totalLessons);
+  const isFinished = (courseSlug: string) => {
+    const total = getCourseModules(courseSlug).length;
+    return total > 0 && completedModuleKeys(courseSlug).size >= total;
+  };
+  return [...touched, ...studied.filter((item) => !newByCourse.has(item.course.slug))].filter((item) => !isFinished(item.course.slug));
 }
