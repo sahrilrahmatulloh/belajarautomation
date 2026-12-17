@@ -35,7 +35,7 @@ Aturan:
 
 Aturan pembagian:
 - Course fondasi wajib `free`, minimal: qa-fundamentals, dasar-web-api, test-design, bug-reporting, git-github, dan setidaknya satu bahasa pemrograman beserta satu tool automation.
-- Total XP dari course dan latihan `free` wajib cukup untuk mencapai rank Master (saat ini 4.400 XP dan akan dihitung ulang setelah Kuis Modul, PRD FR-05). Jika pembagian membuat XP gratis kurang dari itu, batas rank wajib diturunkan.
+- Total XP dari lesson (XP modul), Kuis Modul, dan bonus course `free` wajib cukup untuk mencapai rank Master (3.600 XP mulai rilis Kuis Modul; sampai saat itu 4.400 XP, PRD FR-05). XP side quest dan game mengetik tidak ikut dihitung. Jika pembagian membuat XP gratis kurang dari itu, batas rank wajib diturunkan.
 - Course yang sudah `free` tidak boleh diubah menjadi `premium` setelah ada pengguna yang mempelajarinya.
 
 > **Status saat ini:** pembagian course gratis dan premium belum ditetapkan. Sampai diputuskan, seluruh course diperlakukan sebagai `free`.
@@ -55,7 +55,7 @@ Beginner, Intermediate, atau Advanced, sesuai kesiapan yang dibutuhkan untuk mem
 
 ### Target lesson
 - Kolom "Target lesson" adalah rencana jumlah lesson. Jumlah lesson aktual di data boleh berbeda selama pengembangan.
-- Total target sekitar 206 lesson. Angka ini menjadi dasar perhitungan batas XP rank di PRD FR-05 (10 XP per modul selesai, 30 XP per Kuis Modul, 50 XP bonus course tuntas, ditambah XP side quest). XP game mengetik tidak ikut dihitung.
+- Total target sekitar 206 lesson. Angka ini menjadi dasar perhitungan batas XP rank di PRD FR-05 (10 XP per modul selesai, 30 XP per Kuis Modul, dan 50 XP bonus course tuntas). XP side quest dan game mengetik tidak ikut dihitung.
 - Jika total lesson aktual berubah signifikan, batas XP rank wajib ditinjau ulang agar rank Master tetap dapat dicapai.
 
 ### Format lesson
