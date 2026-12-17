@@ -35,7 +35,7 @@ Aturan:
 
 Aturan pembagian:
 - Course fondasi wajib `free`, minimal: qa-fundamentals, dasar-web-api, test-design, bug-reporting, git-github, dan setidaknya satu bahasa pemrograman beserta satu tool automation.
-- Total XP dari course dan latihan `free` wajib cukup untuk mencapai rank Master (saat ini 4.400 XP dan akan dihitung ulang setelah Kuis Modul, PRD FR-05). Jika pembagian membuat XP gratis kurang dari itu, batas rank wajib diturunkan.
+- Total XP dari lesson (XP modul), Kuis Modul, dan bonus course `free` wajib cukup untuk mencapai rank Master (3.600 XP mulai rilis Kuis Modul; sampai saat itu 4.400 XP, PRD FR-05). XP side quest dan game mengetik tidak ikut dihitung. Jika pembagian membuat XP gratis kurang dari itu, batas rank wajib diturunkan.
 - Course yang sudah `free` tidak boleh diubah menjadi `premium` setelah ada pengguna yang mempelajarinya.
 
 > **Status saat ini:** pembagian course gratis dan premium belum ditetapkan. Sampai diputuskan, seluruh course diperlakukan sebagai `free`.
@@ -55,7 +55,7 @@ Beginner, Intermediate, atau Advanced, sesuai kesiapan yang dibutuhkan untuk mem
 
 ### Target lesson
 - Kolom "Target lesson" adalah rencana jumlah lesson. Jumlah lesson aktual di data boleh berbeda selama pengembangan.
-- Total target sekitar 206 lesson. Angka ini menjadi dasar perhitungan batas XP rank di PRD FR-05 (10 XP per modul selesai, 30 XP per Kuis Modul, 50 XP bonus course tuntas, ditambah XP side quest). XP game mengetik tidak ikut dihitung.
+- Total target sekitar 206 lesson. Angka ini menjadi dasar perhitungan batas XP rank di PRD FR-05 (10 XP per modul selesai, 30 XP per Kuis Modul, dan 50 XP bonus course tuntas). XP side quest dan game mengetik tidak ikut dihitung.
 - Jika total lesson aktual berubah signifikan, batas XP rank wajib ditinjau ulang agar rank Master tetap dapat dicapai.
 
 ### Format lesson
@@ -77,7 +77,7 @@ Beginner, Intermediate, atau Advanced, sesuai kesiapan yang dibutuhkan untuk mem
 
 | # | Slug | Judul | Kategori | Bahasa | Level | Target lesson | Status | Konten |
 |---|---|---|---|---|---|---|---|---|
-| 1 | qa-fundamentals | QA Fundamental | Fundamental | – | Beginner | 16 | available | ready |
+| 1 | qa-fundamentals | QA Fundamental | Fundamental | – | Beginner | 16 | available | draft |
 | 2 | dasar-web-api | Dasar Web & API untuk QA | Fundamental | – | Beginner | 8 | available | draft |
 | 3 | test-design | Test Design & Test Case | Manual Testing | – | Beginner | 8 | available | draft |
 | 4 | bug-reporting | Bug Reporting & Defect Management | Manual Testing | – | Beginner | 6 | available | draft |
@@ -88,7 +88,7 @@ Beginner, Intermediate, atau Advanced, sesuai kesiapan yang dibutuhkan untuk mem
 | 9 | typescript | TypeScript untuk Tester | Programming | TypeScript | Beginner | 8 | available | draft |
 | 10 | java | Java untuk Tester | Programming | Java | Beginner | 10 | coming-soon | draft |
 | 11 | python | Python untuk Tester | Programming | Python | Beginner | 10 | coming-soon | draft |
-| 12 | playwright | Playwright | Web Automation | TypeScript | Intermediate | 10 | available | ready |
+| 12 | playwright | Playwright | Web Automation | TypeScript | Intermediate | 10 | available | draft |
 | 13 | cypress | Cypress | Web Automation | JavaScript | Intermediate | 8 | coming-soon | draft |
 | 14 | selenium | Selenium WebDriver + TestNG | Web Automation | Java | Intermediate | 10 | coming-soon | draft |
 | 15 | cucumber | BDD dengan Cucumber | Web Automation | Java | Intermediate | 6 | coming-soon | draft |
@@ -103,9 +103,9 @@ Beginner, Intermediate, atau Advanced, sesuai kesiapan yang dibutuhkan untuk mem
 | 24 | dasar-ai-llm | Dasar AI & LLM | AI | – | Beginner | 6 | coming-soon | draft |
 | 25 | ai-for-testing | AI for Testing | AI | – | Intermediate | 8 | coming-soon | draft |
 
-**Ringkasan:** 8 course `available` (2 `ready`, 6 `draft`), 17 course `coming-soon`, total target 206 lesson.
+**Ringkasan:** 8 course `available` (semuanya `draft`), 17 course `coming-soon`, total target 206 lesson.
 
-> Status konten `ready` untuk QA Fundamental dan Playwright perlu diverifikasi: pastikan seluruh lesson benar-benar berisi materi, bukan placeholder. Playwright saat ini memiliki 8 lesson dari target 10.
+> QA Fundamental dan Playwright dikembalikan ke `draft` sejak PRD v2.70 sampai setiap modulnya memiliki Kuis Modul. Sebelum dijadikan `ready`, pastikan juga seluruh lesson berisi materi, bukan placeholder. Playwright saat ini memiliki 8 lesson dari target 10.
 
 ---
 
