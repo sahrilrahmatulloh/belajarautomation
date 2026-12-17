@@ -1,9 +1,16 @@
 # BELAJARAUTOMATION.COM
 ## Product Requirements Document (PRD)
-**Versi:** 2.70  
+**Versi:** 2.72  
 **Status:** Draft — Acuan Pengembangan Produk  
 **Platform:** Web Application  
 **Target Pengguna:** Pemula hingga praktisi QA, Software Testing, dan Programming
+
+### Perubahan di Versi 2.72
+- Fitur Playground berganti nama menjadi **MeowType**, satu keluarga nama dengan MeowBank, dengan alamat `/meowtype`; `/playground` dialihkan ke alamat baru, sedangkan `/playground/<id>` tetap dialihkan ke halaman latihan di course (Bagian 2, FR-04 A, FR-04 B).
+
+### Perubahan di Versi 2.71
+- Merinci tampilan game mengetik di Playground: urutan pilihan Mode → Bahasa → Tingkat, status karakter, indentasi diisi otomatis, cara memulai, timer, layar hasil dengan lima variasi status XP (termasuk batas 500 XP sepanjang waktu), dan tampilan tamu (FR-04 B).
+- Mockup Playground disetujui sebagai acuan visual di `docs/desain/` beserta catatan perbedaannya (Bagian 13.2).
 
 ### Perubahan di Versi 2.70
 - Kuis dan latihan dipindah dari Playground ke dalam course: setiap modul diakhiri **Kuis Modul** yang wajib lulus, sedangkan Bug Hunt, Test Case Writing, dan Locator Challenge menjadi **side quest** opsional di modul yang relevan (FR-02, FR-04).
@@ -473,7 +480,7 @@ Navigasi utama platform terdiri dari:
 1. Dashboard
 2. Belajar
 3. Roadmap
-4. Playground
+4. MeowType
 5. MeowBank (demo)
 6. Leaderboard
 7. Blog
@@ -689,7 +696,7 @@ Ketentuan:
 Pengguna Basic tidak harus membayar untuk:
 - Mempelajari course gratis.
 - Mengerjakan Kuis Modul dan side quest pada course gratis.
-- Bermain game mengetik di Playground.
+- Bermain game mengetik di MeowType.
 - Mendapatkan XP yang valid.
 - Menaikkan rank hingga Master.
 
@@ -754,11 +761,11 @@ Daftar kompetensi yang ditargetkan dari jalur tersebut.
 
 ---
 
-## FR-04 — Latihan dan Playground
+## FR-04 — Latihan dan MeowType
 
 ### Tujuan
 - **Latihan** menguji pemahaman langsung di dalam course, tepat setelah materinya dipelajari.
-- **Playground** menjadi tempat bermain game mengetik kode untuk melatih kefasihan sintaks dan membangun kebiasaan berlatih.
+- **MeowType** (sebelumnya Playground) menjadi tempat bermain game mengetik kode untuk melatih kefasihan sintaks dan membangun kebiasaan berlatih.
 
 ### A. Latihan di modul
 
@@ -843,15 +850,22 @@ Ketentuan:
 - Waktu berhenti selama maintenance Aktif (FR-16 K).
 
 #### Konten
-- 10 latihan dummy yang sebelumnya ada di Playground dipindah ke modul course terkait: kuis menjadi Kuis Modul, sedangkan Bug Hunt, Test Case Writing, dan Locator Challenge menjadi side quest.
+- 10 latihan dummy yang sebelumnya ada di Playground (kini MeowType) dipindah ke modul course terkait: kuis menjadi Kuis Modul, sedangkan Bug Hunt, Test Case Writing, dan Locator Challenge menjadi side quest.
 - Target saat rilis: setiap modul di course yang tersedia memiliki Kuis Modul. Side quest ditambahkan bertahap.
 
-### B. Playground: game mengetik kode
+### B. MeowType: game mengetik kode
+
+#### Nama dan alamat
+- Nama fitur: **MeowType**, satu keluarga nama dengan MeowBank (FR-17). Nama ditulis persis "MeowType" di seluruh antarmuka.
+- Menu sidebar memakai ikon keyboard dan label "MeowType".
+- Banner: judul "MeowType"; popup (i) berisi "Game mengetik kode QA Automation. Asah kecepatan dan ketepatan mengetik kode; nilai terbaikmu setiap hari menjadi XP, maksimal 30 XP per minggu."
+- Alamat halaman `/meowtype`. Alamat lama `/playground` dialihkan permanen ke `/meowtype`. Alamat latihan lama `/playground/<id>` tetap dialihkan ke halaman latihan di course `/learn/<course>/latihan/<id>` (FR-04 A).
+- Sebelum dipakai untuk promosi, pemilik produk memeriksa bahwa nama MeowType tidak bentrok dengan merek lain di bidang yang sama (Bagian 12).
 
 #### Konsep
 - Pengguna mengetik teks kode secepat dan setepat mungkin dalam batas waktu.
 - Teks berupa potongan kode yang relevan dengan QA Automation, bukan kata biasa, agar game melatih hafalan sintaks dan simbol seperti `()`, `{}`, `=>`, dan tanda kutip.
-- Playground tidak lagi memuat kuis maupun challenge.
+- MeowType tidak memuat kuis maupun challenge.
 
 #### Mode awal
 
@@ -868,10 +882,31 @@ Setiap permainan berisi satu paket teks dengan panjang dan batas waktu sesuai ti
 | Sedang | sekitar 300 karakter | 120 detik |
 | Sulit | sekitar 500 karakter | 150 detik |
 
+#### Alur dan tampilan
+- **Layar pilihan**, berurutan: Mode (Code Sprint atau Locator Rush) → Bahasa (khusus Code Sprint) → Tingkat (3 kartu Mudah, Sedang, Sulit dengan panjang teks, batas waktu, dan rekor pribadi tingkat itu atau "Belum ada rekor") → tombol "Mulai". Kartu "XP minggu ini" menampilkan progres, mis. "12 / 30 XP", dengan keterangan "Nilai terbaik setiap hari menjadi XP."
+- Topik teks (mis. Playwright, Selenium, query) dipilih acak oleh sistem dari bahasa yang dipilih, bukan dipilih pengguna.
+- Permainan dimulai dengan tombol "Mulai" atau saat karakter pertama diketik. Tombol Enter tidak dipakai untuk memulai karena dipakai untuk baris baru.
+- **Layar bermain**: pengguna mengetik langsung di atas teks kode, tanpa kotak ketik terpisah. Label "Code Sprint · [bahasa] · [tingkat]" dan deskripsi "Ketik kode setepat mungkin sebelum waktu habis." tampil di atas kode.
+  - Karakter benar memakai warna sintaks normal; karakter salah berwarna merah dan bergaris bawah; karakter yang belum diketik abu-abu redup tanpa warna sintaks; kursor berada di posisi karakter berikutnya.
+  - Spasi di awal baris (indentasi) diisi otomatis dan ditandai dengan latar halus, sehingga tidak perlu diketik dan tidak dihitung dalam nilai.
+  - Nomor baris berurutan dengan font JetBrains Mono.
+  - Panel samping: sisa waktu berbentuk lingkaran (mis. "0:50 / 2:00"), progres karakter, akurasi, WPM, dan jumlah typo. Nilai tidak ditampilkan selama bermain.
+  - Lingkaran waktu berubah merah pada 10 detik terakhir. Alert "Sisa waktu 1 menit" tampil saat sisa waktu mencapai 1 menit.
+  - Tombol "Ulangi" dan "Keluar", serta keterangan "Tempel (paste) dinonaktifkan."
+- **Layar hasil**: nilai besar "x / 10", WPM, akurasi, typo, karakter benar dari total, dan waktu; badge "Rekor pribadi baru!" bila rekor terlampaui; tombol "Main lagi", "Ganti tingkat", dan "Bagikan hasil"; maskot kucing putih dengan ekspresi senang, tanpa mahkota atau elemen yang menyerupai identitas rank. Status XP:
+  - Bertambah: "+3 XP — nilai terbaik hari ini naik dari 5 ke 8. Sisa kuota minggu ini 15 XP."
+  - Tidak bertambah: "Belum menambah XP — nilai terbaik hari ini masih 9."
+  - Kuota penuh: "Kuota XP minggu ini sudah penuh (30/30). Kamu tetap bisa main untuk rekor pribadi."
+  - Batas sepanjang waktu tercapai: "Batas XP MeowType sudah tercapai (500/500). Kamu tetap bisa main untuk rekor pribadi."
+  - Tidak wajar: "Hasil ini tidak dapat diberi XP."
+- **Tamu**: kartu XP minggu ini dan rekor pribadi diganti ajakan "Masuk untuk menyimpan hasil dan mendapat XP" dengan tombol Masuk dan Daftar; ajakan yang sama tampil di layar hasil.
+- **Mobile**: bahasa dapat dipilih lewat dropdown, panel statistik pindah ke atas kode, dan tampil keterangan "Paling nyaman dimainkan dengan keyboard".
+
 #### Penilaian
 - **Nilai = 10 × (karakter benar pada ketikan pertama ÷ total karakter teks)**, dibulatkan ke bawah, dari 0 sampai 10.
 - Typo tetap mengurangi nilai walaupun sudah dihapus dan dibetulkan, karena yang dihitung adalah ketikan pertama.
 - Huruf yang dilewati dihitung salah.
+- Indentasi di awal baris tidak dihitung dalam total karakter.
 - Saat waktu habis, karakter yang belum diketik dihitung salah.
 - Hasil permainan menampilkan nilai, kecepatan (WPM: karakter benar ÷ 5 per menit), akurasi, jumlah typo, waktu, XP yang diperoleh, dan sisa kuota XP minggu ini.
 - Selesai lebih cepat menaikkan WPM dan rekor pribadi, tetapi tidak menambah nilai di atas 10.
@@ -880,7 +915,7 @@ Setiap permainan berisi satu paket teks dengan panjang dan batas waktu sesuai ti
 - Nilai terbaik setiap hari (WIB) menjadi XP hari itu. XP diberikan bertahap saat rekor harian naik, mis. nilai terbaik pagi 6 (+6 XP), lalu sore 8 (+2 XP).
 - Batas **30 XP per minggu** (Senin–Minggu WIB). Setelah batas tercapai, permainan tetap bisa dimainkan untuk rekor pribadi tanpa XP.
 - Total XP dari game mengetik dibatasi **500 XP sepanjang waktu**, agar rank tetap mencerminkan perkembangan belajar. Setelah batas ini tercapai, permainan hanya mencatat rekor pribadi.
-- XP game tercatat di riwayat XP sebagai "Game mengetik" dan ikut dihitung di total XP, rank, dan leaderboard rank.
+- XP game tercatat di riwayat XP sebagai "MeowType" dan ikut dihitung di total XP, rank, dan leaderboard rank.
 - XP game tidak dihitung sebagai materi selesai, challenge selesai, maupun "aktif belajar" untuk achievement konsistensi.
 - XP game tidak dihitung dalam jaminan bahwa rank Master dapat dicapai dari konten gratis (FR-05).
 - Tamu (belum login) dapat bermain tanpa XP, dengan ajakan masuk untuk menyimpan hasil dan mendapat XP.
@@ -892,16 +927,15 @@ Setiap permainan berisi satu paket teks dengan panjang dan batas waktu sesuai ti
 - Hasil yang tidak masuk akal (mis. di atas 180 WPM) tidak memberikan XP dan ditandai ke Moderasi (FR-16 D).
 - Jumlah permainan per menit dibatasi.
 
-#### Tampilan
-- Teks yang diketik ditandai per karakter: benar, salah (warna dan garis bawah, tidak hanya warna), dan belum diketik.
-- Sisa waktu dan progres teks tampil selama bermain.
-- Mode desktop menjadi pengalaman utama. Di layar sentuh tampil keterangan "Paling nyaman dimainkan dengan keyboard".
+#### Ketentuan tampilan
+- Desktop menjadi pengalaman utama.
 - Mendukung mode terang dan gelap, kontras minimal 4,5:1, dan pengaturan "kurangi gerakan".
-- Banner Playground mengikuti tema aktif (FR-12).
+- Banner MeowType mengikuti tema aktif (FR-12).
+- Acuan visual: mockup Playground di `docs/desain/` (Bagian 13.2); teks "Playground" pada mockup dibaca sebagai "MeowType".
 
 #### Rekor pribadi
 - Rekor pribadi per mode, bahasa, dan tingkat: nilai terbaik, WPM terbaik, dan akurasi.
-- Rekor tampil di halaman Playground dan di profil (FR-13).
+- Rekor tampil di halaman MeowType dan di profil (FR-13).
 - Tidak ada leaderboard khusus game; persaingan berlangsung lewat XP di leaderboard rank (FR-06).
 
 #### Konten teks
@@ -967,7 +1001,7 @@ XP diberikan atas aktivitas belajar yang valid, misalnya:
 - Menyelesaikan materi sesuai aturan.
 - Lulus Kuis Modul.
 - Menyelesaikan side quest yang telah divalidasi.
-- Bermain game mengetik di Playground, dengan batas mingguan.
+- Bermain game mengetik di MeowType, dengan batas mingguan.
 
 Nilai XP dan batas rank dikelola melalui konfigurasi sistem. Nilai awal yang disepakati:
 
@@ -1497,7 +1531,7 @@ Setiap avatar memiliki:
 
 ### Tema banner
 - Tema adalah ilustrasi latar untuk **Welcome Banner dashboard**, **banner sampul halaman fitur**, dan **banner halaman profil**.
-- Banner sampul halaman fitur tampil di bagian atas halaman Belajar, Roadmap, Playground, Leaderboard, eBook, dan Project. Isinya ikon fitur, judul halaman (heading utama), dan tombol ikon (i) dengan nama aksesibel "Tentang [judul]" di samping judul, di atas latar tema aktif, tanpa avatar. Deskripsi singkat fitur tidak tampil langsung; menekan tombol (i) membuka popup berisi judul dan deskripsi tersebut, yang ditutup dengan klik di luar popup atau tombol Escape. Semua keterangan fitur di halaman tersebut (mis. aturan nilai dan XP game mengetik di Playground, cara peringkat dihitung di Leaderboard, dan ketersediaan project) berada di popup ini; halaman tidak menampilkan kotak atau paragraf keterangan terpisah. Struktur dan posisi teksnya sama di semua tema, dan teks tetap terbaca di mode terang maupun gelap.
+- Banner sampul halaman fitur tampil di bagian atas halaman Belajar, Roadmap, MeowType, Leaderboard, eBook, dan Project. Isinya ikon fitur, judul halaman (heading utama), dan tombol ikon (i) dengan nama aksesibel "Tentang [judul]" di samping judul, di atas latar tema aktif, tanpa avatar. Deskripsi singkat fitur tidak tampil langsung; menekan tombol (i) membuka popup berisi judul dan deskripsi tersebut, yang ditutup dengan klik di luar popup atau tombol Escape. Semua keterangan fitur di halaman tersebut (mis. aturan nilai dan XP game mengetik di Playground, cara peringkat dihitung di Leaderboard, dan ketersediaan project) berada di popup ini; halaman tidak menampilkan kotak atau paragraf keterangan terpisah. Struktur dan posisi teksnya sama di semua tema, dan teks tetap terbaca di mode terang maupun gelap.
 - Blog tidak memakai banner sampul karena dapat dibuka publik tanpa login (FR-07); halaman Blog tetap mengikuti brand guideline.
 - Tema tidak mengubah warna website. Warna website tetap mengikuti brand guideline (Bagian 15), dengan pilihan mode terang atau gelap.
 - Setiap tema memiliki versi mode terang dan gelap, atau satu versi yang tetap terbaca di keduanya.
@@ -1647,7 +1681,7 @@ Ketentuan:
 - Setiap gaya menampilkan grid jenis kucing yang gambarnya sudah tersedia. Gaya yang belum punya gambar tetap tampil dengan keterangan "Segera hadir".
 - Filter Semua, Dimiliki, dan Terkunci berlaku di dalam gaya yang dipilih.
 - Preview profil memperlihatkan hasil pilihan sebelum disimpan: banner tema, avatar, dan nama tampilan saja, tanpa rank dan XP.
-- "Simpan Pilihan" menyimpan avatar dan tema ke akun. Setelah disimpan, avatar tampil di header profil, menu profil, dan kartu "Posisi kamu" di leaderboard, sedangkan tema tampil di Welcome Banner, banner Playground, dan banner profil. Akun demo di DEV hanya melihat pratinjau.
+- "Simpan Pilihan" menyimpan avatar dan tema ke akun. Setelah disimpan, avatar tampil di header profil, menu profil, dan kartu "Posisi kamu" di leaderboard, sedangkan tema tampil di Welcome Banner, banner sampul halaman fitur (termasuk MeowType), dan banner profil. Akun demo di DEV hanya melihat pratinjau.
 - Avatar dan tema yang sedang dipakai ditandai "Digunakan" pada kartu koleksi. Tombol "Simpan Pilihan" berada di bawah pratinjau profil.
 - Pratinjau profil beserta tombol "Simpan Pilihan" tampil di atas koleksi pada layar kecil, agar hasil pilihan langsung terlihat; di layar lebar berada di kolom kiri yang tetap terlihat saat koleksi digulir.
 - Item terkunci menampilkan cara memperolehnya (mis. "Tersedia di Pro dan Premium").
@@ -1785,7 +1819,7 @@ Memungkinkan konten ditulis oleh lebih dari satu orang dengan kualitas yang teta
 | Notifikasi | Progres belajar, Konten baru, Transaksi, Akun dan sistem | Khusus role, Akun dan sistem |
 
 Perilaku mode peran:
-- Halaman yang memuat XP, progres, atau pembelian menampilkan ajakan "Beralih ke Mode Belajar" saat dibuka di mode peran: Belajar, Roadmap, Playground, Leaderboard, eBook, Project, Karier, Membership, Keranjang, dan Checkout. Setelah beralih, halaman yang dituju langsung terbuka.
+- Halaman yang memuat XP, progres, atau pembelian menampilkan ajakan "Beralih ke Mode Belajar" saat dibuka di mode peran: Belajar, Roadmap, MeowType, Leaderboard, eBook, Project, Karier, Membership, Keranjang, dan Checkout. Setelah beralih, halaman yang dituju langsung terbuka.
 - Blog dapat dibuka di semua mode.
 - Saat login, akun dengan peran tambahan mulai di mode perannya.
 - Membuka halaman peran (mis. `/creator`) dari Mode Belajar otomatis mengembalikan ke mode peran tersebut.
@@ -2153,7 +2187,7 @@ Di mode Admin, akun bekerja sebagai petugas, bukan pelajar, sehingga profil dan 
 Memperkenalkan MeowBank, bank digital tiruan untuk latihan test manual, automation UI, dan API testing. MeowBank berjalan di situs terpisah (`https://meowbank.vercel.app`, nanti `meowbank.belajarautomation.com`) dengan repo, deploy, dan data sendiri. Tidak ada login atau data bersama dengan belajarautomation.
 
 ### Menu
-- Menu utama **MeowBank (demo)** tepat di bawah Playground.
+- Menu utama **MeowBank (demo)** tepat di bawah MeowType.
 - Ikon menu memakai logo MeowBank, bukan ikon garis seperti menu lain.
 
 ### Halaman informasi (`/meowbank`)
@@ -2733,11 +2767,11 @@ Pengembangan harus dilakukan secara bertahap agar perubahan tidak merusak fitur 
 
 **Output:** Pengguna dapat belajar dan melanjutkan materi dengan progress persisten.
 
-## Phase 3 — Latihan, Playground, XP, Rank, dan Leaderboard
+## Phase 3 — Latihan, MeowType, XP, Rank, dan Leaderboard
 - Kuis Modul dan side quest di dalam course.
 - Pilihan ganda.
 - Challenge.
-- Game mengetik kode di Playground.
+- Game mengetik kode di MeowType.
 - Validasi jawaban.
 - Pencatatan XP.
 - Perhitungan rank.
@@ -2818,7 +2852,7 @@ Pengembangan harus dilakukan secara bertahap agar perubahan tidak merusak fitur 
 - Skill yang dipelajari dijelaskan.
 - Tombol Lihat Materi membuka materi terkait.
 
-## Latihan dan Playground
+## Latihan dan MeowType
 - Setiap modul diakhiri Kuis Modul yang terbuka setelah seluruh lesson modul selesai.
 - Modul tidak ditandai selesai sebelum Kuis Modul lulus; side quest tidak menghalangi penyelesaian.
 - Game mengetik menghitung nilai 0–10 dari ketikan pertama, termasuk huruf terlewat dan teks yang belum selesai saat waktu habis.
@@ -2898,6 +2932,7 @@ Hal berikut harus diputuskan sebelum implementasi fitur terkait mencapai tahap p
 - **Sudah diputuskan:** batas XP rank baru setelah Kuis Modul (FR-05): Apprentice 250, Practitioner 750, Specialist 1.550, Expert 2.550, Master 3.600, dihitung dari lesson, Kuis Modul, dan bonus course gratis (sekitar 4.330 XP). Berlaku bersamaan dengan rilis Kuis Modul untuk akun sungguhan.
 - **Sudah diputuskan:** XP kuis per course lama milik akun yang sudah ada tidak dikoreksi; kuis lama menjadi Kuis Modul dengan id yang sama (FR-05).
 - Achievement khusus game mengetik.
+- Pemeriksaan merek nama MeowType sebelum dipakai untuk promosi.
 - Tab leaderboard game mengetik, bila game sudah ramai (saat ini tidak ada).
 - Penyesuaian panjang teks, batas waktu, dan batas 180 WPM game mengetik setelah ada data pemakaian.
 - Apakah perlu periode leaderboard (mingguan atau bulanan) di masa depan.
